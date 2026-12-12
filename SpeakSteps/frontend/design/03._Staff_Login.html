@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login — SpeakSteps</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc939f2338ec1e8e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#53338B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBDCFF',
+        'on-primary-container': '#260059',
+        'secondary': '#9E386B',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFD8E5',
+        'on-secondary-container': '#3D0023',
+        'tertiary': '#004A70',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#CBE6FF',
+        'on-tertiary-container': '#001E30',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F5E2',
+        'on-success-container': '#093520',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#3E2300',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#FEF7FF',
+        'on-background': '#1D1A20',
+        'surface': '#FEF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FA',
+        'surface-container': '#F2ECF4',
+        'surface-container-high': '#EDE6EE',
+        'surface-container-highest': '#E7E0E9',
+        'on-surface': '#1D1A20',
+        'on-surface-variant': '#4A4551',
+        'outline': '#7B7582',
+        'outline-variant': '#CBC3D2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;family=Nunito:wght@600;700;800&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-5xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between">
+        <a href="../01-landing/LandingPage.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-primary-container text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+          </span>
+          <span class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">SpeakSteps</span>
+        </a>
+        <a href="../02-access-selection/AccessSelection.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-on-primary-container">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          <span class="font-headline text-label-md" data-design-text-token="label-md">Back</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center py-section px-gutter-md">
+      <div class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-md flex flex-col gap-gutter-lg">
+        <div class="flex flex-col items-center text-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-container text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+          </span>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Welcome Back!</h1>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Sign in with your staff account. Your role is assigned automatically.
+          </p>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="login-error" hidden role="alert" class="p-gutter-md rounded-md bg-error-container text-on-error-container flex items-start gap-gutter-sm">
+          <span class="material-symbols-outlined shrink-0" aria-hidden="true">error</span>
+          <p id="login-error-text" class="font-body text-body-sm" data-design-text-token="body-sm">Invalid email or password. Please check your details and try again.</p>
+        </div>
+
+        <form id="staff-login-form" class="flex flex-col gap-gutter-md" novalidate>
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-on-surface" data-design-text-token="label-md">Email address</span>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-on-surface-variant">mail</span>
+              <input id="email" type="email" required placeholder="name@ppdk.usm.my" inputmode="email" class="w-full min-h-[48px] pl-11 pr-gutter-md rounded-DEFAULT bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary-container">
+            </div>
+          </label>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="password" class="font-body text-label-md text-on-surface" data-design-text-token="label-md">Password</label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-on-surface-variant">lock</span>
+              <input id="password" type="password" required placeholder="Enter your password" autocomplete="current-password" class="w-full min-h-[48px] pl-11 pr-12 rounded-DEFAULT bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary-container">
+              <button type="button" id="toggle-password" aria-label="Show password" class="absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container-low">
+                <span id="toggle-icon" class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer">
+              <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Remember me</span>
+            </label>
+            <a href="#forgot" onclick="document.getElementById(&#39;forgot-dialog&#39;).showModal(); return false;" class="font-body text-label-md text-primary hover:underline" data-design-text-token="label-md">Forgot password?</a>
+          </div>
+
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-lg rounded-full bg-primary text-on-primary shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span class="font-headline text-label-lg" data-design-text-token="label-lg">Login</span>
+          </button>
+        </form>
+
+        <p class="text-center font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          New teacher at PPDK USM?
+          <a href="../04-teacher-signup/TeacherSignUp.html" class="font-headline text-label-md text-primary hover:underline">Teacher Sign Up</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="forgot-dialog" class="rounded-xl bg-surface-container-lowest border border-outline-variant p-gutter-lg shadow-lg max-w-sm w-full text-on-surface backdrop:bg-on-surface/30">
+    <header class="flex items-center justify-between mb-gutter-sm">
+      <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Reset Password</h2>
+      <button type="button" onclick="this.closest(&#39;dialog&#39;).close()" aria-label="Close dialog" class="w-9 h-9 rounded-full hover:bg-surface-container-low inline-flex items-center justify-center">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </header>
+    <p class="font-body text-body-md text-on-surface-variant mb-gutter-lg" data-design-text-token="body-md">
+      Please contact your PPDK USM Administrator to reset your staff password or verify your account email.
+    </p>
+    <footer class="flex justify-end">
+      <button type="button" onclick="this.closest(&#39;dialog&#39;).close()" class="min-h-[44px] px-gutter-lg rounded-full bg-primary text-on-primary font-headline text-label-lg">Got it</button>
+    </footer>
+  </dialog>
+
+  <script>
+    const pwdInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('toggle-password');
+    const toggleIcon = document.getElementById('toggle-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = pwdInput.type === 'password';
+      pwdInput.type = isPassword ? 'text' : 'password';
+      toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+    });
+
+    document.getElementById('staff-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const pwd = document.getElementById('password').value;
+      const errBox = document.getElementById('login-error');
+      const errText = document.getElementById('login-error-text');
+
+      if (!email || !pwd) {
+        errText.textContent = 'Please enter both your email address and password.';
+        errBox.hidden = false;
+        return;
+      }
+
+      errText.textContent = 'Authentication will be verified once connected to the database.';
+      errBox.hidden = false;
+    });
+  </script>
+
+
+</body></html>

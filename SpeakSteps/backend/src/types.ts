@@ -1,0 +1,106 @@
+export type UserRole = 'Administrator' | 'Teacher' | 'Student';
+export type AccountStatus = 'Active' | 'Inactive' | 'Pending';
+export type AvatarKey = 'amina' | 'daniel' | 'mei' | 'farhan';
+export type TextSizePref = 'Standard' | 'Large (Recommended)' | 'Extra Large';
+export type AudioSpeedPref = 'Slow & Clear (0.85x)' | 'Normal Pace (1.0x)' | 'Gentle Pitch + Slow';
+
+export interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Administrator' | 'Teacher';
+  status: AccountStatus;
+  assignedClassIds: string[];
+  registeredAt: string;
+}
+
+export interface StudentPreferences {
+  textSize: TextSizePref;
+  audioSpeed: AudioSpeedPref;
+  soundEnabled: boolean;
+  highContrast: boolean;
+  reducedMotion: boolean;
+}
+
+export interface StudentProfile {
+  id: string;
+  studentId: string;
+  name: string;
+  classId: string;
+  avatar: AvatarKey;
+  pinSet: boolean;
+  guardianContact: string;
+  teacherNotes: string;
+  stars: number;
+  badges: string[];
+  dailyGoalWords: number;
+  wordsCompletedToday: number;
+  lastAccessedAt: string;
+  preferences: StudentPreferences;
+}
+
+export interface StudentDirectoryEntry {
+  id: string;
+  studentId: string;
+  name: string;
+  avatar: AvatarKey;
+  classId: string;
+  className: string;
+  pinSet: boolean;
+}
+
+export interface Classroom {
+  id: string;
+  classCode: string;
+  name: string;
+  teacherId: string;
+  createdAt: string;
+}
+
+export interface LearningActivity {
+  id: string;
+  word: string;
+  category: string;
+  phonetic: string;
+  articulationTip: string;
+  exampleSentence: string;
+  classIds: string[];
+  createdBy: string;
+}
+
+export interface PracticeAttempt {
+  id: string;
+  studentId: string;
+  activityId: string;
+  word: string;
+  spokenText: string;
+  feedbackMessage: string;
+  encouragementTip: string;
+  clarityLabel: string;
+  starsEarned: number;
+  createdAt: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  account: string;
+  action: string;
+  timestamp: string;
+}
+
+export interface PermissionRow {
+  id: string;
+  capability: string;
+  admin: boolean;
+  teacher: boolean;
+  student: boolean;
+}
+
+export interface AuthSession {
+  token: string;
+  role: UserRole;
+  userId: string;
+  name: string;
+  email?: string;
+  studentProfile?: StudentProfile;
+}

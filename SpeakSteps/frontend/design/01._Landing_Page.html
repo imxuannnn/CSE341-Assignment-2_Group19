@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpeakSteps — Helping Every Child Find Their Voice</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc939f2338ec1e8e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#53338B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBDCFF',
+        'on-primary-container': '#260059',
+        'secondary': '#9E386B',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFD8E5',
+        'on-secondary-container': '#3D0023',
+        'tertiary': '#004A70',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#CBE6FF',
+        'on-tertiary-container': '#001E30',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F5E2',
+        'on-success-container': '#093520',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#3E2300',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#FEF7FF',
+        'on-background': '#1D1A20',
+        'surface': '#FEF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FA',
+        'surface-container': '#F2ECF4',
+        'surface-container-high': '#EDE6EE',
+        'surface-container-highest': '#E7E0E9',
+        'on-surface': '#1D1A20',
+        'on-surface-variant': '#4A4551',
+        'outline': '#7B7582',
+        'outline-variant': '#CBC3D2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;family=Nunito:wght@600;700;800&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <a href="LandingPage.html" class="flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-md">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-primary-container text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+          </span>
+          <span class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">SpeakSteps</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-gutter-lg" aria-label="Main navigation">
+          <a href="#home" class="font-body text-label-lg text-primary" data-design-text-token="label-lg">Home</a>
+          <a href="#about" class="font-body text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change" data-design-text-token="label-lg">About Us</a>
+          <a href="#features" class="font-body text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change" data-design-text-token="label-lg">Features</a>
+          <a href="#contact" class="font-body text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change" data-design-text-token="label-lg">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../02-access-selection/AccessSelection.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change">
+            <span class="font-headline text-label-lg" data-design-text-token="label-lg">Get Started</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="home" class="flex-1">
+      <!-- Hero Section -->
+      <section class="bg-surface-container-low py-section">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+            <div class="inline-flex items-center gap-gutter-sm self-start px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
+              <span class="material-symbols-outlined" aria-hidden="true">volunteer_activism</span>
+              <span class="font-body text-label-md" data-design-text-token="label-md">PPDK USM Inclusive Learning</span>
+            </div>
+
+            <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+              Helping Every Child Find Their Voice
+            </h1>
+
+            <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-lg">
+              SpeakSteps is a calm, encouraging English pronunciation platform designed for children with special needs at PPDK USM. Kids practise at their own pace while teachers and administrators support every step.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+              <a href="../02-access-selection/AccessSelection.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl py-gutter-sm rounded-full bg-primary text-on-primary shadow-md hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform duration-state-change">
+                <span class="font-headline text-title-md" data-design-text-token="title-md">Get Started</span>
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-lg py-gutter-sm rounded-full bg-primary-container text-on-primary-container hover:bg-surface-container-high transition-colors duration-state-change">
+                <span class="font-headline text-label-lg" data-design-text-token="label-lg">See How It Works</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6">
+            <div class="bg-surface-container-lowest p-gutter-md rounded-xl border border-outline-variant shadow-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBM62BjZPNI8UcOZU7iWJiIxInvqeZhDss-x2YaKraoe7XqKC_i4aaSusjx0twkUo7GZG8T8oU6l_fVo3u5GHuo5D1R2qS_HhSFtt8DOqIB01l71uUUfAkPC2aC54U_tqRLAnuXrGtxTljMJpg6Wnzyyum2gp7smHMTww6PjQ0OfH1ViWhphAipUnG-drWfY0hjiSm-noPuVUifIIefwEwoxP_QFjPex31qP68R_ZZtuqEYFQR-wObvMe2gJW131A8" alt="Friendly illustration of children learning and speaking English together" class="w-full h-auto rounded-lg object-cover" data-stitch-original-src="f0e3529deeeb0c92===../../images/hero_children_speaking.jpg">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Three-Step Learning Process -->
+      <section id="how-it-works" class="py-section bg-surface">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+          <div class="text-center max-w-2xl mx-auto mb-gutter-xl flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+              Three Gentle Steps to Confident Speech
+            </h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+              Every activity follows a predictable, low-stress rhythm so children always know what comes next.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <article class="bg-primary-container rounded-xl p-gutter-lg border border-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="w-14 h-14 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">hearing</span>
+              </div>
+              <h3 class="font-headline text-headline-md text-on-primary-container" data-design-text-token="headline-md">1. Listen</h3>
+              <p class="font-body text-body-md text-on-primary-container" data-design-text-token="body-md">
+                Hear clear, friendly reference audio at a comfortable pace with simple visual cues.
+              </p>
+            </article>
+
+            <article class="bg-secondary-container rounded-xl p-gutter-lg border border-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="w-14 h-14 rounded-full bg-surface-container-lowest text-secondary flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">mic</span>
+              </div>
+              <h3 class="font-headline text-headline-md text-on-secondary-container" data-design-text-token="headline-md">2. Practise</h3>
+              <p class="font-body text-body-md text-on-secondary-container" data-design-text-token="body-md">
+                Tap the large microphone button to say the word aloud with gentle articulation guidance.
+              </p>
+            </article>
+
+            <article class="bg-tertiary-container rounded-xl p-gutter-lg border border-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="w-14 h-14 rounded-full bg-surface-container-lowest text-tertiary flex items-center justify-center shadow-sm">
+                <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              </div>
+              <h3 class="font-headline text-headline-md text-on-tertiary-container" data-design-text-token="headline-md">3. Improve</h3>
+              <p class="font-body text-body-md text-on-tertiary-container" data-design-text-token="body-md">
+                Receive encouraging AI pronunciation feedback, earn stars, and celebrate every milestone.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section id="features" class="py-section bg-surface-container-low">
+        <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+          <div class="max-w-2xl mb-gutter-xl flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+              Designed for Accessibility and Growth
+            </h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+              Built in collaboration with PPDK USM educators to support sensory-friendly learning and structured progress tracking.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary-container text-on-primary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">sports_esports</span>
+              </span>
+              <h3 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Interactive Pronunciation Activities</h3>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Large, distraction-free word and sound exercises tailored for young learners.</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-tertiary-container text-on-tertiary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+              </span>
+              <h3 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Reference Audio</h3>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Adjustable, crystal-clear spoken examples that students can replay anytime.</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-secondary-container text-on-secondary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">record_voice_over</span>
+              </span>
+              <h3 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Articulation Guidance</h3>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Simple step-by-step mouth and sound tips to build clear speech habits.</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary-container text-on-primary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              </span>
+              <h3 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">AI Pronunciation Feedback</h3>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Gentle, immediate feedback that praises effort and highlights helpful next tries.</p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md h-full">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-tertiary-container text-on-tertiary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">monitoring</span>
+              </span>
+              <h3 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Learning Progress Tracking</h3>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Teachers can monitor milestones, customise accessibility settings, and support each child.</p>
+            </article>
+
+            <article id="about" class="bg-primary text-on-primary rounded-xl p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md h-full">
+              <div class="flex flex-col gap-gutter-sm">
+                <h3 class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">Ready to Begin?</h3>
+                <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">Choose Staff Login or Student Access to enter SpeakSteps.</p>
+              </div>
+              <a href="../02-access-selection/AccessSelection.html" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-surface-container-lowest text-primary font-headline text-label-lg self-start hover:opacity-95">
+                <span data-design-text-token="label-lg">Get Started</span>
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-surface-container-lowest border-t border-outline-variant py-gutter-xl">
+      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+            <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">SpeakSteps — PPDK USM</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Pusat Pemulihan Dalam Komuniti (PPDK), Universiti Sains Malaysia · support@speaksteps.usm.my · +60 4-653 3888
+          </p>
+        </div>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          © 2026 SpeakSteps PPDK USM. All rights reserved.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Profile — SpeakSteps</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc939f2338ec1e8e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#53338B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBDCFF',
+        'on-primary-container': '#260059',
+        'secondary': '#9E386B',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFD8E5',
+        'on-secondary-container': '#3D0023',
+        'tertiary': '#004A70',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#CBE6FF',
+        'on-tertiary-container': '#001E30',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F5E2',
+        'on-success-container': '#093520',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#3E2300',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#FEF7FF',
+        'on-background': '#1D1A20',
+        'surface': '#FEF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FA',
+        'surface-container': '#F2ECF4',
+        'surface-container-high': '#EDE6EE',
+        'surface-container-highest': '#E7E0E9',
+        'on-surface': '#1D1A20',
+        'on-surface-variant': '#4A4551',
+        'outline': '#7B7582',
+        'outline-variant': '#CBC3D2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;family=Nunito:wght@600;700;800&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../08-student-management/StudentManagement.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-on-primary-container">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          <span class="font-headline text-label-md">Back</span>
+        </a>
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Student Profile</h1>
+      </div>
+      <a href="../09-add-edit-student/AddEditStudentProfile.html" class="shrink-0 inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-lg rounded-full bg-primary-container text-on-primary-container font-headline text-label-md">
+        <span class="material-symbols-outlined" aria-hidden="true">lock_reset</span>
+        <span>Reset PIN</span>
+      </a>
+    </header>
+
+    <main class="flex-1 py-gutter-xl px-gutter-md max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
+      <div id="profile-toast" hidden role="status" class="p-gutter-md rounded-md bg-success-container text-on-success-container flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        <span id="profile-toast-text" class="font-body text-body-md">Student profile updated successfully.</span>
+      </div>
+
+      <!-- Identity Card -->
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col sm:flex-row items-center gap-gutter-lg">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDOltHgZzbO1Wxs4uPGWoZ7jUNB5IwusMGrUX3QY-Yx7OiTOJbKBtGoWxeuVoiDrWUtkfMthZI_aWc_hT1_uceLr6CUi9n1WqFiKuMXe6Q5NpVxoF1dhiQMT4oqlc7jSmjRdLf6CmEOVPZQWuJAKo6VkRJd8Ra09Pw7SJnuuJyVM1Nlbu9d3ffgyLnMqkeTUnxmgI7ai1YHFm5OtXNpniKIRN-EYIPZXVEsj9DpZwyD7ywQdPI" alt="Student avatar" class="w-24 h-24 rounded-full object-cover border-4 border-primary-container" data-stitch-original-src="0e36adf34f35dd34===../../images/avatar_amina.jpg">
+        <div class="flex-1 text-center sm:text-left flex flex-col gap-gutter-xs">
+          <h2 id="profile-display-name" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Student Name</h2>
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-gutter-sm">
+            <span id="profile-display-id" class="px-gutter-md py-gutter-xs rounded-full bg-surface-container-low font-mono text-mono-md text-on-surface-variant">—</span>
+            <span id="profile-display-class" class="px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-body text-label-sm">No class assigned</span>
+            <span class="px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-body text-label-sm">0 Stars Earned</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Standard Student Profile Details Form -->
+      <form id="student-basic-form" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <div>
+          <h2 class="font-headline text-title-lg text-on-surface">Profile Information</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Update the student&#39;s name, ID, assigned class, or guardian contact details.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-on-surface">Student Full Name</span>
+            <input id="edit-stu-name" type="text" required placeholder="Enter full name" class="min-h-[48px] px-gutter-md rounded-DEFAULT border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary-container">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-on-surface">Student ID</span>
+            <input id="edit-stu-id" type="text" required placeholder="e.g. STU-001" class="min-h-[48px] px-gutter-md rounded-DEFAULT border border-outline-variant font-mono focus:border-primary focus:ring-2 focus:ring-primary-container">
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-on-surface">Assigned Class</span>
+            <select id="edit-stu-class" class="min-h-[48px] px-gutter-md rounded-DEFAULT border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary-container">
+              <option value>Select a class</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-md text-on-surface">Parent / Guardian Contact</span>
+            <input type="tel" placeholder="+60 ..." class="min-h-[48px] px-gutter-md rounded-DEFAULT border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary-container">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-body text-label-md text-on-surface">Teacher Notes</span>
+          <textarea rows="3" placeholder="Add teacher notes..." class="p-gutter-md rounded-DEFAULT border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary-container"></textarea>
+        </label>
+
+        <footer class="flex justify-end gap-gutter-sm pt-gutter-sm">
+          <a href="../08-student-management/StudentManagement.html" class="inline-flex items-center justify-center min-h-[48px] px-gutter-xl rounded-full bg-primary-container text-on-primary-container font-headline text-label-lg">Cancel</a>
+          <button type="submit" class="inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-primary text-on-primary shadow-sm font-headline text-label-lg hover:opacity-95">
+            <span class="material-symbols-outlined" aria-hidden="true">save</span>
+            <span>Save Changes</span>
+          </button>
+        </footer>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById('student-basic-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('edit-stu-name').value.trim();
+      const id = document.getElementById('edit-stu-id').value.trim();
+      const cls = document.getElementById('edit-stu-class').value;
+      if (name) document.getElementById('profile-display-name').textContent = name;
+      if (id) document.getElementById('profile-display-id').textContent = id;
+      document.getElementById('profile-display-class').textContent = cls;
+      document.getElementById('profile-toast-text').textContent = `Profile updated for ${name || 'student'}.`;
+      document.getElementById('profile-toast').hidden = false;
+    });
+  </script>
+
+
+</body></html>

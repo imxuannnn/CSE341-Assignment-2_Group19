@@ -1,0 +1,119 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model StaffUser {
+  id               String   @id @default(uuid()) @map("userID") @db.Uuid
+  name             String
+  email            String   @unique @map("authReference")
+  role             String
+  status           String   @default("Active") @map("accountStatus")
+  assignedClassIds String[] @default([])
+  registeredAt     String
+  passwordHash     String   @default("")
+  createdAt        DateTime @default(now())
+
+  @@map("users")
+}
+
+model Classroom {
+  id        String   @id
+  classCode String   @unique
+  name      String
+  teacherId String   @default("")
+  createdAt DateTime @default(now())
+
+  @@map("classes")
+}
+
+model Student {
+  id                  String   @id @default(uuid()) @map("userID") @db.Uuid
+  studentId           String   @unique
+  name                String
+  status              String   @default("Active") @map("accountStatus")
+  authReference       String   @default("")
+  classId             String   @default("")
+  avatar              String   @default("amina")
+  pinSet              Boolean  @default(false)
+  pinHash             String   @default("")
+  guardianContact     String   @default("")
+  teacherNotes        String   @default("")
+  stars               Int      @default(0)
+  badges              String[] @default([])
+  dailyGoalWords      Int      @default(0)
+  wordsCompletedToday Int      @default(0)
+  createdAt           DateTime @default(now())
+  lastAccessedAt      DateTime @default(now())
+  prefTextSize        String   @default("Large (Recommended)")
+  prefAudioSpeed      String   @default("Slow & Clear (0.85x)")
+  prefSoundEnabled    Boolean  @default(true)
+  prefHighContrast    Boolean  @default(false)
+  prefReducedMotion   Boolean  @default(true)
+
+  @@map("students")
+}
+
+model LearningActivity {
+  id              String   @id
+  word            String
+  category        String
+  phonetic        String
+  articulationTip String
+  exampleSentence String
+  classIds        String[] @default([])
+  createdBy       String
+  createdAt       DateTime @default(now())
+
+  @@map("learning_activities")
+}
+
+model PracticeAttempt {
+  id               String   @id
+  studentId        String
+  activityId       String
+  word             String
+  spokenText       String
+  feedbackMessage  String
+  encouragementTip String
+  clarityLabel     String
+  starsEarned      Int
+  createdAt        DateTime @default(now())
+
+  @@map("practice_attempts")
+}
+
+model ActivityLog {
+  id        String   @id
+  account   String
+  action    String
+  timestamp String
+  createdAt DateTime @default(now())
+
+  @@map("activity_logs")
+}
+
+model RolePermission {
+  id         String  @id
+  capability String
+  admin      Boolean
+  teacher    Boolean
+  student    Boolean
+  sortOrder  Int     @default(0)
+
+  @@map("role_permissions")
+}
+
+model PortalSettings {
+  id                String @id @default("default")
+  teacherInviteCode String @default("PPDK-2026-TCH")
+  institutionName   String @default("PPDK Universiti Sains Malaysia")
+
+  @@map("portal_settings")
+}

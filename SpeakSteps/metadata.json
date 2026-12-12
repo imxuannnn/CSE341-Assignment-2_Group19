@@ -1,0 +1,6 @@
+{
+  "name": "SpeakSteps — PPDK USM",
+  "description": "An inclusive English pronunciation learning platform for children with special needs at PPDK USM, featuring Administrator, Teacher, and Student portals with AI pronunciation feedback.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

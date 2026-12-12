@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #53338B;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #EBDCFF;
+  --color-on-primary-container: #260059;
+  --color-secondary: #9E386B;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #FFD8E5;
+  --color-on-secondary-container: #3D0023;
+  --color-tertiary: #004A70;
+  --color-on-tertiary: #FFFFFF;
+  --color-tertiary-container: #CBE6FF;
+  --color-on-tertiary-container: #001E30;
+  --color-success: #1B6B46;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D4F5E2;
+  --color-on-success-container: #093520;
+  --color-warning: #8A5300;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFE8C2;
+  --color-on-warning-container: #3E2300;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #93000A;
+  --color-background: #FEF7FF;
+  --color-on-background: #1D1A20;
+  --color-surface: #FEF7FF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F8F1FA;
+  --color-surface-container: #F2ECF4;
+  --color-surface-container-high: #EDE6EE;
+  --color-surface-container-highest: #E7E0E9;
+  --color-on-surface: #1D1A20;
+  --color-on-surface-variant: #4A4551;
+  --color-outline: #7B7582;
+  --color-outline-variant: #CBC3D2;
+
+  --font-display: "Nunito", sans-serif;
+  --font-headline: "Nunito", sans-serif;
+  --font-title: "Nunito", sans-serif;
+  --font-body: "Commissioner", sans-serif;
+  --font-label: "Commissioner", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-headline);
+  }
+}
+
+.student-high-contrast {
+  --color-surface: #FFFFFF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F4EFFA;
+  --color-on-surface: #0F0D13;
+  --color-on-surface-variant: #2A2530;
+  --color-outline-variant: #53338B;
+}
+
+.student-text-large {
+  font-size: 1.08rem;
+}
+
+.student-text-xl {
+  font-size: 1.18rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-motion-mode *, .reduced-motion-mode *::before, .reduced-motion-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

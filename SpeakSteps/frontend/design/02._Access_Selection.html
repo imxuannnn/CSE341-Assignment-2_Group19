@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Access Selection — SpeakSteps</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc939f2338ec1e8e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#53338B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBDCFF',
+        'on-primary-container': '#260059',
+        'secondary': '#9E386B',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFD8E5',
+        'on-secondary-container': '#3D0023',
+        'tertiary': '#004A70',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#CBE6FF',
+        'on-tertiary-container': '#001E30',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F5E2',
+        'on-success-container': '#093520',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#3E2300',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#FEF7FF',
+        'on-background': '#1D1A20',
+        'surface': '#FEF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FA',
+        'surface-container': '#F2ECF4',
+        'surface-container-high': '#EDE6EE',
+        'surface-container-highest': '#E7E0E9',
+        'on-surface': '#1D1A20',
+        'on-surface-variant': '#4A4551',
+        'outline': '#7B7582',
+        'outline-variant': '#CBC3D2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;family=Nunito:wght@600;700;800&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Minimal Header -->
+    <header class="bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between">
+        <a href="../01-landing/LandingPage.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-primary-container text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+          </span>
+          <span class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">SpeakSteps</span>
+        </a>
+        <a href="../01-landing/LandingPage.html" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md rounded-full bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          <span class="font-headline text-label-md" data-design-text-token="label-md">Back to Home</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center py-section px-gutter-md md:px-gutter-xl">
+      <div class="max-w-5xl w-full flex flex-col items-center gap-gutter-xl">
+        <div class="text-center max-w-xl flex flex-col gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+            How would you like to access SpeakSteps?
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">
+            Choose your portal below to continue.
+          </p>
+        </div>
+
+        <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-gutter-xl items-stretch">
+          <!-- Staff Login Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border-2 border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="rounded-lg overflow-hidden bg-primary-container p-gutter-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD6t8LcWbmvpAMFbvt7yNQS1sKt5hPp85pOAOs1lifs2a9J6e3y3tt1i406-ROliHimy9R-qNZGhvn0L8Eb6PM0MAf3jaLbhXt65vtS6q33xSWmLzzELjcxwMHNNBQRtGQvW8GGg1kRPZGcmnrXR66wQgYxrQ-QE1YqgGPZDnZOZaSyhhs8DUfBXrHcqMS3NRowzKUsdzVN2jng3jPM5iYH_F6wheNsaFMqI-6BV1XQf14TBcbcVV5vyC1FfBbLXuQ0TQ" alt="Illustration of a teacher using a tablet" class="w-full h-56 object-cover rounded-md" data-stitch-original-src="1f48cd19042191ac===../../images/staff_login_illustration.jpg">
+              </div>
+              <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+                <span class="font-body text-label-sm" data-design-text-token="label-sm">Administrators &amp; Teachers</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Staff Login</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                Sign in with your assigned email and password. Your role and dashboard access are determined automatically by your verified account.
+              </p>
+            </div>
+            <footer class="pt-gutter-sm">
+              <a href="../03-staff-login/StaffLogin.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-lg rounded-full bg-primary text-on-primary shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="font-headline text-label-lg" data-design-text-token="label-lg">Staff Login</span>
+                <span class="material-symbols-outlined" aria-hidden="true">login</span>
+              </a>
+            </footer>
+          </article>
+
+          <!-- Student Access Card -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border-2 border-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="rounded-lg overflow-hidden bg-tertiary-container p-gutter-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4X460S-wh0ahHu0VVljheKfzUiEJqc7QoiS0_iKRIGdOazsYAKnUkcoLtYX6E3QsJd8N3-HE66sdtQZtjJDk4I6mWctLVD_C_QgwQ_Rzqn2xm65qMYJy6X7RMm8pivVl9OvovlOvKUBSfwVdoVsWWRKcR5npLu_WFSHsaexScxoQ59AznDpFJyAeqza31YVZV6mBqEaLfim09LAGpcoh70f0YmGOnidTJ-bM-Smq3ntoyok7ZLlpilLUGWn1x1wcSZWwx5w" alt="Illustration of a happy student with headphones" class="w-full h-56 object-cover rounded-md" data-stitch-original-src="89fa68426e67c201===../../images/student_access_illustration.jpg">
+              </div>
+              <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">face</span>
+                <span class="font-body text-label-sm" data-design-text-token="label-sm">For Students</span>
+              </div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Student Access</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                Choose your picture and enter your 4-digit PIN to start practising English pronunciation.
+              </p>
+            </div>
+            <footer class="pt-gutter-sm">
+              <a href="../13-student-profile-selection/StudentProfileSelection.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-lg rounded-full bg-secondary text-on-secondary shadow-sm hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+                <span class="font-headline text-label-lg" data-design-text-token="label-lg">Student Access</span>
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+              </a>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

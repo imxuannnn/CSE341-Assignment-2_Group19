@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management — SpeakSteps</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cc939f2338ec1e8e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#53338B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBDCFF',
+        'on-primary-container': '#260059',
+        'secondary': '#9E386B',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFD8E5',
+        'on-secondary-container': '#3D0023',
+        'tertiary': '#004A70',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#CBE6FF',
+        'on-tertiary-container': '#001E30',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F5E2',
+        'on-success-container': '#093520',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFE8C2',
+        'on-warning-container': '#3E2300',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#FEF7FF',
+        'on-background': '#1D1A20',
+        'surface': '#FEF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FA',
+        'surface-container': '#F2ECF4',
+        'surface-container-high': '#EDE6EE',
+        'surface-container-highest': '#E7E0E9',
+        'on-surface': '#1D1A20',
+        'on-surface-variant': '#4A4551',
+        'outline': '#7B7582',
+        'outline-variant': '#CBC3D2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Nunito"', 'sans-serif'],
+        'headline': ['"Nunito"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;family=Nunito:wght@600;700;800&amp;family=Source+Code+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Persistent Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 min-h-screen bg-surface-container-lowest border-r border-outline-variant p-gutter-lg justify-between">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../01-landing/LandingPage.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-primary-container text-primary">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+          </span>
+          <div>
+            <span class="font-headline text-title-lg text-on-surface block" data-design-text-token="title-lg">SpeakSteps</span>
+            <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Staff Portal</span>
+          </div>
+        </a>
+        <nav class="flex flex-col gap-gutter-xs" aria-label="Staff navigation">
+          <a href="../05-admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low font-headline text-label-lg">
+            <span class="material-symbols-outlined" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Admin Dashboard</span>
+          </a>
+          <a href="../12-teacher-dashboard/TeacherDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low font-headline text-label-lg">
+            <span class="material-symbols-outlined" aria-hidden="true">school</span>
+            <span data-design-text-token="label-lg">Teacher Dashboard</span>
+          </a>
+          <a href="../08-student-management/StudentManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-primary-container text-on-primary-container font-headline text-label-lg" aria-current="page">
+            <span class="material-symbols-outlined" aria-hidden="true">face</span>
+            <span data-design-text-token="label-lg">Student Management</span>
+          </a>
+          <a href="../10-class-management/ClassManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low font-headline text-label-lg">
+            <span class="material-symbols-outlined" aria-hidden="true">groups</span>
+            <span data-design-text-token="label-lg">Class Management</span>
+          </a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-outline-variant">
+        <a href="../02-access-selection/AccessSelection.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full text-error hover:bg-error-container font-headline text-label-lg">
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-md md:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-on-surface" data-design-text-token="headline-md">Student Management</h1>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Administrators manage all profiles; Teachers manage students within assigned classes</p>
+        </div>
+        <a href="../09-add-edit-student/AddEditStudentProfile.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="shrink-0 inline-flex items-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary shadow-sm hover:opacity-95">
+          <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+          <span class="font-headline text-label-lg" data-design-text-token="label-lg">Add Student</span>
+        </a>
+      </header>
+
+      <main class="flex-1 p-gutter-md md:p-gutter-xl flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+        <!-- Search & Class Filter -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-md flex flex-col md:flex-row items-stretch md:items-center gap-gutter-md">
+          <div class="relative flex-1 flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-on-surface-variant" aria-hidden="true">search</span>
+            <input id="student-search" type="search" placeholder="Search by student name or ID..." class="w-full min-h-[44px] pl-11 pr-gutter-md rounded-full bg-surface-container-low border border-outline-variant text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary-container">
+          </div>
+          <select id="class-filter" aria-label="Filter by class" class="min-h-[44px] px-gutter-md rounded-full bg-surface-container-low border border-outline-variant text-body-sm text-on-surface">
+            <option value="all">All Classes</option>
+          </select>
+        </div>
+
+        <!-- Student Table (PINs never shown in plain text) -->
+        <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container-low border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-md"><span class="font-body text-label-md text-on-surface-variant">Student</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md"><span class="font-body text-label-md text-on-surface-variant">Student ID</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md"><span class="font-body text-label-md text-on-surface-variant">Assigned Class</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md"><span class="font-body text-label-md text-on-surface-variant">PIN Status</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md text-right"><span class="font-body text-label-md text-on-surface-variant">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="student-tbody" class="divide-y divide-outline-variant">
+              <tr data-empty="true">
+                <td colspan="5" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant">No students found yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function filterStudents() {
+      const q = document.getElementById('student-search').value.toLowerCase();
+      const cls = document.getElementById('class-filter').value;
+      document.querySelectorAll('#student-tbody tr').forEach(r => {
+        if (r.dataset.empty) return;
+        const matchQ = (r.dataset.name || '').includes(q);
+        const matchC = cls === 'all' || r.dataset.class === cls;
+        r.hidden = !(matchQ && matchC);
+      });
+    }
+    document.getElementById('student-search').addEventListener('input', filterStudents);
+    document.getElementById('class-filter').addEventListener('change', filterStudents);
+  </script>
+
+
+</body></html>
