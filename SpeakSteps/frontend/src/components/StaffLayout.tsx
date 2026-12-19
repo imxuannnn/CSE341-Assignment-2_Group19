@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Activity,
+  AudioLines,
   AudioWaveform,
   BookOpenCheck,
   GraduationCap,
@@ -27,6 +28,7 @@ export type StaffRoute =
   | 'admin-roles'
   | 'teacher-dashboard'
   | 'teacher-activities'
+  | 'teacher-pronunciation'
   | 'teacher-progress'
   | 'staff-settings';
 
@@ -72,6 +74,7 @@ export function StaffLayout({
     { route: 'staff-students', label: 'My Students', icon: Smile },
     { route: 'staff-classes', label: 'My Classes', icon: Users },
     { route: 'teacher-activities', label: 'Learning Activities', icon: BookOpenCheck },
+    { route: 'teacher-pronunciation', label: 'Pronunciation Content', icon: AudioLines },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
     { route: 'staff-settings', label: 'Settings', icon: Settings },
   ];

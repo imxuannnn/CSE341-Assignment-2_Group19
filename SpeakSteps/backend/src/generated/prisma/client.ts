@@ -62,6 +62,16 @@ export type Student = Prisma.StudentModel
  */
 export type LearningActivity = Prisma.LearningActivityModel
 /**
+ * Model LessonActivity
+ * 
+ */
+export type LessonActivity = Prisma.LessonActivityModel
+/**
+ * Model PronunciationTarget
+ * 
+ */
+export type PronunciationTarget = Prisma.PronunciationTargetModel
+/**
  * Model PracticeAttempt
  * 
  */

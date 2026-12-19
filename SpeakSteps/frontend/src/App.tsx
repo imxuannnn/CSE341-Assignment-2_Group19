@@ -5,6 +5,7 @@ import { AccessSelectionPage } from './pages/AccessSelectionPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { ClassManagementPage } from './pages/ClassManagementPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
+import { PronunciationContentPage } from './pages/PronunciationContentPage.tsx';
 import { RolePermissionsPage } from './pages/RolePermissionsPage.tsx';
 import {
   LearningActivitiesPage,
@@ -217,6 +218,10 @@ export default function App() {
         title: 'Learning Activities',
         subtitle: 'Manage English pronunciation words and articulation guidance',
       },
+      'teacher-pronunciation': {
+        title: 'Pronunciation Content',
+        subtitle: 'Create lessons with reference audio and mouth & tongue guidance, then publish them',
+      },
       'teacher-progress': {
         title: 'Student Progress',
         subtitle: 'Monitor student stars, daily goals, and pronunciation attempts',
@@ -336,6 +341,10 @@ export default function App() {
 
         {staffRoute === 'teacher-activities' ? (
           <LearningActivitiesPage />
+        ) : null}
+
+        {staffRoute === 'teacher-pronunciation' && session.role === 'Teacher' ? (
+          <PronunciationContentPage token={session.token} classes={workspace.classes} />
         ) : null}
 
         {staffRoute === 'teacher-progress' ? (

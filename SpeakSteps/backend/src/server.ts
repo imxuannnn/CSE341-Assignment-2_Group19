@@ -31,6 +31,9 @@ import type {
   TextSizePref,
   UserRole,
 } from './types.ts';
+import { createPronunciationRouter } from './pronunciation/routes.ts';
+import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
+import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -370,6 +373,17 @@ async function startServer() {
       databaseDiagnostics: getDatabaseDiagnostics(),
     });
   });
+
+  // Pronunciation media: built before the DB gate so local-disk files (dev fallback) stay
+  // reachable offline-first without a database round trip.
+  const pronunciationStorage = createMediaStorageFromEnv(path.resolve(__dirname, '../uploads'));
+  if (pronunciationStorage instanceof LocalDiskMediaStorage) {
+    app.use(
+      '/api/media',
+      express.static(pronunciationStorage.rootDir, { fallthrough: false, immutable: true, maxAge: '365d' }),
+    );
+  }
+  console.log(`Pronunciation media storage: ${pronunciationStorage?.name ?? 'not configured'}`);
 
   app.use('/api', (req, res, next) => {
     if (req.path === '/health') {
@@ -1731,6 +1745,17 @@ async function startServer() {
         res.status(500).json({ error: `Feedback error: ${message}` });
       }
     },
+  );
+
+  // --- Pronunciation Content & Learning Activity Engine ---
+  app.use(
+    '/api',
+    createPronunciationRouter({
+      repo: createPrismaPronunciationRepository(getPrisma),
+      storage: pronunciationStorage,
+      requireAuth: (roles) => requireAuth(roles),
+      logActivity: addActivityLog,
+    }),
   );
 
   // --- Static Serving (Production) ---
