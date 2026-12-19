@@ -104,3 +104,57 @@ export interface AuthSession {
   email?: string;
   studentProfile?: StudentProfile;
 }
+
+// --- Pronunciation Content & Learning Activity Engine ---
+// Keep in sync with frontend/src/types.ts (this repo has no shared types package).
+export type LessonActivityType = 'WORD' | 'PHONEME' | 'MINIMAL_PAIR' | 'SENTENCE';
+export type DifficultyLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+
+export interface PronunciationTarget {
+  id: string;
+  lessonActivityId: string;
+  targetText: string;
+  phonemes: string[];
+  /** Public URL of the teacher's reference recording ('' until uploaded). */
+  referenceAudioUrl: string;
+  /** Mouth & tongue placement guidance shown to the student. */
+  articulationGuidance: string;
+  /** Optional picture of the mouth position ('' when none). */
+  articulationImageUrl: string;
+  orderIndex: number;
+}
+
+/** Teacher view of a lesson activity. `targets` is only present on detail responses. */
+export interface LessonActivity {
+  id: string;
+  title: string;
+  description: string;
+  activityType: LessonActivityType;
+  difficultyLevel: DifficultyLevel;
+  isPublished: boolean;
+  publishedAt: string | null;
+  classIds: string[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  targetCount: number;
+  targets?: PronunciationTarget[];
+}
+
+/** Student view: published content only, no authoring metadata. */
+export interface StudentLessonActivity {
+  id: string;
+  title: string;
+  description: string;
+  activityType: LessonActivityType;
+  difficultyLevel: DifficultyLevel;
+  updatedAt: string;
+  targetCount: number;
+  targets?: PronunciationTarget[];
+}
+
+/** Error body returned by every pronunciation endpoint. */
+export interface ApiErrorBody {
+  error: string;
+  fields?: Record<string, string>;
+}

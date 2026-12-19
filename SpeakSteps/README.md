@@ -115,3 +115,51 @@ Run these from the `SpeakSteps/` directory:
 | `npm run db:generate` | Generate Prisma Client from `backend/prisma/schema.prisma` |
 | `npm run db:push` | Push Prisma schema changes to Supabase |
 | `npm run lint` | Typecheck both backend and frontend (`tsc --noEmit`) |
+| `npm test` | Run backend API tests (Node test runner) |
+
+## Module: Pronunciation Content & Learning Activity Engine
+
+Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes, reference audio and mouth & tongue guidance, with an optional picture. Students see only published lessons for their class, and can play them offline.
+
+**Database.** Two new tables, `lesson_activities` and `pronunciation_targets`. On an existing database, either run `npm run db:push` or apply `backend/prisma/migrations/20261219000000_add_pronunciation_content/migration.sql`, for example in the Supabase SQL editor. The migration contains only the new tables.
+
+**Media storage.** Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_STORAGE_BUCKET` in `backend/.env`. The bucket must be public. Without these, development uploads are stored in `backend/uploads/` and served at `/api/media/`.
+
+### Endpoints
+
+Every error response has the shape `{ "error": string, "fields"?: { [field]: string } }`.
+
+Teacher only, and only for the teacher's own activities:
+
+| Method | Path | Notes |
+| :--- | :--- | :--- |
+| GET | `/api/staff/pronunciation/activities` | List my activities |
+| POST | `/api/staff/pronunciation/activities` | `{ title, description?, activityType?, difficultyLevel?, classIds? }` |
+| GET | `/api/staff/pronunciation/activities/:id` | Activity with its targets |
+| PATCH | `/api/staff/pronunciation/activities/:id` | Any of the create fields |
+| DELETE | `/api/staff/pronunciation/activities/:id` | Also deletes its targets and media |
+| POST | `/api/staff/pronunciation/activities/:id/publish` | 422 if there are no targets or a target lacks audio |
+| POST | `/api/staff/pronunciation/activities/:id/unpublish` | |
+| POST | `/api/staff/pronunciation/activities/:id/targets` | `{ targetText, articulationGuidance, phonemes? }` (array, or a space-separated string) |
+| PUT | `/api/staff/pronunciation/activities/:id/targets/order` | `{ targetIds: [...] }`, listing every target |
+| PATCH | `/api/staff/pronunciation/targets/:targetId` | Any of the target fields |
+| DELETE | `/api/staff/pronunciation/targets/:targetId` | |
+| PUT | `/api/staff/pronunciation/targets/:targetId/audio` | Raw file body with its `Content-Type`: mp3, m4a, aac, wav, ogg or webm, up to 10 MB |
+| DELETE | `/api/staff/pronunciation/targets/:targetId/audio` | |
+| PUT | `/api/staff/pronunciation/targets/:targetId/image` | Raw file body: png, jpeg, webp or gif, up to 5 MB |
+| DELETE | `/api/staff/pronunciation/targets/:targetId/image` | |
+
+`activityType` is one of `WORD`, `PHONEME`, `MINIMAL_PAIR` or `SENTENCE`. `difficultyLevel` is one of `BEGINNER`, `INTERMEDIATE` or `ADVANCED`. Leaving `classIds` empty shares the activity with every student.
+
+Student only:
+
+| Method | Path | Notes |
+| :--- | :--- | :--- |
+| GET | `/api/student/pronunciation/activities` | Published activities for my class |
+| GET | `/api/student/pronunciation/activities/:id` | Includes targets with audio URLs and guidance. 404 if unpublished or not assigned to me |
+
+Targets that don't have reference audio yet are never shown to students.
+
+**Offline.** While online, the student dashboard caches assigned lessons, reference audio and pictures in IndexedDB (`speaksteps-offline` v2). Offline, lessons and audio play from that cache.
+
+**Recording hook.** The Audio Recording & AI Assessment module plugs into `renderPracticeSlot`. See `frontend/src/components/pronunciation/PracticeSlot.tsx`.

@@ -1,9 +1,17 @@
-import type { LearningActivity, PracticeAttempt, StudentProfile } from '../types.ts';
+import type {
+  LearningActivity,
+  PracticeAttempt,
+  StudentLessonActivity,
+  StudentProfile,
+} from '../types.ts';
 
 const DB_NAME = 'speaksteps-offline';
-const DB_VERSION = 1;
+// v2: adds the pronunciation lesson + media stores.
+const DB_VERSION = 2;
 const DASHBOARD_STORE = 'dashboardCache';
 const PENDING_STORE = 'pendingAttempts';
+const LESSON_STORE = 'lessonCache';
+const MEDIA_STORE = 'mediaBlobs';
 
 export interface DashboardCacheEntry {
   studentId: string;
@@ -12,6 +20,20 @@ export interface DashboardCacheEntry {
   activities: LearningActivity[];
   attempts: PracticeAttempt[];
   updatedAt: string;
+}
+
+/** A student's assigned pronunciation lessons, each with its targets. */
+export interface LessonCacheEntry {
+  studentId: string;
+  activities: StudentLessonActivity[];
+  updatedAt: string;
+}
+
+/** Downloaded reference audio / articulation image, keyed by its remote URL. */
+export interface MediaBlobEntry {
+  url: string;
+  blob: Blob;
+  cachedAt: string;
 }
 
 export interface PendingAttempt {
@@ -42,6 +64,12 @@ function openOfflineDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(PENDING_STORE)) {
         db.createObjectStore(PENDING_STORE, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(LESSON_STORE)) {
+        db.createObjectStore(LESSON_STORE, { keyPath: 'studentId' });
+      }
+      if (!db.objectStoreNames.contains(MEDIA_STORE)) {
+        db.createObjectStore(MEDIA_STORE, { keyPath: 'url' });
       }
     };
 
@@ -129,4 +157,57 @@ export async function deletePendingAttempt(id: string): Promise<void> {
 export async function countPendingAttempts(studentId: string): Promise<number> {
   const pending = await getPendingAttempts(studentId);
   return pending.length;
+}
+
+// --- Pronunciation lessons & media (offline playback) ---
+
+export async function saveLessonCache(entry: LessonCacheEntry): Promise<void> {
+  if (!isIndexedDbAvailable()) return;
+  await runTx(LESSON_STORE, 'readwrite', (store) => store.put(entry));
+}
+
+export async function getLessonCache(studentId: string): Promise<LessonCacheEntry | null> {
+  if (!isIndexedDbAvailable()) return null;
+  const result = await runTx<LessonCacheEntry | undefined>(
+    LESSON_STORE,
+    'readonly',
+    (store) => store.get(studentId) as IDBRequest<LessonCacheEntry | undefined>,
+  );
+  return result ?? null;
+}
+
+export async function getAllLessonCaches(): Promise<LessonCacheEntry[]> {
+  if (!isIndexedDbAvailable()) return [];
+  return runTx<LessonCacheEntry[]>(
+    LESSON_STORE,
+    'readonly',
+    (store) => store.getAll() as IDBRequest<LessonCacheEntry[]>,
+  );
+}
+
+export async function putMediaBlob(url: string, blob: Blob): Promise<void> {
+  if (!isIndexedDbAvailable()) return;
+  const entry: MediaBlobEntry = { url, blob, cachedAt: new Date().toISOString() };
+  await runTx(MEDIA_STORE, 'readwrite', (store) => store.put(entry));
+}
+
+export async function getMediaBlob(url: string): Promise<Blob | null> {
+  if (!isIndexedDbAvailable()) return null;
+  const result = await runTx<MediaBlobEntry | undefined>(
+    MEDIA_STORE,
+    'readonly',
+    (store) => store.get(url) as IDBRequest<MediaBlobEntry | undefined>,
+  );
+  return result?.blob ?? null;
+}
+
+export async function listMediaUrls(): Promise<string[]> {
+  if (!isIndexedDbAvailable()) return [];
+  const keys = await runTx<IDBValidKey[]>(MEDIA_STORE, 'readonly', (store) => store.getAllKeys());
+  return keys.map(String);
+}
+
+export async function deleteMediaBlob(url: string): Promise<void> {
+  if (!isIndexedDbAvailable()) return;
+  await runTx(MEDIA_STORE, 'readwrite', (store) => store.delete(url));
 }

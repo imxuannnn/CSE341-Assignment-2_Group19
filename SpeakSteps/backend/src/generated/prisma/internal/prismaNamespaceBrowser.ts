@@ -55,6 +55,8 @@ export const ModelName = {
   Classroom: 'Classroom',
   Student: 'Student',
   LearningActivity: 'LearningActivity',
+  LessonActivity: 'LessonActivity',
+  PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
@@ -146,6 +148,41 @@ export const LearningActivityScalarFieldEnum = {
 export type LearningActivityScalarFieldEnum = (typeof LearningActivityScalarFieldEnum)[keyof typeof LearningActivityScalarFieldEnum]
 
 
+export const LessonActivityScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  activityType: 'activityType',
+  difficultyLevel: 'difficultyLevel',
+  isPublished: 'isPublished',
+  publishedAt: 'publishedAt',
+  classIds: 'classIds',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LessonActivityScalarFieldEnum = (typeof LessonActivityScalarFieldEnum)[keyof typeof LessonActivityScalarFieldEnum]
+
+
+export const PronunciationTargetScalarFieldEnum = {
+  id: 'id',
+  lessonActivityId: 'lessonActivityId',
+  targetText: 'targetText',
+  phonemes: 'phonemes',
+  referenceAudioUrl: 'referenceAudioUrl',
+  referenceAudioPath: 'referenceAudioPath',
+  articulationGuidance: 'articulationGuidance',
+  articulationImageUrl: 'articulationImageUrl',
+  articulationImagePath: 'articulationImagePath',
+  orderIndex: 'orderIndex',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PronunciationTargetScalarFieldEnum = (typeof PronunciationTargetScalarFieldEnum)[keyof typeof PronunciationTargetScalarFieldEnum]
+
+
 export const PracticeAttemptScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
@@ -208,4 +245,12 @@ export const QueryMode = {
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
