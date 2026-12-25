@@ -60,7 +60,10 @@ export const ModelName = {
   PracticeAttempt: 'PracticeAttempt',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
-  PortalSettings: 'PortalSettings'
+  PortalSettings: 'PortalSettings',
+  LessonPlan: 'LessonPlan',
+  LessonAssignment: 'LessonAssignment',
+  RewardTransaction: 'RewardTransaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -229,6 +232,49 @@ export const PortalSettingsScalarFieldEnum = {
 } as const
 
 export type PortalSettingsScalarFieldEnum = (typeof PortalSettingsScalarFieldEnum)[keyof typeof PortalSettingsScalarFieldEnum]
+
+
+export const LessonPlanScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  goals: 'goals',
+  activityIds: 'activityIds',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LessonPlanScalarFieldEnum = (typeof LessonPlanScalarFieldEnum)[keyof typeof LessonPlanScalarFieldEnum]
+
+
+export const LessonAssignmentScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  studentId: 'studentId',
+  classId: 'classId',
+  assignedBy: 'assignedBy',
+  dueDate: 'dueDate',
+  status: 'status',
+  createdAt: 'createdAt'
+} as const
+
+export type LessonAssignmentScalarFieldEnum = (typeof LessonAssignmentScalarFieldEnum)[keyof typeof LessonAssignmentScalarFieldEnum]
+
+
+export const RewardTransactionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  activityRef: 'activityRef',
+  activityTitle: 'activityTitle',
+  points: 'points',
+  reason: 'reason',
+  badgeAwarded: 'badgeAwarded',
+  completionKey: 'completionKey',
+  createdAt: 'createdAt'
+} as const
+
+export type RewardTransactionScalarFieldEnum = (typeof RewardTransactionScalarFieldEnum)[keyof typeof RewardTransactionScalarFieldEnum]
 
 
 export const SortOrder = {
