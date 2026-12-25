@@ -117,3 +117,59 @@ model PortalSettings {
 
   @@map("portal_settings")
 }
+
+// --- Badge & Weekly Practice Streak System ---
+
+model StudentBadgeAward {
+  id         String   @id @default(uuid()) @db.Uuid
+  studentId  String   @db.Uuid
+  badgeKey   String
+  level      String   // 'One-time' | 'Bronze' | 'Silver' | 'Gold'
+  earnedAt   DateTime @default(now())
+  metricNote String   @default("")
+
+  @@unique([studentId, badgeKey, level])
+  @@index([studentId])
+  @@map("student_badge_awards")
+}
+
+model StudentStreakConfig {
+  studentId           String   @id @db.Uuid
+  weeklyGoalDays      Int      @default(2)
+  isPausedForHoliday  Boolean  @default(false)
+  pausedWeekKeys      String[] @default([])
+  currentStreakWeeks  Int      @default(0)
+  longestStreakWeeks  Int      @default(0)
+  streakLevel         String   @default("None") // 'None' | 'Bronze' | 'Silver' | 'Gold'
+  comebackEligible    Boolean  @default(false)
+  updatedAt           DateTime @default(now()) @updatedAt
+
+  @@map("student_streak_configs")
+}
+
+model StudentWordGoal {
+  id              String    @id @default(uuid()) @db.Uuid
+  studentId       String    @db.Uuid
+  targetWord      String
+  targetAccuracy  Int       @default(75)
+  achieved        Boolean   @default(false)
+  achievedAt      DateTime?
+  createdBy       String    @default("")
+  createdAt       DateTime  @default(now())
+
+  @@unique([studentId, targetWord])
+  @@index([studentId])
+  @@map("student_word_goals")
+}
+
+model StudentAchievementEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @db.Uuid
+  eventType   String   // 'REFERENCE_AUDIO_LISTENED' | 'LEARNING_SESSION' | 'ACTIVITY_COMPLETED' | 'LEARNING_GOAL_ACHIEVED' | 'LEARNING_PLAN_COMPLETED'
+  referenceId String   @default("")
+  metadata    String   @default("")
+  occurredAt  DateTime @default(now())
+
+  @@index([studentId, eventType])
+  @@map("student_achievement_events")
+}

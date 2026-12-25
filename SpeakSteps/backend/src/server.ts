@@ -14,9 +14,14 @@ import type {
 import {
   ensureSeeded,
   getDatabaseDiagnostics,
+  getPgPool,
   getPrisma,
   isDatabaseConfigured,
 } from './lib/prisma.ts';
+import { createPrismaProgressRepository } from './progress/repository.ts';
+import { createProgressRouter } from './progress/routes.ts';
+import { createRewardsRouter } from './rewards/routes.ts';
+import { evaluateAndSyncStudentRewards } from './rewards/service.ts';
 import type {
   AccountStatus,
   AudioSpeedPref,
@@ -1721,9 +1726,19 @@ async function startServer() {
           }),
         ]);
 
+        // Evaluate weekly practice streak & automatic badge unlocks after genuine attempt
+        const rewardsOverview = await evaluateAndSyncStudentRewards({
+          studentUuid: stu.id,
+          getPrisma,
+          getPool: getPgPool,
+        });
+
+        const refreshedStudent = await prisma.student.findUnique({ where: { id: stu.id } });
+
         res.json({
           attempt: toAttemptDto(attempt),
-          student: toStudentDto(updatedStudent),
+          student: toStudentDto(refreshedStudent ?? updatedStudent),
+          rewards: rewardsOverview,
         });
       } catch (err) {
         const message =
@@ -1731,6 +1746,25 @@ async function startServer() {
         res.status(500).json({ error: `Feedback error: ${message}` });
       }
     },
+  );
+
+  // --- Progress & Reports Module (Student Progress Dashboard) ---
+  app.use(
+    '/api',
+    createProgressRouter({
+      repo: createPrismaProgressRepository(getPrisma, getPgPool),
+      requireAuth: (roles) => requireAuth(roles),
+    }),
+  );
+
+  // --- Badge & Weekly Practice Streak Module ---
+  app.use(
+    '/api',
+    createRewardsRouter({
+      getPrisma,
+      getPool: getPgPool,
+      requireAuth: (roles) => requireAuth(roles),
+    }),
   );
 
   // --- Static Serving (Production) ---

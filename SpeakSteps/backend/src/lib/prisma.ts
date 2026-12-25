@@ -142,6 +142,14 @@ export function getPrisma(): PrismaClient {
   return global._prismaClient;
 }
 
+export function getPgPool(): pg.Pool {
+  getPrisma();
+  if (!global._prismaPool) {
+    throw new Error('PostgreSQL connection pool is not initialized.');
+  }
+  return global._prismaPool;
+}
+
 export async function ensureSeeded(): Promise<void> {
   if (global._prismaSeedDone) return;
   if (global._prismaSeedPromise) {

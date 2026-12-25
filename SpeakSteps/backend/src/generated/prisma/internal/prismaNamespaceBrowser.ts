@@ -58,7 +58,11 @@ export const ModelName = {
   PracticeAttempt: 'PracticeAttempt',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
-  PortalSettings: 'PortalSettings'
+  PortalSettings: 'PortalSettings',
+  StudentBadgeAward: 'StudentBadgeAward',
+  StudentStreakConfig: 'StudentStreakConfig',
+  StudentWordGoal: 'StudentWordGoal',
+  StudentAchievementEvent: 'StudentAchievementEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -194,6 +198,59 @@ export const PortalSettingsScalarFieldEnum = {
 export type PortalSettingsScalarFieldEnum = (typeof PortalSettingsScalarFieldEnum)[keyof typeof PortalSettingsScalarFieldEnum]
 
 
+export const StudentBadgeAwardScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  badgeKey: 'badgeKey',
+  level: 'level',
+  earnedAt: 'earnedAt',
+  metricNote: 'metricNote'
+} as const
+
+export type StudentBadgeAwardScalarFieldEnum = (typeof StudentBadgeAwardScalarFieldEnum)[keyof typeof StudentBadgeAwardScalarFieldEnum]
+
+
+export const StudentStreakConfigScalarFieldEnum = {
+  studentId: 'studentId',
+  weeklyGoalDays: 'weeklyGoalDays',
+  isPausedForHoliday: 'isPausedForHoliday',
+  pausedWeekKeys: 'pausedWeekKeys',
+  currentStreakWeeks: 'currentStreakWeeks',
+  longestStreakWeeks: 'longestStreakWeeks',
+  streakLevel: 'streakLevel',
+  comebackEligible: 'comebackEligible',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudentStreakConfigScalarFieldEnum = (typeof StudentStreakConfigScalarFieldEnum)[keyof typeof StudentStreakConfigScalarFieldEnum]
+
+
+export const StudentWordGoalScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  targetWord: 'targetWord',
+  targetAccuracy: 'targetAccuracy',
+  achieved: 'achieved',
+  achievedAt: 'achievedAt',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt'
+} as const
+
+export type StudentWordGoalScalarFieldEnum = (typeof StudentWordGoalScalarFieldEnum)[keyof typeof StudentWordGoalScalarFieldEnum]
+
+
+export const StudentAchievementEventScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  eventType: 'eventType',
+  referenceId: 'referenceId',
+  metadata: 'metadata',
+  occurredAt: 'occurredAt'
+} as const
+
+export type StudentAchievementEventScalarFieldEnum = (typeof StudentAchievementEventScalarFieldEnum)[keyof typeof StudentAchievementEventScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -208,4 +265,12 @@ export const QueryMode = {
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

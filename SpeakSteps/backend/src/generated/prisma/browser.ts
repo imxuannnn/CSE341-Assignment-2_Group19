@@ -57,3 +57,23 @@ export type RolePermission = Prisma.RolePermissionModel
  * 
  */
 export type PortalSettings = Prisma.PortalSettingsModel
+/**
+ * Model StudentBadgeAward
+ * 
+ */
+export type StudentBadgeAward = Prisma.StudentBadgeAwardModel
+/**
+ * Model StudentStreakConfig
+ * 
+ */
+export type StudentStreakConfig = Prisma.StudentStreakConfigModel
+/**
+ * Model StudentWordGoal
+ * 
+ */
+export type StudentWordGoal = Prisma.StudentWordGoalModel
+/**
+ * Model StudentAchievementEvent
+ * 
+ */
+export type StudentAchievementEvent = Prisma.StudentAchievementEventModel
