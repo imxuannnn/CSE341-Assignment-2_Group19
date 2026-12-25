@@ -34,6 +34,15 @@ import type {
 import { createPronunciationRouter } from './pronunciation/routes.ts';
 import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
 import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
+// M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
+import { createPrismaStudentScope } from './shared/studentScope.ts';
+import { createAccessibilityRouter } from './accessibility/routes.ts';
+import { createPrismaAccessibilityRepository } from './accessibility/repository.ts';
+import { createLessonRouter } from './lesson/routes.ts';
+import { createPrismaLessonRepository } from './lesson/repository.ts';
+import { createActivityCatalog } from './lesson/activityCatalog.ts';
+import { createRewardsRouter } from './rewards/routes.ts';
+import { createPrismaRewardRepository } from './rewards/repository.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1758,6 +1767,37 @@ async function startServer() {
     }),
   );
 
+  // --- M3: Lesson Planning, Accessibility & Motivation ---
+  const studentScope = createPrismaStudentScope(getPrisma);
+  const m3Auth = (roles: UserRole[]) => requireAuth(roles);
+  app.use(
+    '/api',
+    createAccessibilityRouter({
+      repo: createPrismaAccessibilityRepository(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
+  app.use(
+    '/api',
+    createLessonRouter({
+      repo: createPrismaLessonRepository(getPrisma),
+      catalog: createActivityCatalog(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
+  app.use(
+    '/api',
+    createRewardsRouter({
+      repo: createPrismaRewardRepository(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
   // --- Static Serving (Production) ---
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, '../../frontend/dist');

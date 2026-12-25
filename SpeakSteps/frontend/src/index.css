@@ -97,3 +97,57 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* ============================================================
+   M3 - Accessibility settings (driven by AccessibilityProvider)
+   <html data-text-size data-contrast data-motion data-sound>
+   ============================================================ */
+html[data-text-size='normal'] { font-size: 16px; }
+html[data-text-size='large'] { font-size: 18px; }
+html[data-text-size='extra-large'] { font-size: 20.5px; }
+
+/* Large touch targets for M3 controls (tablet / smartboard friendly). */
+.a11y-target { min-height: 56px; min-width: 56px; touch-action: manipulation; }
+html[data-text-size='extra-large'] .a11y-target { min-height: 64px; }
+
+html[data-contrast='high'] {
+  --color-surface: #FFFFFF;
+  --color-background: #FFFFFF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F3F3F3;
+  --color-surface-container: #EAEAEA;
+  --color-surface-container-high: #DCDCDC;
+  --color-surface-container-highest: #CFCFCF;
+  --color-on-surface: #000000;
+  --color-on-background: #000000;
+  --color-on-surface-variant: #1A1A1A;
+  --color-outline: #000000;
+  --color-outline-variant: #3B3B3B;
+  --color-primary: #35146B;
+  --color-primary-container: #E6D6FF;
+  --color-on-primary-container: #000000;
+  --color-secondary: #7A1850;
+  --color-secondary-container: #FFD1E3;
+  --color-on-secondary-container: #000000;
+  --color-tertiary-container: #BFE1FF;
+  --color-on-tertiary-container: #000000;
+  --color-success: #0B4F2E;
+  --color-success-container: #C4F0D6;
+  --color-on-success-container: #000000;
+  --color-warning: #6B3F00;
+  --color-warning-container: #FFE0A8;
+  --color-on-warning-container: #000000;
+  --color-error: #8E0000;
+  --color-error-container: #FFCFCB;
+  --color-on-error-container: #000000;
+}
+html[data-contrast='high'] :focus-visible { outline: 4px solid #000; outline-offset: 3px; }
+
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

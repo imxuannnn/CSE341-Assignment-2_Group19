@@ -1,0 +1,252 @@
+/**
+ * Lesson planning REST routes (M3). Mounted under /api by server.ts.
+ *
+ *   Teacher / Admin  /api/staff/lesson-plans ...
+ *   Student          /api/student/lesson-plans
+ *
+ * Teachers only see/edit their own plans and only assign to their own students/classes.
+ * Activity lookups go exclusively through the injected ActivityCatalog.
+ */
+import express from 'express';
+import type { Request, RequestHandler } from 'express';
+import type { UserRole } from '../types.ts';
+import {
+  authOf,
+  errorHandler,
+  handle,
+  HttpError,
+  invalid,
+  isUuid,
+  type AuthInfo,
+} from '../shared/http.ts';
+import type { StudentScope } from '../shared/studentScope.ts';
+import type { ActivityCatalog, ActivitySummary } from './activityCatalog.ts';
+import type { AssignmentRow, LessonRepository, PlanRow } from './repository.ts';
+import { parseAssignment, parsePlan } from './validation.ts';
+
+export interface LessonRouterDeps {
+  repo: LessonRepository;
+  catalog: ActivityCatalog;
+  scope: StudentScope;
+  requireAuth: (roles: UserRole[]) => RequestHandler;
+  logActivity?: (account: string, action: string) => Promise<void>;
+}
+
+export interface LessonPlanDto {
+  id: string;
+  title: string;
+  description: string;
+  goals: string;
+  activityIds: string[];
+  activities?: ActivitySummary[];
+  assignmentCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const planDto = (p: PlanRow, extra: Partial<LessonPlanDto> = {}): LessonPlanDto => ({
+  id: p.id,
+  title: p.title,
+  description: p.description,
+  goals: p.goals,
+  activityIds: p.activityIds,
+  createdAt: p.createdAt.toISOString(),
+  updatedAt: p.updatedAt.toISOString(),
+  ...extra,
+});
+
+export function createLessonRouter(deps: LessonRouterDeps) {
+  const { repo, catalog, scope } = deps;
+  const router = express.Router();
+  const notFound = () => new HttpError(404, 'Lesson plan not found.');
+  const log = (auth: AuthInfo, action: string) => void deps.logActivity?.(auth.name, action);
+
+  /** Teachers only reach their own plans; admins reach all. 404 otherwise (no existence leak). */
+  async function accessiblePlan(req: Request, id: string): Promise<PlanRow> {
+    if (!isUuid(id)) throw notFound();
+    const plan = await repo.findPlan(id);
+    const auth = authOf(req);
+    if (!plan || (auth.role === 'Teacher' && plan.createdBy !== auth.sub)) throw notFound();
+    return plan;
+  }
+
+  async function assertKnownActivities(ids: string[]) {
+    if (ids.length === 0) return;
+    const known = new Set((await catalog.resolve(ids)).map((a) => a.id));
+    const unknown = ids.filter((id) => !known.has(id));
+    if (unknown.length > 0) {
+      throw invalid({ activityIds: 'One or more selected activities no longer exist.' });
+    }
+  }
+
+  async function assignmentDto(a: AssignmentRow) {
+    const student = a.studentId ? await scope.findStudent(a.studentId) : null;
+    const cls = a.classId ? await scope.findClass(a.classId) : null;
+    return {
+      id: a.id,
+      planId: a.planId,
+      targetType: a.studentId ? ('student' as const) : ('class' as const),
+      studentId: a.studentId,
+      classId: a.classId,
+      targetName: student?.name ?? cls?.name ?? 'Removed',
+      dueDate: a.dueDate ? a.dueDate.toISOString() : null,
+      status: a.status,
+      createdAt: a.createdAt.toISOString(),
+    };
+  }
+
+  // ---------------- Staff ----------------
+  const staff = express.Router();
+  staff.use(deps.requireAuth(['Teacher', 'Administrator']));
+
+  staff.get(
+    '/activities',
+    handle(async (req, res) => {
+      res.json({ activities: await catalog.listForTeacher(authOf(req).sub) });
+    }),
+  );
+
+  staff.get(
+    '/',
+    handle(async (req, res) => {
+      const auth = authOf(req);
+      const plans = await repo.listPlans(auth.role === 'Teacher' ? auth.sub : undefined);
+      const counts = await repo.countAssignmentsByPlan(plans.map((p) => p.id));
+      res.json({ plans: plans.map((p) => planDto(p, { assignmentCount: counts[p.id] ?? 0 })) });
+    }),
+  );
+
+  staff.post(
+    '/',
+    handle(async (req, res) => {
+      const auth = authOf(req);
+      const input = parsePlan(req.body) as Required<ReturnType<typeof parsePlan>>;
+      await assertKnownActivities(input.activityIds);
+      const plan = await repo.createPlan({ ...input, createdBy: auth.sub });
+      log(auth, `Created lesson plan "${plan.title}"`);
+      res.status(201).json({ plan: planDto(plan, { activities: await catalog.resolve(plan.activityIds), assignmentCount: 0 }) });
+    }),
+  );
+
+  staff.get(
+    '/:id',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      const assignments = await repo.listAssignments(plan.id);
+      res.json({
+        plan: planDto(plan, {
+          activities: await catalog.resolve(plan.activityIds),
+          assignmentCount: assignments.length,
+        }),
+        assignments: await Promise.all(assignments.map(assignmentDto)),
+      });
+    }),
+  );
+
+  const update = handle(async (req, res) => {
+    const plan = await accessiblePlan(req, req.params.id);
+    const patch = parsePlan(req.body, true);
+    if (patch.activityIds) await assertKnownActivities(patch.activityIds);
+    const saved = await repo.updatePlan(plan.id, patch);
+    log(authOf(req), `Updated lesson plan "${saved.title}"`);
+    res.json({ plan: planDto(saved, { activities: await catalog.resolve(saved.activityIds) }) });
+  });
+  staff.put('/:id', update);
+  staff.patch('/:id', update);
+
+  staff.delete(
+    '/:id',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      await repo.deletePlan(plan.id); // assignments cascade
+      log(authOf(req), `Deleted lesson plan "${plan.title}"`);
+      res.status(204).end();
+    }),
+  );
+
+  staff.get(
+    '/:id/assignments',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      const rows = await repo.listAssignments(plan.id);
+      res.json({ assignments: await Promise.all(rows.map(assignmentDto)) });
+    }),
+  );
+
+  staff.post(
+    '/:id/assignments',
+    handle(async (req, res) => {
+      const auth = authOf(req);
+      const plan = await accessiblePlan(req, req.params.id);
+      const input = parseAssignment(req.body);
+
+      if (input.studentId) {
+        if (!(await scope.canAccessStudent(auth, input.studentId))) {
+          throw invalid({ studentId: 'You can only assign plans to your own students.' });
+        }
+      } else if (!(await scope.canManageClass(auth, input.classId!))) {
+        throw invalid({ classId: 'You can only assign plans to your own classes.' });
+      }
+      if (await repo.findExistingAssignment(plan.id, input)) {
+        throw new HttpError(409, 'This plan is already assigned to that student or class.');
+      }
+      const created = await repo.createAssignment({
+        planId: plan.id,
+        studentId: input.studentId,
+        classId: input.classId,
+        assignedBy: auth.sub,
+        dueDate: input.dueDate,
+      });
+      log(auth, `Assigned lesson plan "${plan.title}"`);
+      res.status(201).json({ assignment: await assignmentDto(created) });
+    }),
+  );
+
+  staff.delete(
+    '/:id/assignments/:assignmentId',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      const a = isUuid(req.params.assignmentId) ? await repo.findAssignment(req.params.assignmentId) : null;
+      if (!a || a.planId !== plan.id) throw new HttpError(404, 'Assignment not found.');
+      await repo.deleteAssignment(a.id);
+      res.status(204).end();
+    }),
+  );
+
+  router.use('/staff/lesson-plans', staff);
+
+  // ---------------- Student ----------------
+  const student = express.Router();
+  student.use(deps.requireAuth(['Student']));
+
+  student.get(
+    '/',
+    handle(async (req, res) => {
+      const me = await scope.findStudent(authOf(req).sub);
+      if (!me) throw new HttpError(404, 'Student not found.');
+      const rows = await repo.listAssignmentsForStudent(me.id, me.classId);
+
+      // One entry per plan; a direct assignment wins over a class one.
+      const byPlan = new Map<string, (typeof rows)[number]>();
+      for (const row of rows) {
+        const prev = byPlan.get(row.planId);
+        if (!prev || (row.studentId && !prev.studentId)) byPlan.set(row.planId, row);
+      }
+      const assigned = await Promise.all(
+        [...byPlan.values()].map(async (row) => ({
+          assignmentId: row.id,
+          assignedVia: row.studentId ? ('student' as const) : ('class' as const),
+          dueDate: row.dueDate ? row.dueDate.toISOString() : null,
+          status: row.status,
+          plan: planDto(row.plan, { activities: await catalog.resolve(row.plan.activityIds) }),
+        })),
+      );
+      res.json({ assignments: assigned });
+    }),
+  );
+
+  router.use('/student/lesson-plans', student);
+
+  router.use(errorHandler);
+  return router;
+}

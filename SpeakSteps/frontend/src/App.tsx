@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AccessibilityPanel } from './accessibility/AccessibilityPanel.tsx';
+import { LessonPlannerPage } from './lesson/LessonPlannerPage.tsx';
 import { StaffLayout, type StaffRoute } from './components/StaffLayout.tsx';
 import { apiFetch } from './lib/api.ts';
 import { AccessSelectionPage } from './pages/AccessSelectionPage.tsx';
@@ -226,6 +228,14 @@ export default function App() {
         title: 'Student Progress',
         subtitle: 'Monitor student stars, daily goals, and pronunciation attempts',
       },
+      'teacher-lessons': {
+        title: 'Lesson Plans',
+        subtitle: 'Build lesson plans from pronunciation activities and assign them to students or classes',
+      },
+      'staff-accessibility': {
+        title: 'Accessibility',
+        subtitle: 'Adjust text size, contrast, animation and sound for a student or this device',
+      },
       'staff-settings': {
         title: 'Settings',
         subtitle: 'Manage your profile and SpeakSteps portal configuration',
@@ -355,6 +365,22 @@ export default function App() {
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
             }}
+          />
+        ) : null}
+
+        {staffRoute === 'teacher-lessons' && session.role === 'Teacher' ? (
+          <LessonPlannerPage
+            token={session.token}
+            students={workspace.students}
+            classes={workspace.classes}
+          />
+        ) : null}
+
+        {staffRoute === 'staff-accessibility' ? (
+          <AccessibilityPanel
+            role={session.role === 'Administrator' ? 'Administrator' : 'Teacher'}
+            token={session.token}
+            students={workspace.students}
           />
         ) : null}
 
