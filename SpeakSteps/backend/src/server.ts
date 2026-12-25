@@ -22,6 +22,7 @@ import { createPrismaProgressRepository } from './progress/repository.ts';
 import { createProgressRouter } from './progress/routes.ts';
 import { createRewardsRouter } from './rewards/routes.ts';
 import { evaluateAndSyncStudentRewards } from './rewards/service.ts';
+import { createAssessmentRouter } from './assessment/assessment.controller.ts';
 import type {
   AccountStatus,
   AudioSpeedPref,
@@ -1746,6 +1747,16 @@ async function startServer() {
         res.status(500).json({ error: `Feedback error: ${message}` });
       }
     },
+  );
+
+  // --- Pronunciation Assessment & Audio Recording Module ---
+  app.use(
+    '/api/assessments',
+    createAssessmentRouter({
+      getPrisma,
+      getPool: getPgPool,
+      requireAuth: (roles) => requireAuth(roles),
+    }),
   );
 
   // --- Progress & Reports Module (Student Progress Dashboard) ---
