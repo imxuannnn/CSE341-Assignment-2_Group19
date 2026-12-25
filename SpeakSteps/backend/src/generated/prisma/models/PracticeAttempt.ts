@@ -28,10 +28,20 @@ export type AggregatePracticeAttempt = {
 
 export type PracticeAttemptAvgAggregateOutputType = {
   starsEarned: number | null
+  durationMs: number | null
+  accuracyScore: number | null
+  fluencyScore: number | null
+  completenessScore: number | null
+  pronunciationScore: number | null
 }
 
 export type PracticeAttemptSumAggregateOutputType = {
   starsEarned: number | null
+  durationMs: number | null
+  accuracyScore: number | null
+  fluencyScore: number | null
+  completenessScore: number | null
+  pronunciationScore: number | null
 }
 
 export type PracticeAttemptMinAggregateOutputType = {
@@ -45,6 +55,29 @@ export type PracticeAttemptMinAggregateOutputType = {
   clarityLabel: string | null
   starsEarned: number | null
   createdAt: Date | null
+  clientAttemptId: string | null
+  targetText: string | null
+  targetPhonemes: string | null
+  locale: string | null
+  audioUrl: string | null
+  recordingRef: string | null
+  audioMimeType: string | null
+  durationMs: number | null
+  accuracyScore: number | null
+  fluencyScore: number | null
+  completenessScore: number | null
+  pronunciationScore: number | null
+  attemptStatus: string | null
+  assessmentStatus: string | null
+  syncStatus: string | null
+  feedbackCode: string | null
+  aiProvider: string | null
+  providerVersion: string | null
+  recordedAt: Date | null
+  submittedAt: Date | null
+  assessedAt: Date | null
+  lastSyncedAt: Date | null
+  errorMessage: string | null
 }
 
 export type PracticeAttemptMaxAggregateOutputType = {
@@ -58,6 +91,29 @@ export type PracticeAttemptMaxAggregateOutputType = {
   clarityLabel: string | null
   starsEarned: number | null
   createdAt: Date | null
+  clientAttemptId: string | null
+  targetText: string | null
+  targetPhonemes: string | null
+  locale: string | null
+  audioUrl: string | null
+  recordingRef: string | null
+  audioMimeType: string | null
+  durationMs: number | null
+  accuracyScore: number | null
+  fluencyScore: number | null
+  completenessScore: number | null
+  pronunciationScore: number | null
+  attemptStatus: string | null
+  assessmentStatus: string | null
+  syncStatus: string | null
+  feedbackCode: string | null
+  aiProvider: string | null
+  providerVersion: string | null
+  recordedAt: Date | null
+  submittedAt: Date | null
+  assessedAt: Date | null
+  lastSyncedAt: Date | null
+  errorMessage: string | null
 }
 
 export type PracticeAttemptCountAggregateOutputType = {
@@ -71,16 +127,51 @@ export type PracticeAttemptCountAggregateOutputType = {
   clarityLabel: number
   starsEarned: number
   createdAt: number
+  clientAttemptId: number
+  targetText: number
+  targetPhonemes: number
+  locale: number
+  audioUrl: number
+  recordingRef: number
+  audioMimeType: number
+  durationMs: number
+  accuracyScore: number
+  fluencyScore: number
+  completenessScore: number
+  pronunciationScore: number
+  attemptStatus: number
+  assessmentStatus: number
+  syncStatus: number
+  feedbackCode: number
+  aiProvider: number
+  providerVersion: number
+  wordScores: number
+  phonemeScores: number
+  recordedAt: number
+  submittedAt: number
+  assessedAt: number
+  lastSyncedAt: number
+  errorMessage: number
   _all: number
 }
 
 
 export type PracticeAttemptAvgAggregateInputType = {
   starsEarned?: true
+  durationMs?: true
+  accuracyScore?: true
+  fluencyScore?: true
+  completenessScore?: true
+  pronunciationScore?: true
 }
 
 export type PracticeAttemptSumAggregateInputType = {
   starsEarned?: true
+  durationMs?: true
+  accuracyScore?: true
+  fluencyScore?: true
+  completenessScore?: true
+  pronunciationScore?: true
 }
 
 export type PracticeAttemptMinAggregateInputType = {
@@ -94,6 +185,29 @@ export type PracticeAttemptMinAggregateInputType = {
   clarityLabel?: true
   starsEarned?: true
   createdAt?: true
+  clientAttemptId?: true
+  targetText?: true
+  targetPhonemes?: true
+  locale?: true
+  audioUrl?: true
+  recordingRef?: true
+  audioMimeType?: true
+  durationMs?: true
+  accuracyScore?: true
+  fluencyScore?: true
+  completenessScore?: true
+  pronunciationScore?: true
+  attemptStatus?: true
+  assessmentStatus?: true
+  syncStatus?: true
+  feedbackCode?: true
+  aiProvider?: true
+  providerVersion?: true
+  recordedAt?: true
+  submittedAt?: true
+  assessedAt?: true
+  lastSyncedAt?: true
+  errorMessage?: true
 }
 
 export type PracticeAttemptMaxAggregateInputType = {
@@ -107,6 +221,29 @@ export type PracticeAttemptMaxAggregateInputType = {
   clarityLabel?: true
   starsEarned?: true
   createdAt?: true
+  clientAttemptId?: true
+  targetText?: true
+  targetPhonemes?: true
+  locale?: true
+  audioUrl?: true
+  recordingRef?: true
+  audioMimeType?: true
+  durationMs?: true
+  accuracyScore?: true
+  fluencyScore?: true
+  completenessScore?: true
+  pronunciationScore?: true
+  attemptStatus?: true
+  assessmentStatus?: true
+  syncStatus?: true
+  feedbackCode?: true
+  aiProvider?: true
+  providerVersion?: true
+  recordedAt?: true
+  submittedAt?: true
+  assessedAt?: true
+  lastSyncedAt?: true
+  errorMessage?: true
 }
 
 export type PracticeAttemptCountAggregateInputType = {
@@ -120,6 +257,31 @@ export type PracticeAttemptCountAggregateInputType = {
   clarityLabel?: true
   starsEarned?: true
   createdAt?: true
+  clientAttemptId?: true
+  targetText?: true
+  targetPhonemes?: true
+  locale?: true
+  audioUrl?: true
+  recordingRef?: true
+  audioMimeType?: true
+  durationMs?: true
+  accuracyScore?: true
+  fluencyScore?: true
+  completenessScore?: true
+  pronunciationScore?: true
+  attemptStatus?: true
+  assessmentStatus?: true
+  syncStatus?: true
+  feedbackCode?: true
+  aiProvider?: true
+  providerVersion?: true
+  wordScores?: true
+  phonemeScores?: true
+  recordedAt?: true
+  submittedAt?: true
+  assessedAt?: true
+  lastSyncedAt?: true
+  errorMessage?: true
   _all?: true
 }
 
@@ -220,6 +382,31 @@ export type PracticeAttemptGroupByOutputType = {
   clarityLabel: string
   starsEarned: number
   createdAt: Date
+  clientAttemptId: string | null
+  targetText: string | null
+  targetPhonemes: string | null
+  locale: string
+  audioUrl: string | null
+  recordingRef: string | null
+  audioMimeType: string | null
+  durationMs: number | null
+  accuracyScore: number | null
+  fluencyScore: number | null
+  completenessScore: number | null
+  pronunciationScore: number | null
+  attemptStatus: string
+  assessmentStatus: string
+  syncStatus: string
+  feedbackCode: string | null
+  aiProvider: string | null
+  providerVersion: string | null
+  wordScores: runtime.JsonValue | null
+  phonemeScores: runtime.JsonValue | null
+  recordedAt: Date
+  submittedAt: Date | null
+  assessedAt: Date | null
+  lastSyncedAt: Date | null
+  errorMessage: string | null
   _count: PracticeAttemptCountAggregateOutputType | null
   _avg: PracticeAttemptAvgAggregateOutputType | null
   _sum: PracticeAttemptSumAggregateOutputType | null
@@ -256,6 +443,32 @@ export type PracticeAttemptWhereInput = {
   clarityLabel?: Prisma.StringFilter<"PracticeAttempt"> | string
   starsEarned?: Prisma.IntFilter<"PracticeAttempt"> | number
   createdAt?: Prisma.DateTimeFilter<"PracticeAttempt"> | Date | string
+  clientAttemptId?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  targetText?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  targetPhonemes?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  locale?: Prisma.StringFilter<"PracticeAttempt"> | string
+  audioUrl?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  recordingRef?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  audioMimeType?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  durationMs?: Prisma.IntNullableFilter<"PracticeAttempt"> | number | null
+  accuracyScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  fluencyScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  completenessScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  pronunciationScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  attemptStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  assessmentStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  syncStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  feedbackCode?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  aiProvider?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  providerVersion?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  wordScores?: Prisma.JsonNullableFilter<"PracticeAttempt">
+  phonemeScores?: Prisma.JsonNullableFilter<"PracticeAttempt">
+  recordedAt?: Prisma.DateTimeFilter<"PracticeAttempt"> | Date | string
+  submittedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  assessedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  errorMessage?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  assessmentResult?: Prisma.XOR<Prisma.AssessmentResultNullableScalarRelationFilter, Prisma.AssessmentResultWhereInput> | null
 }
 
 export type PracticeAttemptOrderByWithRelationInput = {
@@ -269,10 +482,37 @@ export type PracticeAttemptOrderByWithRelationInput = {
   clarityLabel?: Prisma.SortOrder
   starsEarned?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  clientAttemptId?: Prisma.SortOrderInput | Prisma.SortOrder
+  targetText?: Prisma.SortOrderInput | Prisma.SortOrder
+  targetPhonemes?: Prisma.SortOrderInput | Prisma.SortOrder
+  locale?: Prisma.SortOrder
+  audioUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  recordingRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  audioMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  completenessScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptStatus?: Prisma.SortOrder
+  assessmentStatus?: Prisma.SortOrder
+  syncStatus?: Prisma.SortOrder
+  feedbackCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  aiProvider?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  wordScores?: Prisma.SortOrderInput | Prisma.SortOrder
+  phonemeScores?: Prisma.SortOrderInput | Prisma.SortOrder
+  recordedAt?: Prisma.SortOrder
+  submittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  assessedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  errorMessage?: Prisma.SortOrderInput | Prisma.SortOrder
+  assessmentResult?: Prisma.AssessmentResultOrderByWithRelationInput
 }
 
 export type PracticeAttemptWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  clientAttemptId?: string
   AND?: Prisma.PracticeAttemptWhereInput | Prisma.PracticeAttemptWhereInput[]
   OR?: Prisma.PracticeAttemptWhereInput[]
   NOT?: Prisma.PracticeAttemptWhereInput | Prisma.PracticeAttemptWhereInput[]
@@ -285,7 +525,32 @@ export type PracticeAttemptWhereUniqueInput = Prisma.AtLeast<{
   clarityLabel?: Prisma.StringFilter<"PracticeAttempt"> | string
   starsEarned?: Prisma.IntFilter<"PracticeAttempt"> | number
   createdAt?: Prisma.DateTimeFilter<"PracticeAttempt"> | Date | string
-}, "id">
+  targetText?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  targetPhonemes?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  locale?: Prisma.StringFilter<"PracticeAttempt"> | string
+  audioUrl?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  recordingRef?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  audioMimeType?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  durationMs?: Prisma.IntNullableFilter<"PracticeAttempt"> | number | null
+  accuracyScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  fluencyScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  completenessScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  pronunciationScore?: Prisma.FloatNullableFilter<"PracticeAttempt"> | number | null
+  attemptStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  assessmentStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  syncStatus?: Prisma.StringFilter<"PracticeAttempt"> | string
+  feedbackCode?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  aiProvider?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  providerVersion?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  wordScores?: Prisma.JsonNullableFilter<"PracticeAttempt">
+  phonemeScores?: Prisma.JsonNullableFilter<"PracticeAttempt">
+  recordedAt?: Prisma.DateTimeFilter<"PracticeAttempt"> | Date | string
+  submittedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  assessedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"PracticeAttempt"> | Date | string | null
+  errorMessage?: Prisma.StringNullableFilter<"PracticeAttempt"> | string | null
+  assessmentResult?: Prisma.XOR<Prisma.AssessmentResultNullableScalarRelationFilter, Prisma.AssessmentResultWhereInput> | null
+}, "id" | "clientAttemptId">
 
 export type PracticeAttemptOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -298,6 +563,31 @@ export type PracticeAttemptOrderByWithAggregationInput = {
   clarityLabel?: Prisma.SortOrder
   starsEarned?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  clientAttemptId?: Prisma.SortOrderInput | Prisma.SortOrder
+  targetText?: Prisma.SortOrderInput | Prisma.SortOrder
+  targetPhonemes?: Prisma.SortOrderInput | Prisma.SortOrder
+  locale?: Prisma.SortOrder
+  audioUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  recordingRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  audioMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMs?: Prisma.SortOrderInput | Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  completenessScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptStatus?: Prisma.SortOrder
+  assessmentStatus?: Prisma.SortOrder
+  syncStatus?: Prisma.SortOrder
+  feedbackCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  aiProvider?: Prisma.SortOrderInput | Prisma.SortOrder
+  providerVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  wordScores?: Prisma.SortOrderInput | Prisma.SortOrder
+  phonemeScores?: Prisma.SortOrderInput | Prisma.SortOrder
+  recordedAt?: Prisma.SortOrder
+  submittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  assessedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  errorMessage?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PracticeAttemptCountOrderByAggregateInput
   _avg?: Prisma.PracticeAttemptAvgOrderByAggregateInput
   _max?: Prisma.PracticeAttemptMaxOrderByAggregateInput
@@ -319,6 +609,31 @@ export type PracticeAttemptScalarWhereWithAggregatesInput = {
   clarityLabel?: Prisma.StringWithAggregatesFilter<"PracticeAttempt"> | string
   starsEarned?: Prisma.IntWithAggregatesFilter<"PracticeAttempt"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PracticeAttempt"> | Date | string
+  clientAttemptId?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  targetText?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  targetPhonemes?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  locale?: Prisma.StringWithAggregatesFilter<"PracticeAttempt"> | string
+  audioUrl?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  recordingRef?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  audioMimeType?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  durationMs?: Prisma.IntNullableWithAggregatesFilter<"PracticeAttempt"> | number | null
+  accuracyScore?: Prisma.FloatNullableWithAggregatesFilter<"PracticeAttempt"> | number | null
+  fluencyScore?: Prisma.FloatNullableWithAggregatesFilter<"PracticeAttempt"> | number | null
+  completenessScore?: Prisma.FloatNullableWithAggregatesFilter<"PracticeAttempt"> | number | null
+  pronunciationScore?: Prisma.FloatNullableWithAggregatesFilter<"PracticeAttempt"> | number | null
+  attemptStatus?: Prisma.StringWithAggregatesFilter<"PracticeAttempt"> | string
+  assessmentStatus?: Prisma.StringWithAggregatesFilter<"PracticeAttempt"> | string
+  syncStatus?: Prisma.StringWithAggregatesFilter<"PracticeAttempt"> | string
+  feedbackCode?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  aiProvider?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  providerVersion?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
+  wordScores?: Prisma.JsonNullableWithAggregatesFilter<"PracticeAttempt">
+  phonemeScores?: Prisma.JsonNullableWithAggregatesFilter<"PracticeAttempt">
+  recordedAt?: Prisma.DateTimeWithAggregatesFilter<"PracticeAttempt"> | Date | string
+  submittedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PracticeAttempt"> | Date | string | null
+  assessedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PracticeAttempt"> | Date | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PracticeAttempt"> | Date | string | null
+  errorMessage?: Prisma.StringNullableWithAggregatesFilter<"PracticeAttempt"> | string | null
 }
 
 export type PracticeAttemptCreateInput = {
@@ -332,6 +647,32 @@ export type PracticeAttemptCreateInput = {
   clarityLabel: string
   starsEarned: number
   createdAt?: Date | string
+  clientAttemptId?: string | null
+  targetText?: string | null
+  targetPhonemes?: string | null
+  locale?: string
+  audioUrl?: string | null
+  recordingRef?: string | null
+  audioMimeType?: string | null
+  durationMs?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  pronunciationScore?: number | null
+  attemptStatus?: string
+  assessmentStatus?: string
+  syncStatus?: string
+  feedbackCode?: string | null
+  aiProvider?: string | null
+  providerVersion?: string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Date | string
+  submittedAt?: Date | string | null
+  assessedAt?: Date | string | null
+  lastSyncedAt?: Date | string | null
+  errorMessage?: string | null
+  assessmentResult?: Prisma.AssessmentResultCreateNestedOneWithoutAttemptInput
 }
 
 export type PracticeAttemptUncheckedCreateInput = {
@@ -345,6 +686,32 @@ export type PracticeAttemptUncheckedCreateInput = {
   clarityLabel: string
   starsEarned: number
   createdAt?: Date | string
+  clientAttemptId?: string | null
+  targetText?: string | null
+  targetPhonemes?: string | null
+  locale?: string
+  audioUrl?: string | null
+  recordingRef?: string | null
+  audioMimeType?: string | null
+  durationMs?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  pronunciationScore?: number | null
+  attemptStatus?: string
+  assessmentStatus?: string
+  syncStatus?: string
+  feedbackCode?: string | null
+  aiProvider?: string | null
+  providerVersion?: string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Date | string
+  submittedAt?: Date | string | null
+  assessedAt?: Date | string | null
+  lastSyncedAt?: Date | string | null
+  errorMessage?: string | null
+  assessmentResult?: Prisma.AssessmentResultUncheckedCreateNestedOneWithoutAttemptInput
 }
 
 export type PracticeAttemptUpdateInput = {
@@ -358,6 +725,32 @@ export type PracticeAttemptUpdateInput = {
   clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
   starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  assessmentResult?: Prisma.AssessmentResultUpdateOneWithoutAttemptNestedInput
 }
 
 export type PracticeAttemptUncheckedUpdateInput = {
@@ -371,6 +764,32 @@ export type PracticeAttemptUncheckedUpdateInput = {
   clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
   starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  assessmentResult?: Prisma.AssessmentResultUncheckedUpdateOneWithoutAttemptNestedInput
 }
 
 export type PracticeAttemptCreateManyInput = {
@@ -384,6 +803,31 @@ export type PracticeAttemptCreateManyInput = {
   clarityLabel: string
   starsEarned: number
   createdAt?: Date | string
+  clientAttemptId?: string | null
+  targetText?: string | null
+  targetPhonemes?: string | null
+  locale?: string
+  audioUrl?: string | null
+  recordingRef?: string | null
+  audioMimeType?: string | null
+  durationMs?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  pronunciationScore?: number | null
+  attemptStatus?: string
+  assessmentStatus?: string
+  syncStatus?: string
+  feedbackCode?: string | null
+  aiProvider?: string | null
+  providerVersion?: string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Date | string
+  submittedAt?: Date | string | null
+  assessedAt?: Date | string | null
+  lastSyncedAt?: Date | string | null
+  errorMessage?: string | null
 }
 
 export type PracticeAttemptUpdateManyMutationInput = {
@@ -397,6 +841,31 @@ export type PracticeAttemptUpdateManyMutationInput = {
   clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
   starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PracticeAttemptUncheckedUpdateManyInput = {
@@ -410,6 +879,31 @@ export type PracticeAttemptUncheckedUpdateManyInput = {
   clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
   starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PracticeAttemptCountOrderByAggregateInput = {
@@ -423,10 +917,40 @@ export type PracticeAttemptCountOrderByAggregateInput = {
   clarityLabel?: Prisma.SortOrder
   starsEarned?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  clientAttemptId?: Prisma.SortOrder
+  targetText?: Prisma.SortOrder
+  targetPhonemes?: Prisma.SortOrder
+  locale?: Prisma.SortOrder
+  audioUrl?: Prisma.SortOrder
+  recordingRef?: Prisma.SortOrder
+  audioMimeType?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrder
+  completenessScore?: Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrder
+  attemptStatus?: Prisma.SortOrder
+  assessmentStatus?: Prisma.SortOrder
+  syncStatus?: Prisma.SortOrder
+  feedbackCode?: Prisma.SortOrder
+  aiProvider?: Prisma.SortOrder
+  providerVersion?: Prisma.SortOrder
+  wordScores?: Prisma.SortOrder
+  phonemeScores?: Prisma.SortOrder
+  recordedAt?: Prisma.SortOrder
+  submittedAt?: Prisma.SortOrder
+  assessedAt?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
+  errorMessage?: Prisma.SortOrder
 }
 
 export type PracticeAttemptAvgOrderByAggregateInput = {
   starsEarned?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrder
+  completenessScore?: Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrder
 }
 
 export type PracticeAttemptMaxOrderByAggregateInput = {
@@ -440,6 +964,29 @@ export type PracticeAttemptMaxOrderByAggregateInput = {
   clarityLabel?: Prisma.SortOrder
   starsEarned?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  clientAttemptId?: Prisma.SortOrder
+  targetText?: Prisma.SortOrder
+  targetPhonemes?: Prisma.SortOrder
+  locale?: Prisma.SortOrder
+  audioUrl?: Prisma.SortOrder
+  recordingRef?: Prisma.SortOrder
+  audioMimeType?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrder
+  completenessScore?: Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrder
+  attemptStatus?: Prisma.SortOrder
+  assessmentStatus?: Prisma.SortOrder
+  syncStatus?: Prisma.SortOrder
+  feedbackCode?: Prisma.SortOrder
+  aiProvider?: Prisma.SortOrder
+  providerVersion?: Prisma.SortOrder
+  recordedAt?: Prisma.SortOrder
+  submittedAt?: Prisma.SortOrder
+  assessedAt?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
+  errorMessage?: Prisma.SortOrder
 }
 
 export type PracticeAttemptMinOrderByAggregateInput = {
@@ -453,10 +1000,249 @@ export type PracticeAttemptMinOrderByAggregateInput = {
   clarityLabel?: Prisma.SortOrder
   starsEarned?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  clientAttemptId?: Prisma.SortOrder
+  targetText?: Prisma.SortOrder
+  targetPhonemes?: Prisma.SortOrder
+  locale?: Prisma.SortOrder
+  audioUrl?: Prisma.SortOrder
+  recordingRef?: Prisma.SortOrder
+  audioMimeType?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrder
+  completenessScore?: Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrder
+  attemptStatus?: Prisma.SortOrder
+  assessmentStatus?: Prisma.SortOrder
+  syncStatus?: Prisma.SortOrder
+  feedbackCode?: Prisma.SortOrder
+  aiProvider?: Prisma.SortOrder
+  providerVersion?: Prisma.SortOrder
+  recordedAt?: Prisma.SortOrder
+  submittedAt?: Prisma.SortOrder
+  assessedAt?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
+  errorMessage?: Prisma.SortOrder
 }
 
 export type PracticeAttemptSumOrderByAggregateInput = {
   starsEarned?: Prisma.SortOrder
+  durationMs?: Prisma.SortOrder
+  accuracyScore?: Prisma.SortOrder
+  fluencyScore?: Prisma.SortOrder
+  completenessScore?: Prisma.SortOrder
+  pronunciationScore?: Prisma.SortOrder
+}
+
+export type PracticeAttemptScalarRelationFilter = {
+  is?: Prisma.PracticeAttemptWhereInput
+  isNot?: Prisma.PracticeAttemptWhereInput
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
+export type PracticeAttemptCreateNestedOneWithoutAssessmentResultInput = {
+  create?: Prisma.XOR<Prisma.PracticeAttemptCreateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedCreateWithoutAssessmentResultInput>
+  connectOrCreate?: Prisma.PracticeAttemptCreateOrConnectWithoutAssessmentResultInput
+  connect?: Prisma.PracticeAttemptWhereUniqueInput
+}
+
+export type PracticeAttemptUpdateOneRequiredWithoutAssessmentResultNestedInput = {
+  create?: Prisma.XOR<Prisma.PracticeAttemptCreateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedCreateWithoutAssessmentResultInput>
+  connectOrCreate?: Prisma.PracticeAttemptCreateOrConnectWithoutAssessmentResultInput
+  upsert?: Prisma.PracticeAttemptUpsertWithoutAssessmentResultInput
+  connect?: Prisma.PracticeAttemptWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PracticeAttemptUpdateToOneWithWhereWithoutAssessmentResultInput, Prisma.PracticeAttemptUpdateWithoutAssessmentResultInput>, Prisma.PracticeAttemptUncheckedUpdateWithoutAssessmentResultInput>
+}
+
+export type PracticeAttemptCreateWithoutAssessmentResultInput = {
+  id: string
+  studentId: string
+  activityId: string
+  word: string
+  spokenText: string
+  feedbackMessage: string
+  encouragementTip: string
+  clarityLabel: string
+  starsEarned: number
+  createdAt?: Date | string
+  clientAttemptId?: string | null
+  targetText?: string | null
+  targetPhonemes?: string | null
+  locale?: string
+  audioUrl?: string | null
+  recordingRef?: string | null
+  audioMimeType?: string | null
+  durationMs?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  pronunciationScore?: number | null
+  attemptStatus?: string
+  assessmentStatus?: string
+  syncStatus?: string
+  feedbackCode?: string | null
+  aiProvider?: string | null
+  providerVersion?: string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Date | string
+  submittedAt?: Date | string | null
+  assessedAt?: Date | string | null
+  lastSyncedAt?: Date | string | null
+  errorMessage?: string | null
+}
+
+export type PracticeAttemptUncheckedCreateWithoutAssessmentResultInput = {
+  id: string
+  studentId: string
+  activityId: string
+  word: string
+  spokenText: string
+  feedbackMessage: string
+  encouragementTip: string
+  clarityLabel: string
+  starsEarned: number
+  createdAt?: Date | string
+  clientAttemptId?: string | null
+  targetText?: string | null
+  targetPhonemes?: string | null
+  locale?: string
+  audioUrl?: string | null
+  recordingRef?: string | null
+  audioMimeType?: string | null
+  durationMs?: number | null
+  accuracyScore?: number | null
+  fluencyScore?: number | null
+  completenessScore?: number | null
+  pronunciationScore?: number | null
+  attemptStatus?: string
+  assessmentStatus?: string
+  syncStatus?: string
+  feedbackCode?: string | null
+  aiProvider?: string | null
+  providerVersion?: string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Date | string
+  submittedAt?: Date | string | null
+  assessedAt?: Date | string | null
+  lastSyncedAt?: Date | string | null
+  errorMessage?: string | null
+}
+
+export type PracticeAttemptCreateOrConnectWithoutAssessmentResultInput = {
+  where: Prisma.PracticeAttemptWhereUniqueInput
+  create: Prisma.XOR<Prisma.PracticeAttemptCreateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedCreateWithoutAssessmentResultInput>
+}
+
+export type PracticeAttemptUpsertWithoutAssessmentResultInput = {
+  update: Prisma.XOR<Prisma.PracticeAttemptUpdateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedUpdateWithoutAssessmentResultInput>
+  create: Prisma.XOR<Prisma.PracticeAttemptCreateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedCreateWithoutAssessmentResultInput>
+  where?: Prisma.PracticeAttemptWhereInput
+}
+
+export type PracticeAttemptUpdateToOneWithWhereWithoutAssessmentResultInput = {
+  where?: Prisma.PracticeAttemptWhereInput
+  data: Prisma.XOR<Prisma.PracticeAttemptUpdateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedUpdateWithoutAssessmentResultInput>
+}
+
+export type PracticeAttemptUpdateWithoutAssessmentResultInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  studentId?: Prisma.StringFieldUpdateOperationsInput | string
+  activityId?: Prisma.StringFieldUpdateOperationsInput | string
+  word?: Prisma.StringFieldUpdateOperationsInput | string
+  spokenText?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackMessage?: Prisma.StringFieldUpdateOperationsInput | string
+  encouragementTip?: Prisma.StringFieldUpdateOperationsInput | string
+  clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type PracticeAttemptUncheckedUpdateWithoutAssessmentResultInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  studentId?: Prisma.StringFieldUpdateOperationsInput | string
+  activityId?: Prisma.StringFieldUpdateOperationsInput | string
+  word?: Prisma.StringFieldUpdateOperationsInput | string
+  spokenText?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackMessage?: Prisma.StringFieldUpdateOperationsInput | string
+  encouragementTip?: Prisma.StringFieldUpdateOperationsInput | string
+  clarityLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  starsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  clientAttemptId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetPhonemes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  locale?: Prisma.StringFieldUpdateOperationsInput | string
+  audioUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recordingRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  fluencyScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  completenessScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  pronunciationScore?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  attemptStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  assessmentStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  syncStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  feedbackCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  aiProvider?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  providerVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  phonemeScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  recordedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assessedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -472,6 +1258,32 @@ export type PracticeAttemptSelect<ExtArgs extends runtime.Types.Extensions.Inter
   clarityLabel?: boolean
   starsEarned?: boolean
   createdAt?: boolean
+  clientAttemptId?: boolean
+  targetText?: boolean
+  targetPhonemes?: boolean
+  locale?: boolean
+  audioUrl?: boolean
+  recordingRef?: boolean
+  audioMimeType?: boolean
+  durationMs?: boolean
+  accuracyScore?: boolean
+  fluencyScore?: boolean
+  completenessScore?: boolean
+  pronunciationScore?: boolean
+  attemptStatus?: boolean
+  assessmentStatus?: boolean
+  syncStatus?: boolean
+  feedbackCode?: boolean
+  aiProvider?: boolean
+  providerVersion?: boolean
+  wordScores?: boolean
+  phonemeScores?: boolean
+  recordedAt?: boolean
+  submittedAt?: boolean
+  assessedAt?: boolean
+  lastSyncedAt?: boolean
+  errorMessage?: boolean
+  assessmentResult?: boolean | Prisma.PracticeAttempt$assessmentResultArgs<ExtArgs>
 }, ExtArgs["result"]["practiceAttempt"]>
 
 export type PracticeAttemptSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -485,6 +1297,31 @@ export type PracticeAttemptSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   clarityLabel?: boolean
   starsEarned?: boolean
   createdAt?: boolean
+  clientAttemptId?: boolean
+  targetText?: boolean
+  targetPhonemes?: boolean
+  locale?: boolean
+  audioUrl?: boolean
+  recordingRef?: boolean
+  audioMimeType?: boolean
+  durationMs?: boolean
+  accuracyScore?: boolean
+  fluencyScore?: boolean
+  completenessScore?: boolean
+  pronunciationScore?: boolean
+  attemptStatus?: boolean
+  assessmentStatus?: boolean
+  syncStatus?: boolean
+  feedbackCode?: boolean
+  aiProvider?: boolean
+  providerVersion?: boolean
+  wordScores?: boolean
+  phonemeScores?: boolean
+  recordedAt?: boolean
+  submittedAt?: boolean
+  assessedAt?: boolean
+  lastSyncedAt?: boolean
+  errorMessage?: boolean
 }, ExtArgs["result"]["practiceAttempt"]>
 
 export type PracticeAttemptSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -498,6 +1335,31 @@ export type PracticeAttemptSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   clarityLabel?: boolean
   starsEarned?: boolean
   createdAt?: boolean
+  clientAttemptId?: boolean
+  targetText?: boolean
+  targetPhonemes?: boolean
+  locale?: boolean
+  audioUrl?: boolean
+  recordingRef?: boolean
+  audioMimeType?: boolean
+  durationMs?: boolean
+  accuracyScore?: boolean
+  fluencyScore?: boolean
+  completenessScore?: boolean
+  pronunciationScore?: boolean
+  attemptStatus?: boolean
+  assessmentStatus?: boolean
+  syncStatus?: boolean
+  feedbackCode?: boolean
+  aiProvider?: boolean
+  providerVersion?: boolean
+  wordScores?: boolean
+  phonemeScores?: boolean
+  recordedAt?: boolean
+  submittedAt?: boolean
+  assessedAt?: boolean
+  lastSyncedAt?: boolean
+  errorMessage?: boolean
 }, ExtArgs["result"]["practiceAttempt"]>
 
 export type PracticeAttemptSelectScalar = {
@@ -511,13 +1373,45 @@ export type PracticeAttemptSelectScalar = {
   clarityLabel?: boolean
   starsEarned?: boolean
   createdAt?: boolean
+  clientAttemptId?: boolean
+  targetText?: boolean
+  targetPhonemes?: boolean
+  locale?: boolean
+  audioUrl?: boolean
+  recordingRef?: boolean
+  audioMimeType?: boolean
+  durationMs?: boolean
+  accuracyScore?: boolean
+  fluencyScore?: boolean
+  completenessScore?: boolean
+  pronunciationScore?: boolean
+  attemptStatus?: boolean
+  assessmentStatus?: boolean
+  syncStatus?: boolean
+  feedbackCode?: boolean
+  aiProvider?: boolean
+  providerVersion?: boolean
+  wordScores?: boolean
+  phonemeScores?: boolean
+  recordedAt?: boolean
+  submittedAt?: boolean
+  assessedAt?: boolean
+  lastSyncedAt?: boolean
+  errorMessage?: boolean
 }
 
-export type PracticeAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "activityId" | "word" | "spokenText" | "feedbackMessage" | "encouragementTip" | "clarityLabel" | "starsEarned" | "createdAt", ExtArgs["result"]["practiceAttempt"]>
+export type PracticeAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "activityId" | "word" | "spokenText" | "feedbackMessage" | "encouragementTip" | "clarityLabel" | "starsEarned" | "createdAt" | "clientAttemptId" | "targetText" | "targetPhonemes" | "locale" | "audioUrl" | "recordingRef" | "audioMimeType" | "durationMs" | "accuracyScore" | "fluencyScore" | "completenessScore" | "pronunciationScore" | "attemptStatus" | "assessmentStatus" | "syncStatus" | "feedbackCode" | "aiProvider" | "providerVersion" | "wordScores" | "phonemeScores" | "recordedAt" | "submittedAt" | "assessedAt" | "lastSyncedAt" | "errorMessage", ExtArgs["result"]["practiceAttempt"]>
+export type PracticeAttemptInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  assessmentResult?: boolean | Prisma.PracticeAttempt$assessmentResultArgs<ExtArgs>
+}
+export type PracticeAttemptIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type PracticeAttemptIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $PracticeAttemptPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PracticeAttempt"
-  objects: {}
+  objects: {
+    assessmentResult: Prisma.$AssessmentResultPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     studentId: string
@@ -529,6 +1423,31 @@ export type $PracticeAttemptPayload<ExtArgs extends runtime.Types.Extensions.Int
     clarityLabel: string
     starsEarned: number
     createdAt: Date
+    clientAttemptId: string | null
+    targetText: string | null
+    targetPhonemes: string | null
+    locale: string
+    audioUrl: string | null
+    recordingRef: string | null
+    audioMimeType: string | null
+    durationMs: number | null
+    accuracyScore: number | null
+    fluencyScore: number | null
+    completenessScore: number | null
+    pronunciationScore: number | null
+    attemptStatus: string
+    assessmentStatus: string
+    syncStatus: string
+    feedbackCode: string | null
+    aiProvider: string | null
+    providerVersion: string | null
+    wordScores: runtime.JsonValue | null
+    phonemeScores: runtime.JsonValue | null
+    recordedAt: Date
+    submittedAt: Date | null
+    assessedAt: Date | null
+    lastSyncedAt: Date | null
+    errorMessage: string | null
   }, ExtArgs["result"]["practiceAttempt"]>
   composites: {}
 }
@@ -923,6 +1842,7 @@ readonly fields: PracticeAttemptFieldRefs;
  */
 export interface Prisma__PracticeAttemptClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  assessmentResult<T extends Prisma.PracticeAttempt$assessmentResultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PracticeAttempt$assessmentResultArgs<ExtArgs>>): Prisma.Prisma__AssessmentResultClient<runtime.Types.Result.GetResult<Prisma.$AssessmentResultPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -962,6 +1882,31 @@ export interface PracticeAttemptFieldRefs {
   readonly clarityLabel: Prisma.FieldRef<"PracticeAttempt", 'String'>
   readonly starsEarned: Prisma.FieldRef<"PracticeAttempt", 'Int'>
   readonly createdAt: Prisma.FieldRef<"PracticeAttempt", 'DateTime'>
+  readonly clientAttemptId: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly targetText: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly targetPhonemes: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly locale: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly audioUrl: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly recordingRef: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly audioMimeType: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly durationMs: Prisma.FieldRef<"PracticeAttempt", 'Int'>
+  readonly accuracyScore: Prisma.FieldRef<"PracticeAttempt", 'Float'>
+  readonly fluencyScore: Prisma.FieldRef<"PracticeAttempt", 'Float'>
+  readonly completenessScore: Prisma.FieldRef<"PracticeAttempt", 'Float'>
+  readonly pronunciationScore: Prisma.FieldRef<"PracticeAttempt", 'Float'>
+  readonly attemptStatus: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly assessmentStatus: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly syncStatus: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly feedbackCode: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly aiProvider: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly providerVersion: Prisma.FieldRef<"PracticeAttempt", 'String'>
+  readonly wordScores: Prisma.FieldRef<"PracticeAttempt", 'Json'>
+  readonly phonemeScores: Prisma.FieldRef<"PracticeAttempt", 'Json'>
+  readonly recordedAt: Prisma.FieldRef<"PracticeAttempt", 'DateTime'>
+  readonly submittedAt: Prisma.FieldRef<"PracticeAttempt", 'DateTime'>
+  readonly assessedAt: Prisma.FieldRef<"PracticeAttempt", 'DateTime'>
+  readonly lastSyncedAt: Prisma.FieldRef<"PracticeAttempt", 'DateTime'>
+  readonly errorMessage: Prisma.FieldRef<"PracticeAttempt", 'String'>
 }
     
 
@@ -978,6 +1923,10 @@ export type PracticeAttemptFindUniqueArgs<ExtArgs extends runtime.Types.Extensio
    * Omit specific fields from the PracticeAttempt
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
   /**
    * Filter, which PracticeAttempt to fetch.
    */
@@ -997,6 +1946,10 @@ export type PracticeAttemptFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.E
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
+  /**
    * Filter, which PracticeAttempt to fetch.
    */
   where: Prisma.PracticeAttemptWhereUniqueInput
@@ -1014,6 +1967,10 @@ export type PracticeAttemptFindFirstArgs<ExtArgs extends runtime.Types.Extension
    * Omit specific fields from the PracticeAttempt
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
   /**
    * Filter, which PracticeAttempt to fetch.
    */
@@ -1063,6 +2020,10 @@ export type PracticeAttemptFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Ex
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
+  /**
    * Filter, which PracticeAttempt to fetch.
    */
   where?: Prisma.PracticeAttemptWhereInput
@@ -1110,6 +2071,10 @@ export type PracticeAttemptFindManyArgs<ExtArgs extends runtime.Types.Extensions
    * Omit specific fields from the PracticeAttempt
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
   /**
    * Filter, which PracticeAttempts to fetch.
    */
@@ -1159,6 +2124,10 @@ export type PracticeAttemptCreateArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
+  /**
    * The data needed to create a PracticeAttempt.
    */
   data: Prisma.XOR<Prisma.PracticeAttemptCreateInput, Prisma.PracticeAttemptUncheckedCreateInput>
@@ -1206,6 +2175,10 @@ export type PracticeAttemptUpdateArgs<ExtArgs extends runtime.Types.Extensions.I
    * Omit specific fields from the PracticeAttempt
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
   /**
    * The data needed to update a PracticeAttempt.
    */
@@ -1273,6 +2246,10 @@ export type PracticeAttemptUpsertArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
+  /**
    * The filter to search for the PracticeAttempt to update in case it exists.
    */
   where: Prisma.PracticeAttemptWhereUniqueInput
@@ -1299,6 +2276,10 @@ export type PracticeAttemptDeleteArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
+  /**
    * Filter which PracticeAttempt to delete.
    */
   where: Prisma.PracticeAttemptWhereUniqueInput
@@ -1319,6 +2300,25 @@ export type PracticeAttemptDeleteManyArgs<ExtArgs extends runtime.Types.Extensio
 }
 
 /**
+ * PracticeAttempt.assessmentResult
+ */
+export type PracticeAttempt$assessmentResultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AssessmentResult
+   */
+  select?: Prisma.AssessmentResultSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AssessmentResult
+   */
+  omit?: Prisma.AssessmentResultOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AssessmentResultInclude<ExtArgs> | null
+  where?: Prisma.AssessmentResultWhereInput
+}
+
+/**
  * PracticeAttempt without action
  */
 export type PracticeAttemptDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1330,4 +2330,8 @@ export type PracticeAttemptDefaultArgs<ExtArgs extends runtime.Types.Extensions.
    * Omit specific fields from the PracticeAttempt
    */
   omit?: Prisma.PracticeAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PracticeAttemptInclude<ExtArgs> | null
 }

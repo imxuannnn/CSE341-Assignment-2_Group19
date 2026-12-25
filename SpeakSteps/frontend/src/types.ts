@@ -104,3 +104,72 @@ export interface AuthSession {
   email?: string;
   studentProfile?: StudentProfile;
 }
+
+export type AttemptStatus = 'Pending Sync' | 'Recorded' | 'Submitted' | 'Failed';
+
+export type AssessmentStatus =
+  | 'Pending Assessment'
+  | 'Assessed'
+  | 'Inconclusive'
+  | 'Failed'
+  | 'Not Assessed';
+
+export type SyncStatus = 'PENDING' | 'SYNCED' | 'FAILED';
+
+export interface PhonemeScoreDto {
+  phoneme: string;
+  accuracyScore: number | null;
+  targetPhoneme?: string;
+  offsetMs?: number;
+  durationMs?: number;
+}
+
+export interface WordScoreDto {
+  word: string;
+  accuracyScore: number | null;
+  errorType?: string;
+  phonemes?: PhonemeScoreDto[];
+}
+
+export interface StudentFeedbackDto {
+  clarityLabel: string;
+  feedbackMessage: string;
+  encouragementTip: string;
+  feedbackCode: string | null;
+  starsEarned: number;
+  canRetry: boolean;
+  focusPhonemes?: string[];
+}
+
+export interface AssessmentAttemptResponseDto {
+  attemptId: string;
+  clientAttemptId: string | null;
+  studentId: string;
+  activityId: string;
+  targetText: string;
+  targetPhonemes: string[];
+  locale: string;
+  spokenText: string;
+  attemptStatus: AttemptStatus;
+  assessmentStatus: AssessmentStatus;
+  syncStatus: SyncStatus;
+  audioUrl: string | null;
+  audioMimeType: string | null;
+  durationMs: number | null;
+  accuracyScore: number | null;
+  fluencyScore: number | null;
+  completenessScore: number | null;
+  pronunciationScore: number | null;
+  wordScores: WordScoreDto[];
+  phonemeScores: PhonemeScoreDto[];
+  feedback: StudentFeedbackDto;
+  aiProvider: string | null;
+  providerVersion: string | null;
+  recordedAt: string;
+  submittedAt: string | null;
+  assessedAt: string | null;
+  lastSyncedAt: string | null;
+  errorMessage: string | null;
+  idempotentReplay?: boolean;
+  student?: StudentProfile;
+}

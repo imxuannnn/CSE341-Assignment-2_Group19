@@ -43,6 +43,11 @@ export type LearningActivity = Prisma.LearningActivityModel
  */
 export type PracticeAttempt = Prisma.PracticeAttemptModel
 /**
+ * Model AssessmentResult
+ * 
+ */
+export type AssessmentResult = Prisma.AssessmentResultModel
+/**
  * Model ActivityLog
  * 
  */

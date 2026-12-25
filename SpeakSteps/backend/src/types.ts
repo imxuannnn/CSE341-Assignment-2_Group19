@@ -104,3 +104,13 @@ export interface AuthSession {
   email?: string;
   studentProfile?: StudentProfile;
 }
+
+export type {
+  AttemptStatus,
+  AssessmentStatus,
+  SyncStatus,
+  WordScoreDto,
+  PhonemeScoreDto,
+  StudentFeedbackDto,
+  AssessmentAttemptResponseDto,
+} from './assessment/assessment.types.ts';

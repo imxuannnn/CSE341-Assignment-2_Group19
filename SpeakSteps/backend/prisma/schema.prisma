@@ -75,18 +75,68 @@ model LearningActivity {
 }
 
 model PracticeAttempt {
-  id               String   @id
-  studentId        String
-  activityId       String
-  word             String
-  spokenText       String
-  feedbackMessage  String
-  encouragementTip String
-  clarityLabel     String
-  starsEarned      Int
-  createdAt        DateTime @default(now())
+  id                 String            @id
+  studentId          String
+  activityId         String
+  word               String
+  spokenText         String
+  feedbackMessage    String
+  encouragementTip   String
+  clarityLabel       String
+  starsEarned        Int
+  createdAt          DateTime          @default(now())
+  clientAttemptId    String?           @unique
+  targetText         String?
+  targetPhonemes     String?
+  locale             String            @default("en-US")
+  audioUrl           String?
+  recordingRef       String?
+  audioMimeType      String?
+  durationMs         Int?
+  accuracyScore      Float?
+  fluencyScore       Float?
+  completenessScore  Float?
+  pronunciationScore Float?
+  attemptStatus      String            @default("Submitted")
+  assessmentStatus   String            @default("Assessed")
+  syncStatus         String            @default("SYNCED")
+  feedbackCode       String?
+  aiProvider         String?
+  providerVersion    String?
+  wordScores         Json?
+  phonemeScores      Json?
+  recordedAt         DateTime          @default(now())
+  submittedAt        DateTime?
+  assessedAt         DateTime?
+  lastSyncedAt       DateTime?
+  errorMessage       String?
+  assessmentResult   AssessmentResult?
 
+  @@index([studentId, createdAt])
+  @@index([activityId])
   @@map("practice_attempts")
+}
+
+model AssessmentResult {
+  id                 String          @id @default(uuid())
+  attemptId          String          @unique
+  studentId          String
+  provider           String
+  providerVersion    String?
+  overallAccuracy    Float?
+  fluencyScore       Float?
+  completenessScore  Float?
+  pronunciationScore Float?
+  assessmentStatus   String          @default("Assessed")
+  feedbackCode       String?
+  wordScores         Json?
+  phonemeScores      Json?
+  rawSummary         Json?
+  assessedAt         DateTime        @default(now())
+  attempt            PracticeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("pronunciation_assessments")
 }
 
 model ActivityLog {
