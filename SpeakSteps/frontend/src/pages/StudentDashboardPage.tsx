@@ -12,8 +12,10 @@ import {
   Star,
   TrendingUp,
   Trophy,
+  Wifi,
 } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
+import { PracticeSession } from '../components/audio/PracticeSession.tsx';
 import {
   BadgeCatalogueSection,
   WeeklyPracticeStreakCard,
@@ -69,8 +71,9 @@ export function StudentDashboardPage({
   const [student, setStudent] = useState<StudentProfile>(initialStudent);
   const [className, setClassName] = useState('No class assigned');
   const [activities, setActivities] = useState<LearningActivity[]>([]);
-  const [, setAttempts] = useState<PracticeAttempt[]>([]);
+  const [attempts, setAttempts] = useState<PracticeAttempt[]>([]);
   const [activeTab, setActiveTab] = useState<StudentTab>('home');
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
@@ -198,10 +201,49 @@ export function StudentDashboardPage({
       ? Math.min(100, Math.round((student.wordsCompletedToday / student.dailyGoalWords) * 100))
       : 0;
 
+  const selectedActivityIndex = selectedActivityId
+    ? activities.findIndex((a) => a.id === selectedActivityId)
+    : -1;
+  const selectedActivity =
+    selectedActivityIndex >= 0 ? activities[selectedActivityIndex] : null;
+  const hasNextWord =
+    selectedActivityIndex >= 0 && selectedActivityIndex < activities.length - 1;
+
+  const handleOpenActivity = useCallback((activityId: string) => {
+    setSelectedActivityId(activityId);
+    setActiveTab((prev) => (prev === 'activities' ? 'activities' : 'practise'));
+  }, []);
+
+  const handleNextWord = useCallback(() => {
+    if (selectedActivityIndex >= 0 && selectedActivityIndex < activities.length - 1) {
+      setSelectedActivityId(activities[selectedActivityIndex + 1].id);
+    } else {
+      setSelectedActivityId(null);
+    }
+  }, [activities, selectedActivityIndex]);
+
+  const handleAttemptCompleted = useCallback(
+    (updatedStudent: StudentProfile, updatedRewards: StudentRewardsOverviewDto | null) => {
+      setStudent(updatedStudent);
+      if (updatedRewards) {
+        setRewardsOverview(updatedRewards);
+      }
+      void saveDashboardCache({
+        studentId: updatedStudent.id,
+        student: updatedStudent,
+        className,
+        activities,
+        attempts,
+        updatedAt: new Date().toISOString(),
+      }).catch(() => {});
+    },
+    [activities, attempts, className],
+  );
+
   return (
     <div className={`min-h-screen flex flex-col bg-surface text-on-surface ${rootA11yClass}`}>
       {/* Simple Child-Friendly Top Bar */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant px-4 md:px-8 py-4 flex items-center justify-between gap-4">
+      <header className="bg-surface-container-lowest border-b border-outline-variant px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <AvatarImage
             avatar={student.avatar}
@@ -219,14 +261,47 @@ export function StudentDashboardPage({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-sm hover:opacity-90 shrink-0 cursor-pointer"
-        >
-          <LogOut className="w-5 h-5" aria-hidden="true" />
-          <span>Log Out</span>
-        </button>
+        <div className="flex items-center gap-3 flex-wrap">
+          <span
+            role="status"
+            className={`inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full border-2 font-headline font-bold text-xs md:text-sm ${
+              isOffline
+                ? 'bg-warning-container border-warning text-on-warning-container'
+                : 'bg-success-container border-success/50 text-on-success-container'
+            }`}
+          >
+            {isOffline ? (
+              <>
+                <CloudOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Offline</span>
+              </>
+            ) : (
+              <>
+                <Wifi className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Online</span>
+              </>
+            )}
+          </span>
+
+          {pendingCount > 0 ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full bg-tertiary-container border-2 border-tertiary/50 text-on-tertiary-container font-headline font-bold text-xs md:text-sm tabular-nums"
+            >
+              <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{pendingCount} Pending Sync</span>
+            </span>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-sm hover:opacity-90 shrink-0 cursor-pointer"
+          >
+            <LogOut className="w-5 h-5" aria-hidden="true" />
+            <span>Log Out</span>
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 py-8 px-4 md:px-8 max-w-5xl w-full mx-auto flex flex-col gap-8">
@@ -327,7 +402,10 @@ export function StudentDashboardPage({
             <div>
               <button
                 type="button"
-                onClick={() => setActiveTab('home')}
+                onClick={() => {
+                  setSelectedActivityId(null);
+                  setActiveTab('home');
+                }}
                 className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -343,6 +421,64 @@ export function StudentDashboardPage({
                 <WeeklyPracticeStreakCard streak={rewardsOverview.streak} />
                 <BadgeCatalogueSection catalogue={rewardsOverview.badgeCatalogue} />
               </div>
+            ) : (activeTab === 'practise' || activeTab === 'activities') && selectedActivity ? (
+              <PracticeSession
+                token={token}
+                activity={selectedActivity}
+                student={student}
+                isOffline={isOffline}
+                hasNextWord={hasNextWord}
+                onBack={() => setSelectedActivityId(null)}
+                onNextWord={handleNextWord}
+                onAttemptCompleted={handleAttemptCompleted}
+              />
+            ) : (activeTab === 'practise' || activeTab === 'activities') &&
+              activities.length > 0 ? (
+              <section className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1">
+                  <h2 className="font-headline font-bold text-2xl text-on-surface">
+                    {TAB_EMPTY_STATES[activeTab].title}
+                  </h2>
+                  <p className="font-body text-base text-on-surface-variant">
+                    Tap any word card to listen and practise speaking out loud!
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {activities.map((activity) => (
+                    <button
+                      key={activity.id}
+                      type="button"
+                      onClick={() => handleOpenActivity(activity.id)}
+                      className="bg-surface-container-lowest border-2 border-outline-variant hover:border-primary rounded-3xl p-6 shadow-sm hover:shadow-md flex flex-col justify-between gap-4 text-left transition-all cursor-pointer"
+                    >
+                      <div className="flex flex-col gap-2">
+                        <span className="self-start inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
+                          {activity.category}
+                        </span>
+                        <h3 className="font-headline font-bold text-2xl text-on-surface">
+                          {activity.word}
+                        </h3>
+                        {activity.phonetic ? (
+                          <p className="font-mono text-sm font-semibold text-primary">
+                            {activity.phonetic}
+                          </p>
+                        ) : null}
+                        {activity.exampleSentence ? (
+                          <p className="font-body text-sm text-on-surface-variant line-clamp-2">
+                            &ldquo;{activity.exampleSentence}&rdquo;
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <span className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-2xl bg-primary-container text-on-primary-container font-headline font-bold text-sm">
+                        <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Practise Word</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
             ) : (
               <section className="flex flex-col gap-4">
                 <h2 className="font-headline font-bold text-2xl text-on-surface">
@@ -447,14 +583,39 @@ export function StudentDashboardPage({
               <h2 className="font-headline font-bold text-xl text-on-surface">
                 Assigned Activities
               </h2>
-              <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-8 text-center flex flex-col items-center gap-2 shadow-sm">
-                <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface-variant">
-                  <ClipboardList className="w-6 h-6" aria-hidden="true" />
-                </span>
-                <p className="font-headline font-semibold text-lg text-on-surface">
-                  No assigned activities yet
-                </p>
-              </div>
+              {activities.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {activities.map((activity) => (
+                    <button
+                      key={activity.id}
+                      type="button"
+                      onClick={() => handleOpenActivity(activity.id)}
+                      className="bg-surface-container-lowest border-2 border-outline-variant hover:border-primary rounded-3xl p-5 shadow-sm hover:shadow-md flex items-center justify-between gap-4 text-left transition-all cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-headline font-bold text-xl text-on-surface truncate">
+                          {activity.word}
+                        </p>
+                        <p className="font-body text-sm text-on-surface-variant truncate">
+                          {activity.phonetic || activity.category}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary-container text-primary shrink-0">
+                        <Mic className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-8 text-center flex flex-col items-center gap-2 shadow-sm">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface-variant">
+                    <ClipboardList className="w-6 h-6" aria-hidden="true" />
+                  </span>
+                  <p className="font-headline font-semibold text-lg text-on-surface">
+                    No assigned activities yet
+                  </p>
+                </div>
+              )}
             </section>
           </>
         )}
