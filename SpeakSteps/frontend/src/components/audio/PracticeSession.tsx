@@ -14,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
+  fetchAssessmentAttempt,
   fetchAssessmentHistory,
   fetchRecordingBlobUrl,
 } from '../../lib/assessmentApi.ts';
@@ -79,6 +80,33 @@ function getSpeechRateFromPref(
 ): number {
   if (audioSpeed === 'Normal Pace (1.0x)') return 1.0;
   return 0.85;
+}
+
+function formatNumericScore(score: number | null | undefined): string {
+  if (score === null || score === undefined || !Number.isFinite(score)) {
+    return '—';
+  }
+  return `${Math.round(score)}%`;
+}
+
+function formatDurationSeconds(durationMs: number | null | undefined): string {
+  if (durationMs === null || durationMs === undefined || !Number.isFinite(durationMs) || durationMs <= 0) {
+    return '—';
+  }
+  return `${(durationMs / 1000).toFixed(1)}s`;
+}
+
+function getSoftChipClasses(score: number | null): string {
+  if (score === null) {
+    return 'bg-tertiary-container text-on-tertiary-container border-tertiary/40';
+  }
+  if (score >= 80) {
+    return 'bg-success-container text-on-success-container border-success/50';
+  }
+  if (score >= 60) {
+    return 'bg-warning-container text-on-warning-container border-warning/50';
+  }
+  return 'bg-tertiary-container text-on-tertiary-container border-tertiary/50';
 }
 
 function formatAttemptTimestamp(iso: string): string {
@@ -191,6 +219,16 @@ export function PracticeSession({
   const historyAudioRef = useRef<HTMLAudioElement | null>(null);
   const historyBlobUrlMapRef = useRef<Map<string, string>>(new Map());
 
+  // Expandable past-try details state (lazy-loaded via fetchAssessmentAttempt when needed)
+  const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
+  const [attemptDetailsMap, setAttemptDetailsMap] = useState<
+    Record<string, AssessmentAttemptResponseDto>
+  >({});
+  const [loadingDetailAttemptId, setLoadingDetailAttemptId] = useState<
+    string | null
+  >(null);
+  const [detailErrorMap, setDetailErrorMap] = useState<Record<string, string>>({});
+
   const stopReferenceAudio = useCallback(() => {
     if (referenceAudioRef.current) {
       referenceAudioRef.current.pause();
@@ -267,6 +305,10 @@ export function PracticeSession({
     setFeedbackStatus('Pending Assessment');
     setHistoryItems([]);
     setPendingLocalItems([]);
+    setExpandedAttemptId(null);
+    setAttemptDetailsMap({});
+    setLoadingDetailAttemptId(null);
+    setDetailErrorMap({});
     void refreshAllHistory();
   }, [
     activity.id,
@@ -467,6 +509,64 @@ export function PracticeSession({
     student.id,
     token,
   ]);
+
+  const handleToggleAttemptDetails = useCallback(
+    async (entry: DisplayHistoryItem) => {
+      const attemptId = entry.attempt.attemptId;
+      if (expandedAttemptId === attemptId) {
+        setExpandedAttemptId(null);
+        return;
+      }
+
+      setExpandedAttemptId(attemptId);
+
+      // Local Pending Sync attempts already have all metadata locally
+      if (entry.localAudioBlob || entry.attempt.attemptStatus === 'Pending Sync') {
+        return;
+      }
+
+      // Already cached or already has word/phoneme scores on the history list item
+      const hasScores =
+        entry.attempt.wordScores.length > 0 || entry.attempt.phonemeScores.length > 0;
+      if (attemptDetailsMap[attemptId] || hasScores) {
+        return;
+      }
+
+      if (isOffline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        return;
+      }
+
+      setLoadingDetailAttemptId(attemptId);
+      setDetailErrorMap((prev) => {
+        if (!(attemptId in prev)) return prev;
+        const next = { ...prev };
+        delete next[attemptId];
+        return next;
+      });
+
+      try {
+        const res = await fetchAssessmentAttempt(token, attemptId);
+        if (res.attempt) {
+          setAttemptDetailsMap((prev) => ({
+            ...prev,
+            [attemptId]: res.attempt,
+          }));
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to load full score breakdown right now.';
+        setDetailErrorMap((prev) => ({
+          ...prev,
+          [attemptId]: message,
+        }));
+      } finally {
+        setLoadingDetailAttemptId((prev) => (prev === attemptId ? null : prev));
+      }
+    },
+    [attemptDetailsMap, expandedAttemptId, isOffline, token],
+  );
 
   const handleReplayHistoryAttempt = useCallback(
     async (entry: DisplayHistoryItem) => {
@@ -710,89 +810,263 @@ export function PracticeSession({
                   const statusBadge = getHistoryStatusBadge(item);
                   const isPlayingThis = playingAttemptId === item.attemptId;
                   const isLoadingThis = loadingAudioAttemptId === item.attemptId;
+                  const isExpanded = expandedAttemptId === item.attemptId;
+                  const isLoadingDetail = loadingDetailAttemptId === item.attemptId;
+                  const detailError = detailErrorMap[item.attemptId];
+                  const detail = attemptDetailsMap[item.attemptId] ?? item;
+                  const isPendingSyncItem =
+                    Boolean(localAudioBlob) || item.attemptStatus === 'Pending Sync';
                   const hasRecording =
                     Boolean(localAudioBlob) || Boolean(item.audioUrl);
 
                   return (
                     <li
                       key={item.attemptId}
-                      className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                      className="rounded-2xl border border-outline-variant bg-surface-container-low overflow-hidden"
                     >
-                      <div className="flex flex-col gap-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border text-xs font-headline font-bold ${statusBadge.className}`}
-                          >
-                            {statusBadge.isPendingSync ? (
-                              <CloudOff
-                                className="w-3.5 h-3.5 shrink-0"
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                            <span>{statusBadge.label}</span>
-                          </span>
+                      <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border text-xs font-headline font-bold ${statusBadge.className}`}
+                            >
+                              {statusBadge.isPendingSync ? (
+                                <CloudOff
+                                  className="w-3.5 h-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              <span>{statusBadge.label}</span>
+                            </span>
 
-                          {item.assessmentStatus === 'Assessed' ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-headline font-bold text-warning">
-                              <Star
-                                className="w-3.5 h-3.5 fill-current"
-                                aria-hidden="true"
-                              />
-                              <span className="tabular-nums">
-                                {item.feedback.starsEarned}{' '}
-                                {item.feedback.starsEarned === 1
-                                  ? 'star'
-                                  : 'stars'}
+                            {item.assessmentStatus === 'Assessed' ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-headline font-bold text-warning">
+                                <Star
+                                  className="w-3.5 h-3.5 fill-current"
+                                  aria-hidden="true"
+                                />
+                                <span className="tabular-nums">
+                                  {item.feedback.starsEarned}{' '}
+                                  {item.feedback.starsEarned === 1
+                                    ? 'star'
+                                    : 'stars'}
+                                </span>
                               </span>
-                            </span>
-                          ) : null}
+                            ) : null}
 
-                          {item.accuracyScore !== null ? (
-                            <span className="text-xs font-mono font-semibold text-on-surface-variant tabular-nums">
-                              {Math.round(item.accuracyScore)}%
-                            </span>
-                          ) : null}
+                            {item.accuracyScore !== null ? (
+                              <span className="text-xs font-mono font-semibold text-on-surface-variant tabular-nums">
+                                {Math.round(item.accuracyScore)}%
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <p className="inline-flex items-center gap-1.5 text-xs font-body text-on-surface-variant">
+                            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{formatAttemptTimestamp(item.recordedAt)}</span>
+                            {localAudioBlob ? (
+                              <span>· Saved on this tablet</span>
+                            ) : null}
+                          </p>
                         </div>
 
-                        <p className="inline-flex items-center gap-1.5 text-xs font-body text-on-surface-variant">
-                          <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span>{formatAttemptTimestamp(item.recordedAt)}</span>
-                          {localAudioBlob ? (
-                            <span>· Saved on this tablet</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleAttemptDetails(entry)}
+                            aria-expanded={isExpanded}
+                            aria-label={
+                              isExpanded
+                                ? 'Hide attempt details'
+                                : 'Show attempt details'
+                            }
+                            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border-2 border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-surface-container cursor-pointer"
+                          >
+                            <span>Details</span>
+                            {isExpanded ? (
+                              <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+
+                          {hasRecording ? (
+                            <button
+                              type="button"
+                              disabled={isLoadingThis}
+                              onClick={() => void handleReplayHistoryAttempt(entry)}
+                              aria-label={
+                                isPlayingThis
+                                  ? 'Stop playing past recording'
+                                  : 'Play past recording'
+                              }
+                              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border-2 border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60 cursor-pointer"
+                            >
+                              {isLoadingThis ? (
+                                <Loader2
+                                  className={`w-4 h-4 ${reducedMotion ? '' : 'animate-spin'}`}
+                                  aria-hidden="true"
+                                />
+                              ) : isPlayingThis ? (
+                                <Square
+                                  className="w-4 h-4 fill-current"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Play
+                                  className="w-4 h-4 fill-current"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{isPlayingThis ? 'Stop' : 'Play'}</span>
+                            </button>
                           ) : null}
-                        </p>
+                        </div>
                       </div>
 
-                      {hasRecording ? (
-                        <button
-                          type="button"
-                          disabled={isLoadingThis}
-                          onClick={() => void handleReplayHistoryAttempt(entry)}
-                          aria-label={
-                            isPlayingThis
-                              ? 'Stop playing past recording'
-                              : 'Play past recording'
-                          }
-                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-surface-container-lowest border-2 border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container hover:text-on-primary-container disabled:opacity-60 cursor-pointer"
-                        >
-                          {isLoadingThis ? (
-                            <Loader2
-                              className={`w-4 h-4 ${reducedMotion ? '' : 'animate-spin'}`}
-                              aria-hidden="true"
-                            />
-                          ) : isPlayingThis ? (
-                            <Square
-                              className="w-4 h-4 fill-current"
-                              aria-hidden="true"
-                            />
+                      {isExpanded ? (
+                        <div className="px-4 py-4 border-t border-outline-variant bg-surface-container-lowest flex flex-col gap-3.5 text-sm">
+                          {isPendingSyncItem ? (
+                            <div className="flex flex-col gap-2">
+                              <div className="flex flex-wrap items-center gap-4 text-xs font-body text-on-surface-variant">
+                                <span>
+                                  <strong className="font-headline text-on-surface">
+                                    Recorded:{' '}
+                                  </strong>
+                                  {formatAttemptTimestamp(item.recordedAt)}
+                                </span>
+                                <span>
+                                  <strong className="font-headline text-on-surface">
+                                    Duration:{' '}
+                                  </strong>
+                                  {formatDurationSeconds(item.durationMs)}
+                                </span>
+                              </div>
+                              <p className="font-body text-on-surface">
+                                {item.feedback.feedbackMessage}
+                              </p>
+                              {item.errorMessage ? (
+                                <p className="font-body text-xs text-on-surface-variant">
+                                  Sync note: {item.errorMessage}
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : isLoadingDetail ? (
+                            <div className="py-3 flex items-center gap-2 text-xs font-headline font-semibold text-on-surface-variant">
+                              <Loader2
+                                className={`w-4 h-4 text-primary ${reducedMotion ? '' : 'animate-spin'}`}
+                                aria-hidden="true"
+                              />
+                              <span>Loading score breakdown...</span>
+                            </div>
                           ) : (
-                            <Play
-                              className="w-4 h-4 fill-current"
-                              aria-hidden="true"
-                            />
+                            <>
+                              {detailError ? (
+                                <p className="text-xs font-body text-on-surface-variant">
+                                  {detailError}
+                                </p>
+                              ) : null}
+
+                              <div className="flex flex-col gap-1">
+                                {detail.feedback.clarityLabel ? (
+                                  <p className="font-headline font-bold text-base text-on-surface">
+                                    {detail.feedback.clarityLabel}
+                                  </p>
+                                ) : null}
+                                {detail.feedback.feedbackMessage ? (
+                                  <p className="font-body text-on-surface">
+                                    {detail.feedback.feedbackMessage}
+                                  </p>
+                                ) : null}
+                                {detail.feedback.encouragementTip ? (
+                                  <p className="font-body text-xs md:text-sm text-on-surface-variant">
+                                    <span className="font-headline font-bold text-primary">
+                                      Tip:{' '}
+                                    </span>
+                                    {detail.feedback.encouragementTip}
+                                  </p>
+                                ) : null}
+                              </div>
+
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <div className="rounded-xl bg-surface-container-low p-2.5 border border-outline-variant">
+                                  <p className="text-xs font-body text-on-surface-variant">
+                                    Overall Accuracy
+                                  </p>
+                                  <p className="font-headline font-bold text-base text-on-surface tabular-nums">
+                                    {formatNumericScore(detail.accuracyScore)}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-surface-container-low p-2.5 border border-outline-variant">
+                                  <p className="text-xs font-body text-on-surface-variant">
+                                    Pronunciation
+                                  </p>
+                                  <p className="font-headline font-bold text-base text-on-surface tabular-nums">
+                                    {formatNumericScore(detail.pronunciationScore)}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-surface-container-low p-2.5 border border-outline-variant">
+                                  <p className="text-xs font-body text-on-surface-variant">
+                                    Fluency
+                                  </p>
+                                  <p className="font-headline font-bold text-base text-on-surface tabular-nums">
+                                    {formatNumericScore(detail.fluencyScore)}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-surface-container-low p-2.5 border border-outline-variant">
+                                  <p className="text-xs font-body text-on-surface-variant">
+                                    Completeness
+                                  </p>
+                                  <p className="font-headline font-bold text-base text-on-surface tabular-nums">
+                                    {formatNumericScore(detail.completenessScore)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {detail.wordScores.length > 0 ? (
+                                <div className="flex flex-col gap-1.5">
+                                  <p className="font-headline font-bold text-xs uppercase tracking-wide text-on-surface-variant">
+                                    Words
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {detail.wordScores.map((w, idx) => (
+                                      <span
+                                        key={`hist-word-${w.word}-${idx}`}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border font-headline font-bold text-xs tabular-nums ${getSoftChipClasses(
+                                          w.accuracyScore,
+                                        )}`}
+                                      >
+                                        <span>{w.word}</span>
+                                        <span>{formatNumericScore(w.accuracyScore)}</span>
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : null}
+
+                              {detail.phonemeScores.length > 0 ? (
+                                <div className="flex flex-col gap-1.5">
+                                  <p className="font-headline font-bold text-xs uppercase tracking-wide text-on-surface-variant">
+                                    Phonemes
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {detail.phonemeScores.map((ph, idx) => (
+                                      <span
+                                        key={`hist-ph-${ph.phoneme}-${idx}`}
+                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-mono font-bold text-xs tabular-nums ${getSoftChipClasses(
+                                          ph.accuracyScore,
+                                        )}`}
+                                      >
+                                        <span>/{ph.phoneme}/</span>
+                                        <span>{formatNumericScore(ph.accuracyScore)}</span>
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : null}
+                            </>
                           )}
-                          <span>{isPlayingThis ? 'Stop' : 'Play'}</span>
-                        </button>
+                        </div>
                       ) : null}
                     </li>
                   );
