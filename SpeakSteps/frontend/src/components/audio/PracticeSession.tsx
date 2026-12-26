@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
   Clock,
+  CloudOff,
   History,
   Lightbulb,
   Loader2,
@@ -15,8 +16,16 @@ import {
 import {
   fetchAssessmentHistory,
   fetchRecordingBlobUrl,
-  submitAudioAttempt,
 } from '../../lib/assessmentApi.ts';
+import {
+  getPendingAudioAttempts,
+  type PendingAudioAttempt,
+} from '../../lib/offlineDb.ts';
+import {
+  buildLocalPendingAttemptDto,
+  OFFLINE_SYNC_CHANGED_EVENT,
+  submitAudioPronunciationAttempt,
+} from '../../lib/offlineSync.ts';
 import type { StudentRewardsOverviewDto } from '../../lib/rewardsApi.ts';
 import type {
   AssessmentAttemptResponseDto,
@@ -53,6 +62,11 @@ export interface PracticeSessionProps {
 
 type SessionStage = 'record' | 'playback' | 'submitting' | 'result';
 
+interface DisplayHistoryItem {
+  attempt: AssessmentAttemptResponseDto;
+  localAudioBlob?: Blob;
+}
+
 function createClientAttemptId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -60,7 +74,9 @@ function createClientAttemptId(): string {
   return `client-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function getSpeechRateFromPref(audioSpeed: StudentProfile['preferences']['audioSpeed']): number {
+function getSpeechRateFromPref(
+  audioSpeed: StudentProfile['preferences']['audioSpeed'],
+): number {
   if (audioSpeed === 'Normal Pace (1.0x)') return 1.0;
   return 0.85;
 }
@@ -79,38 +95,54 @@ function formatAttemptTimestamp(iso: string): string {
 function getHistoryStatusBadge(attempt: AssessmentAttemptResponseDto): {
   label: string;
   className: string;
+  isPendingSync: boolean;
 } {
   if (attempt.attemptStatus === 'Pending Sync') {
     return {
-      label: 'Pending Sync',
-      className: 'bg-tertiary-container text-on-tertiary-container border-tertiary/40',
+      label:
+        attempt.syncStatus === 'FAILED'
+          ? 'Pending Sync (Retry)'
+          : 'Pending Sync',
+      className:
+        'bg-tertiary-container text-on-tertiary-container border-tertiary/40',
+      isPendingSync: true,
     };
   }
   switch (attempt.assessmentStatus) {
     case 'Assessed':
       return {
         label: 'Assessed',
-        className: 'bg-success-container text-on-success-container border-success/40',
+        className:
+          'bg-success-container text-on-success-container border-success/40',
+        isPendingSync: false,
       };
     case 'Pending Assessment':
       return {
         label: 'Checking',
-        className: 'bg-primary-container text-on-primary-container border-primary/40',
+        className:
+          'bg-primary-container text-on-primary-container border-primary/40',
+        isPendingSync: false,
       };
     case 'Inconclusive':
       return {
         label: 'Try Again',
-        className: 'bg-warning-container text-on-warning-container border-warning/40',
+        className:
+          'bg-warning-container text-on-warning-container border-warning/40',
+        isPendingSync: false,
       };
     case 'Failed':
       return {
         label: 'Not Checked',
-        className: 'bg-secondary-container text-on-secondary-container border-secondary/40',
+        className:
+          'bg-secondary-container text-on-secondary-container border-secondary/40',
+        isPendingSync: false,
       };
     default:
       return {
         label: attempt.assessmentStatus,
-        className: 'bg-surface-container-high text-on-surface-variant border-outline-variant',
+        className:
+          'bg-surface-container-high text-on-surface-variant border-outline-variant',
+        isPendingSync: false,
       };
   }
 }
@@ -140,15 +172,22 @@ export function PracticeSession({
   const [isPlayingReference, setIsPlayingReference] = useState(false);
   const referenceAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Past tries history state
+  // Past tries history state (server synced + local IndexedDB Pending Sync)
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [historyItems, setHistoryItems] = useState<AssessmentAttemptResponseDto[]>([]);
+  const [historyItems, setHistoryItems] = useState<
+    AssessmentAttemptResponseDto[]
+  >([]);
+  const [pendingLocalItems, setPendingLocalItems] = useState<
+    PendingAudioAttempt[]
+  >([]);
 
   // History recording replay state (with strict URL.revokeObjectURL cleanup)
   const [playingAttemptId, setPlayingAttemptId] = useState<string | null>(null);
-  const [loadingAudioAttemptId, setLoadingAudioAttemptId] = useState<string | null>(null);
+  const [loadingAudioAttemptId, setLoadingAudioAttemptId] = useState<
+    string | null
+  >(null);
   const historyAudioRef = useRef<HTMLAudioElement | null>(null);
   const historyBlobUrlMapRef = useRef<Map<string, string>>(new Map());
 
@@ -179,7 +218,19 @@ export function PracticeSession({
     historyBlobUrlMapRef.current.clear();
   }, []);
 
-  const loadHistory = useCallback(async () => {
+  const loadLocalPendingHistory = useCallback(async () => {
+    try {
+      const pending = await getPendingAudioAttempts(student.id, activity.id);
+      // Show newest local recordings first
+      setPendingLocalItems(
+        pending.slice().sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)),
+      );
+    } catch {
+      setPendingLocalItems([]);
+    }
+  }, [activity.id, student.id]);
+
+  const loadServerHistory = useCallback(async () => {
     if (isOffline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       return;
     }
@@ -190,12 +241,18 @@ export function PracticeSession({
       setHistoryItems(res.attempts ?? []);
     } catch (err) {
       setHistoryError(
-        err instanceof Error ? err.message : 'Unable to load your past tries right now.',
+        err instanceof Error
+          ? err.message
+          : 'Unable to load your past tries right now.',
       );
     } finally {
       setHistoryLoading(false);
     }
   }, [activity.id, isOffline, token]);
+
+  const refreshAllHistory = useCallback(async () => {
+    await Promise.all([loadLocalPendingHistory(), loadServerHistory()]);
+  }, [loadLocalPendingHistory, loadServerHistory]);
 
   // Reset session cleanly whenever the chosen activity changes
   useEffect(() => {
@@ -209,14 +266,26 @@ export function PracticeSession({
     setSubmitError(null);
     setFeedbackStatus('Pending Assessment');
     setHistoryItems([]);
-    void loadHistory();
+    setPendingLocalItems([]);
+    void refreshAllHistory();
   }, [
     activity.id,
-    loadHistory,
+    refreshAllHistory,
     revokeAllHistoryBlobUrls,
     stopHistoryPlayback,
     stopReferenceAudio,
   ]);
+
+  // Refresh My Past Tries whenever background or manual offline sync completes
+  useEffect(() => {
+    const handleSyncChange = () => {
+      void refreshAllHistory();
+    };
+    window.addEventListener(OFFLINE_SYNC_CHANGED_EVENT, handleSyncChange);
+    return () => {
+      window.removeEventListener(OFFLINE_SYNC_CHANGED_EVENT, handleSyncChange);
+    };
+  }, [refreshAllHistory]);
 
   // Full cleanup on unmount
   useEffect(() => {
@@ -226,6 +295,28 @@ export function PracticeSession({
       revokeAllHistoryBlobUrls();
     };
   }, [revokeAllHistoryBlobUrls, stopHistoryPlayback, stopReferenceAudio]);
+
+  // Merge local Pending Sync items above server history (deduplicated by clientAttemptId)
+  const mergedHistoryItems: DisplayHistoryItem[] = useMemo(() => {
+    const syncedClientIds = new Set(
+      historyItems
+        .map((item) => item.clientAttemptId)
+        .filter((id): id is string => Boolean(id)),
+    );
+
+    const localEntries: DisplayHistoryItem[] = pendingLocalItems
+      .filter((local) => !syncedClientIds.has(local.id))
+      .map((local) => ({
+        attempt: buildLocalPendingAttemptDto(local),
+        localAudioBlob: local.audioBlob,
+      }));
+
+    const serverEntries: DisplayHistoryItem[] = historyItems.map((attempt) => ({
+      attempt,
+    }));
+
+    return [...localEntries, ...serverEntries];
+  }, [historyItems, pendingLocalItems]);
 
   const handleListenReference = useCallback(() => {
     if (isPlayingReference) {
@@ -307,28 +398,33 @@ export function PracticeSession({
       setClientAttemptId(activeClientId);
     }
 
-    if (isOffline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-      setFeedbackStatus('Pending Sync');
-      setLatestAttempt(null);
-      setSubmitError(null);
-      setStage('result');
-      return;
-    }
-
     setStage('submitting');
     setFeedbackStatus('Pending Assessment');
     setSubmitError(null);
 
     try {
-      const formData = new FormData();
-      formData.append('audio', recording.blob, `${activity.id}-${activeClientId}.wav`);
-      formData.append('activityId', activity.id);
-      formData.append('clientAttemptId', activeClientId);
-      formData.append('recordedAt', recording.recordedAt);
-      formData.append('durationMs', String(recording.durationMs));
-      formData.append('locale', 'en-US');
+      const result = await submitAudioPronunciationAttempt({
+        token,
+        studentId: student.id,
+        activityId: activity.id,
+        word: activity.word,
+        locale: 'en-US',
+        audioBlob: recording.blob,
+        mimeType: recording.blob.type || 'audio/wav',
+        durationMs: recording.durationMs,
+        recordedAt: recording.recordedAt,
+        clientAttemptId: activeClientId,
+      });
 
-      const response = await submitAudioAttempt(token, formData);
+      if (result.queuedOffline) {
+        setLatestAttempt(result.attempt);
+        setFeedbackStatus('Pending Sync');
+        setStage('result');
+        await loadLocalPendingHistory();
+        return;
+      }
+
+      const { response } = result;
       const nextStatus: FeedbackDisplayStatus =
         response.attempt.attemptStatus === 'Pending Sync'
           ? 'Pending Sync'
@@ -348,7 +444,7 @@ export function PracticeSession({
         onAttemptCompleted(response.student, response.rewards);
       }
 
-      void loadHistory();
+      await refreshAllHistory();
     } catch (err) {
       const message =
         err instanceof Error
@@ -360,18 +456,21 @@ export function PracticeSession({
     }
   }, [
     activity.id,
+    activity.word,
     clientAttemptId,
-    isOffline,
-    loadHistory,
+    loadLocalPendingHistory,
     onAttemptCompleted,
     recording,
+    refreshAllHistory,
     stopHistoryPlayback,
     stopReferenceAudio,
+    student.id,
     token,
   ]);
 
   const handleReplayHistoryAttempt = useCallback(
-    async (attemptId: string) => {
+    async (entry: DisplayHistoryItem) => {
+      const attemptId = entry.attempt.attemptId;
       if (playingAttemptId === attemptId) {
         stopHistoryPlayback();
         return;
@@ -383,9 +482,14 @@ export function PracticeSession({
       try {
         let blobUrl = historyBlobUrlMapRef.current.get(attemptId);
         if (!blobUrl) {
-          setLoadingAudioAttemptId(attemptId);
-          blobUrl = await fetchRecordingBlobUrl(token, attemptId);
-          historyBlobUrlMapRef.current.set(attemptId, blobUrl);
+          if (entry.localAudioBlob) {
+            blobUrl = URL.createObjectURL(entry.localAudioBlob);
+            historyBlobUrlMapRef.current.set(attemptId, blobUrl);
+          } else {
+            setLoadingAudioAttemptId(attemptId);
+            blobUrl = await fetchRecordingBlobUrl(token, attemptId);
+            historyBlobUrlMapRef.current.set(attemptId, blobUrl);
+          }
         }
 
         const audio = new Audio(blobUrl);
@@ -460,7 +564,10 @@ export function PracticeSession({
           >
             {isPlayingReference ? (
               <>
-                <Square className="w-5 h-5 fill-current shrink-0" aria-hidden="true" />
+                <Square
+                  className="w-5 h-5 fill-current shrink-0"
+                  aria-hidden="true"
+                />
                 <span>Stop Listening</span>
               </>
             ) : (
@@ -487,7 +594,10 @@ export function PracticeSession({
 
           {activity.articulationTip ? (
             <div className="rounded-2xl bg-primary-container/50 border border-primary/30 p-4 flex items-start gap-3">
-              <Lightbulb className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <Lightbulb
+                className="w-5 h-5 text-primary shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
               <div className="flex flex-col gap-1">
                 <span className="font-headline font-bold text-xs uppercase tracking-wide text-primary">
                   Speaking Tip
@@ -558,19 +668,25 @@ export function PracticeSession({
             <History className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
             <span>My Past Tries</span>
             <span className="inline-flex items-center justify-center min-w-[28px] h-7 px-2.5 rounded-full bg-primary-container text-on-primary-container text-xs font-bold tabular-nums">
-              {historyItems.length}
+              {mergedHistoryItems.length}
             </span>
           </span>
           {historyOpen ? (
-            <ChevronUp className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+            <ChevronUp
+              className="w-5 h-5 text-on-surface-variant shrink-0"
+              aria-hidden="true"
+            />
           ) : (
-            <ChevronDown className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+            <ChevronDown
+              className="w-5 h-5 text-on-surface-variant shrink-0"
+              aria-hidden="true"
+            />
           )}
         </button>
 
         {historyOpen ? (
           <div className="p-5 border-t border-outline-variant flex flex-col gap-3">
-            {historyLoading ? (
+            {historyLoading && mergedHistoryItems.length === 0 ? (
               <div className="py-6 flex items-center justify-center gap-2 text-sm font-headline font-semibold text-on-surface-variant">
                 <Loader2
                   className={`w-5 h-5 text-primary ${reducedMotion ? '' : 'animate-spin'}`}
@@ -578,22 +694,24 @@ export function PracticeSession({
                 />
                 <span>Loading your past tries...</span>
               </div>
-            ) : historyError ? (
+            ) : historyError && mergedHistoryItems.length === 0 ? (
               <p className="py-4 text-center font-body text-sm text-on-surface-variant">
                 {historyError}
               </p>
-            ) : historyItems.length === 0 ? (
+            ) : mergedHistoryItems.length === 0 ? (
               <p className="py-6 text-center font-body text-base text-on-surface-variant">
-                No past tries for &ldquo;{activity.word}&rdquo; yet. Tap the microphone above to
-                record your first try!
+                No past tries for &ldquo;{activity.word}&rdquo; yet. Tap the
+                microphone above to record your first try!
               </p>
             ) : (
               <ul className="flex flex-col gap-3">
-                {historyItems.map((item) => {
+                {mergedHistoryItems.map((entry) => {
+                  const { attempt: item, localAudioBlob } = entry;
                   const statusBadge = getHistoryStatusBadge(item);
                   const isPlayingThis = playingAttemptId === item.attemptId;
                   const isLoadingThis = loadingAudioAttemptId === item.attemptId;
-                  const hasRecording = Boolean(item.audioUrl);
+                  const hasRecording =
+                    Boolean(localAudioBlob) || Boolean(item.audioUrl);
 
                   return (
                     <li
@@ -603,17 +721,28 @@ export function PracticeSession({
                       <div className="flex flex-col gap-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center px-3 py-0.5 rounded-full border text-xs font-headline font-bold ${statusBadge.className}`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border text-xs font-headline font-bold ${statusBadge.className}`}
                           >
-                            {statusBadge.label}
+                            {statusBadge.isPendingSync ? (
+                              <CloudOff
+                                className="w-3.5 h-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            <span>{statusBadge.label}</span>
                           </span>
 
                           {item.assessmentStatus === 'Assessed' ? (
                             <span className="inline-flex items-center gap-1 text-xs font-headline font-bold text-warning">
-                              <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                              <Star
+                                className="w-3.5 h-3.5 fill-current"
+                                aria-hidden="true"
+                              />
                               <span className="tabular-nums">
                                 {item.feedback.starsEarned}{' '}
-                                {item.feedback.starsEarned === 1 ? 'star' : 'stars'}
+                                {item.feedback.starsEarned === 1
+                                  ? 'star'
+                                  : 'stars'}
                               </span>
                             </span>
                           ) : null}
@@ -628,6 +757,9 @@ export function PracticeSession({
                         <p className="inline-flex items-center gap-1.5 text-xs font-body text-on-surface-variant">
                           <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>{formatAttemptTimestamp(item.recordedAt)}</span>
+                          {localAudioBlob ? (
+                            <span>· Saved on this tablet</span>
+                          ) : null}
                         </p>
                       </div>
 
@@ -635,7 +767,7 @@ export function PracticeSession({
                         <button
                           type="button"
                           disabled={isLoadingThis}
-                          onClick={() => void handleReplayHistoryAttempt(item.attemptId)}
+                          onClick={() => void handleReplayHistoryAttempt(entry)}
                           aria-label={
                             isPlayingThis
                               ? 'Stop playing past recording'
@@ -649,9 +781,15 @@ export function PracticeSession({
                               aria-hidden="true"
                             />
                           ) : isPlayingThis ? (
-                            <Square className="w-4 h-4 fill-current" aria-hidden="true" />
+                            <Square
+                              className="w-4 h-4 fill-current"
+                              aria-hidden="true"
+                            />
                           ) : (
-                            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                            <Play
+                              className="w-4 h-4 fill-current"
+                              aria-hidden="true"
+                            />
                           )}
                           <span>{isPlayingThis ? 'Stop' : 'Play'}</span>
                         </button>

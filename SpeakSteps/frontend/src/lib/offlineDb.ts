@@ -1,7 +1,12 @@
-import type { LearningActivity, PracticeAttempt, StudentProfile } from '../types.ts';
+import type {
+  LearningActivity,
+  PracticeAttempt,
+  StudentProfile,
+  SyncStatus,
+} from '../types.ts';
 
 const DB_NAME = 'speaksteps-offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const DASHBOARD_STORE = 'dashboardCache';
 const PENDING_STORE = 'pendingAttempts';
 
@@ -14,12 +19,86 @@ export interface DashboardCacheEntry {
   updatedAt: string;
 }
 
+/**
+ * Legacy v1 text-only offline attempt (preserved for backwards compatibility).
+ */
 export interface PendingAttempt {
   id: string;
+  kind?: 'text';
   studentId: string;
   activityId: string;
   spokenText: string;
   createdAt: string;
+}
+
+/**
+ * Phase 5 v2 binary audio recording queued in IndexedDB while offline.
+ */
+export interface PendingAudioAttempt {
+  id: string; // clientAttemptId UUID
+  kind: 'audio';
+  studentId: string;
+  activityId: string;
+  word: string;
+  locale: string;
+  audioBlob: Blob;
+  mimeType: string;
+  durationMs: number;
+  recordedAt: string;
+  attemptStatus: 'Pending Sync';
+  assessmentStatus: 'Pending Assessment';
+  syncStatus: SyncStatus;
+  retryCount: number;
+  lastError?: string;
+}
+
+export type AnyPendingAttemptRecord = PendingAudioAttempt | PendingAttempt;
+
+export interface SavePendingAudioAttemptInput {
+  id: string;
+  studentId: string;
+  activityId: string;
+  word: string;
+  locale?: string;
+  audioBlob: Blob;
+  mimeType?: string;
+  durationMs: number;
+  recordedAt: string;
+  syncStatus?: SyncStatus;
+  retryCount?: number;
+  lastError?: string;
+}
+
+export interface UpdatePendingAttemptStatusInput {
+  syncStatus?: SyncStatus;
+  retryCount?: number;
+  lastError?: string;
+}
+
+export function isPendingAudioAttempt(
+  record: unknown,
+): record is PendingAudioAttempt {
+  if (!record || typeof record !== 'object') return false;
+  const candidate = record as Partial<PendingAudioAttempt>;
+  return (
+    candidate.kind === 'audio' &&
+    typeof candidate.id === 'string' &&
+    typeof candidate.studentId === 'string' &&
+    typeof candidate.activityId === 'string' &&
+    candidate.audioBlob instanceof Blob
+  );
+}
+
+function isLegacyTextPendingAttempt(record: unknown): record is PendingAttempt {
+  if (!record || typeof record !== 'object') return false;
+  if (isPendingAudioAttempt(record)) return false;
+  const candidate = record as Partial<PendingAttempt>;
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.studentId === 'string' &&
+    typeof candidate.activityId === 'string' &&
+    typeof candidate.spokenText === 'string'
+  );
 }
 
 function isIndexedDbAvailable(): boolean {
@@ -37,16 +116,32 @@ function openOfflineDb(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
+      const upgradeTx = request.transaction;
+
       if (!db.objectStoreNames.contains(DASHBOARD_STORE)) {
         db.createObjectStore(DASHBOARD_STORE, { keyPath: 'studentId' });
       }
+
+      let pendingStore: IDBObjectStore | null = null;
       if (!db.objectStoreNames.contains(PENDING_STORE)) {
-        db.createObjectStore(PENDING_STORE, { keyPath: 'id' });
+        pendingStore = db.createObjectStore(PENDING_STORE, { keyPath: 'id' });
+      } else if (upgradeTx) {
+        pendingStore = upgradeTx.objectStore(PENDING_STORE);
+      }
+
+      if (pendingStore) {
+        if (!pendingStore.indexNames.contains('byStudentId')) {
+          pendingStore.createIndex('byStudentId', 'studentId', { unique: false });
+        }
+        if (!pendingStore.indexNames.contains('byActivityId')) {
+          pendingStore.createIndex('byActivityId', 'activityId', { unique: false });
+        }
       }
     };
 
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB.'));
+    request.onerror = () =>
+      reject(request.error ?? new Error('Failed to open IndexedDB.'));
   });
 }
 
@@ -62,18 +157,32 @@ function runTx<T>(
         const store = tx.objectStore(storeName);
         const request = operation(store);
 
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error ?? new Error('IndexedDB operation failed.'));
-        tx.oncomplete = () => db.close();
+        let resultValue: T;
+        request.onsuccess = () => {
+          resultValue = request.result;
+        };
+        request.onerror = () => {
+          reject(request.error ?? new Error('IndexedDB operation failed.'));
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve(resultValue);
+        };
         tx.onerror = () => {
           db.close();
           reject(tx.error ?? new Error('IndexedDB transaction failed.'));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error('IndexedDB transaction aborted.'));
         };
       }),
   );
 }
 
-export async function saveDashboardCache(entry: DashboardCacheEntry): Promise<void> {
+export async function saveDashboardCache(
+  entry: DashboardCacheEntry,
+): Promise<void> {
   if (!isIndexedDbAvailable()) return;
   await runTx(DASHBOARD_STORE, 'readwrite', (store) => store.put(entry));
 }
@@ -85,11 +194,109 @@ export async function getDashboardCache(
   const result = await runTx<DashboardCacheEntry | undefined>(
     DASHBOARD_STORE,
     'readonly',
-    (store) => store.get(studentId) as IDBRequest<DashboardCacheEntry | undefined>,
+    (store) =>
+      store.get(studentId) as IDBRequest<DashboardCacheEntry | undefined>,
   );
   return result ?? null;
 }
 
+/**
+ * Save or overwrite a binary audio recording attempt in IndexedDB (`pendingAttempts` v2).
+ */
+export async function savePendingAudioAttempt(
+  input: SavePendingAudioAttemptInput,
+): Promise<PendingAudioAttempt> {
+  const entry: PendingAudioAttempt = {
+    id: input.id,
+    kind: 'audio',
+    studentId: input.studentId,
+    activityId: input.activityId,
+    word: input.word,
+    locale: input.locale ?? 'en-US',
+    audioBlob: input.audioBlob,
+    mimeType: input.mimeType || input.audioBlob.type || 'audio/wav',
+    durationMs: input.durationMs,
+    recordedAt: input.recordedAt,
+    attemptStatus: 'Pending Sync',
+    assessmentStatus: 'Pending Assessment',
+    syncStatus: input.syncStatus ?? 'PENDING',
+    retryCount: input.retryCount ?? 0,
+    ...(input.lastError !== undefined ? { lastError: input.lastError } : {}),
+  };
+
+  if (isIndexedDbAvailable()) {
+    await runTx(PENDING_STORE, 'readwrite', (store) => store.put(entry));
+  }
+  return entry;
+}
+
+/**
+ * Retrieve pending binary audio attempts for a student (optionally filtered by activityId),
+ * sorted chronologically (oldest -> newest) for deterministic FIFO sync replay.
+ */
+export async function getPendingAudioAttempts(
+  studentId: string,
+  activityId?: string,
+): Promise<PendingAudioAttempt[]> {
+  if (!isIndexedDbAvailable()) return [];
+  const all = await runTx<unknown[]>(
+    PENDING_STORE,
+    'readonly',
+    (store) => store.getAll() as IDBRequest<unknown[]>,
+  );
+
+  return all
+    .filter(isPendingAudioAttempt)
+    .filter(
+      (item) =>
+        item.studentId === studentId &&
+        item.syncStatus !== 'SYNCED' &&
+        (!activityId || item.activityId === activityId),
+    )
+    .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+}
+
+/**
+ * Update retryCount, syncStatus, or lastError on an existing queued audio attempt.
+ */
+export async function updatePendingAttemptStatus(
+  id: string,
+  patch: UpdatePendingAttemptStatusInput,
+): Promise<PendingAudioAttempt | null> {
+  if (!isIndexedDbAvailable()) return null;
+
+  const existing = await runTx<unknown>(
+    PENDING_STORE,
+    'readonly',
+    (store) => store.get(id) as IDBRequest<unknown>,
+  );
+
+  if (!isPendingAudioAttempt(existing)) {
+    return null;
+  }
+
+  const updated: PendingAudioAttempt = {
+    ...existing,
+    ...(patch.syncStatus !== undefined ? { syncStatus: patch.syncStatus } : {}),
+    ...(patch.retryCount !== undefined ? { retryCount: patch.retryCount } : {}),
+    ...(patch.lastError !== undefined ? { lastError: patch.lastError } : {}),
+  };
+
+  await runTx(PENDING_STORE, 'readwrite', (store) => store.put(updated));
+  return updated;
+}
+
+/**
+ * Remove a pending attempt (audio or legacy text) from IndexedDB once synced or discarded.
+ */
+export async function removePendingAttempt(id: string): Promise<void> {
+  if (!isIndexedDbAvailable()) return;
+  await runTx(PENDING_STORE, 'readwrite', (store) => store.delete(id));
+}
+
+/**
+ * Legacy v1 text-only queue helper (preserved for backwards compatibility).
+ */
 export async function queuePendingAttempt(
   attempt: Omit<PendingAttempt, 'id' | 'createdAt'>,
 ): Promise<PendingAttempt> {
@@ -98,6 +305,7 @@ export async function queuePendingAttempt(
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    kind: 'text',
     studentId: attempt.studentId,
     activityId: attempt.activityId,
     spokenText: attempt.spokenText,
@@ -110,23 +318,35 @@ export async function queuePendingAttempt(
   return entry;
 }
 
-export async function getPendingAttempts(studentId?: string): Promise<PendingAttempt[]> {
+/**
+ * Legacy v1 text-only reader (ignores binary audio records so legacy text sync stays compatible).
+ */
+export async function getPendingAttempts(
+  studentId?: string,
+): Promise<PendingAttempt[]> {
   if (!isIndexedDbAvailable()) return [];
-  const all = await runTx<PendingAttempt[]>(
+  const all = await runTx<unknown[]>(
     PENDING_STORE,
     'readonly',
-    (store) => store.getAll() as IDBRequest<PendingAttempt[]>,
+    (store) => store.getAll() as IDBRequest<unknown[]>,
   );
-  const filtered = studentId ? all.filter((item) => item.studentId === studentId) : all;
+  const textOnly = all.filter(isLegacyTextPendingAttempt);
+  const filtered = studentId
+    ? textOnly.filter((item) => item.studentId === studentId)
+    : textOnly;
   return filtered.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export async function deletePendingAttempt(id: string): Promise<void> {
-  if (!isIndexedDbAvailable()) return;
-  await runTx(PENDING_STORE, 'readwrite', (store) => store.delete(id));
-}
+export const deletePendingAttempt = removePendingAttempt;
 
+/**
+ * Count all unsynced pending attempts (v2 binary audio + any legacy v1 text records) for a student.
+ */
 export async function countPendingAttempts(studentId: string): Promise<number> {
-  const pending = await getPendingAttempts(studentId);
-  return pending.length;
+  if (!isIndexedDbAvailable()) return 0;
+  const [audioPending, legacyTextPending] = await Promise.all([
+    getPendingAudioAttempts(studentId),
+    getPendingAttempts(studentId),
+  ]);
+  return audioPending.length + legacyTextPending.length;
 }

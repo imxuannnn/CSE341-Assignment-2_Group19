@@ -7,6 +7,15 @@ import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import express from 'express';
 import type { RequestHandler } from 'express';
+import type pg from 'pg';
+import type { PrismaClient } from '../generated/prisma/client.ts';
+import { createPrismaProgressRepository } from '../progress/repository.ts';
+import { createProgressRouter } from '../progress/routes.ts';
+import type {
+  PaginatedAttemptsResponseDto,
+  StudentAssessmentsResponseDto,
+  StudentProgressResponseDto,
+} from '../progress/types.ts';
 import { STREAK_LEVELS } from '../rewards/catalogue.ts';
 import type { StudentRewardsOverviewDto } from '../rewards/service.ts';
 import type { StudentProfile, UserRole } from '../types.ts';
@@ -1084,5 +1093,412 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
       supaRedirectRes.headers.get('location'),
       'https://example.supabase.co/storage/v1/signed/sample.wav',
     );
+  });
+});
+
+describe('End-to-End Integration with Progress & Reports (repository.ts + routes.ts)', () => {
+  test('excludes Pending Sync from averages, includes Assessed 0-100 accuracy, and preserves Inconclusive and Failed statuses', async () => {
+    const TEACHER_ID = crypto.randomUUID();
+    const STUDENT_UUID = crypto.randomUUID();
+    const CLASS_ID = 'cls-e2e-alpha';
+    const ACTIVITY_ID = 'act-e2e-apple';
+    const FIXED_TIME = new Date('2026-12-26T02:00:00.000Z');
+
+    const repoBundle = createInMemoryAssessmentRepo();
+
+    // 1. Create two Assessed attempts (80% and 90% -> expected average 85%)
+    const assessed1 = await repoBundle.repo.createPendingAttempt({
+      studentId: STUDENT_UUID,
+      activityId: ACTIVITY_ID,
+      word: 'Apple',
+      targetText: 'Apple',
+      targetPhonemes: ['/æ/', '/p/', '/əl/'],
+      audioUrl: '/api/assessments/recordings/att-assessed-1',
+      audioMimeType: 'audio/wav',
+      durationMs: 1200,
+      recordedAt: FIXED_TIME,
+    });
+    await repoBundle.repo.markAssessed(assessed1.id, {
+      spokenText: 'Apple',
+      accuracyScore: 80,
+      fluencyScore: 82,
+      completenessScore: 100,
+      pronunciationScore: 84,
+      wordScores: [{ word: 'Apple', accuracyScore: 80, errorType: 'None' }],
+      phonemeScores: [
+        { phoneme: 'æ', accuracyScore: 78 },
+        { phoneme: 'p', accuracyScore: 82 },
+      ],
+      clarityLabel: 'Great Effort — Almost There!',
+      feedbackMessage: 'Warm effort saying Apple!',
+      encouragementTip: 'Open wide on /æ/.',
+      feedbackCode: 'GOOD_EFFORT_ALMOST_THERE',
+      starsEarned: 2,
+      aiProvider: 'azure-speech',
+      providerVersion: 'v1',
+      assessedAt: FIXED_TIME,
+    });
+
+    const assessed2 = await repoBundle.repo.createPendingAttempt({
+      studentId: STUDENT_UUID,
+      activityId: ACTIVITY_ID,
+      word: 'Apple',
+      targetText: 'Apple',
+      targetPhonemes: ['/æ/', '/p/', '/əl/'],
+      audioUrl: '/api/assessments/recordings/att-assessed-2',
+      audioMimeType: 'audio/wav',
+      durationMs: 1400,
+      recordedAt: new Date(FIXED_TIME.getTime() + 60_000),
+    });
+    await repoBundle.repo.markAssessed(assessed2.id, {
+      spokenText: 'Apple',
+      accuracyScore: 90,
+      fluencyScore: 91,
+      completenessScore: 100,
+      pronunciationScore: 92,
+      wordScores: [{ word: 'Apple', accuracyScore: 90, errorType: 'None' }],
+      phonemeScores: [
+        { phoneme: 'æ', accuracyScore: 90 },
+        { phoneme: 'p', accuracyScore: 90 },
+      ],
+      clarityLabel: 'Super Clear Voice!',
+      feedbackMessage: 'Awesome job saying Apple!',
+      encouragementTip: 'Keep shining!',
+      feedbackCode: 'EXCELLENT_CLARITY',
+      starsEarned: 3,
+      aiProvider: 'azure-speech',
+      providerVersion: 'v1',
+      assessedAt: new Date(FIXED_TIME.getTime() + 60_000),
+    });
+
+    // 2. Create an Inconclusive attempt (accuracyScore = null, must NOT be averaged as 0%)
+    const inconclusive = await repoBundle.repo.createPendingAttempt({
+      studentId: STUDENT_UUID,
+      activityId: ACTIVITY_ID,
+      word: 'Apple',
+      targetText: 'Apple',
+      durationMs: 900,
+      recordedAt: new Date(FIXED_TIME.getTime() + 120_000),
+    });
+    await repoBundle.repo.markInconclusive(inconclusive.id, {
+      clarityLabel: "Let's Try One More Time!",
+      feedbackMessage: "We couldn't hear that clearly — let's try one more time!",
+      encouragementTip: 'Move closer to the microphone.',
+      feedbackCode: 'NO_SPEECH_DETECTED',
+      aiProvider: 'azure-speech',
+      assessedAt: new Date(FIXED_TIME.getTime() + 120_000),
+    });
+
+    // 3. Create a Failed attempt (attemptStatus = 'Failed', assessmentStatus = 'Failed', accuracyScore = null)
+    const failed = await repoBundle.repo.createPendingAttempt({
+      studentId: STUDENT_UUID,
+      activityId: ACTIVITY_ID,
+      word: 'Apple',
+      targetText: 'Apple',
+      durationMs: 1000,
+      recordedAt: new Date(FIXED_TIME.getTime() + 180_000),
+    });
+    await repoBundle.repo.markFailed(failed.id, {
+      attemptStatus: 'Failed',
+      aiProvider: 'azure-speech',
+      errorMessage: 'Upstream provider timeout',
+      assessedAt: new Date(FIXED_TIME.getTime() + 180_000),
+    });
+
+    // 4. Create an unsynced Pending Sync attempt (even if a raw row existed with Pending Sync, it must be excluded!)
+    const pendingSync = await repoBundle.repo.createPendingAttempt({
+      studentId: STUDENT_UUID,
+      activityId: ACTIVITY_ID,
+      word: 'Apple',
+      targetText: 'Apple',
+      attemptStatus: 'Pending Sync',
+      syncStatus: 'PENDING',
+      durationMs: 1100,
+      recordedAt: new Date(FIXED_TIME.getTime() + 240_000),
+    });
+
+    // Wire real createPrismaProgressRepository against fake PrismaClient + pg.Pool exposing our schema & rows
+    const allAttemptRows = () =>
+      Array.from(repoBundle.attemptsById.values()).filter(
+        (r) => r.studentId === STUDENT_UUID,
+      );
+
+    const fakePrisma = {
+      rolePermission: {
+        findMany: async () => [],
+      },
+      staffUser: {
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          where.id === TEACHER_ID
+            ? {
+                id: TEACHER_ID,
+                name: 'Cikgu Hana',
+                email: 'hana@ppdk.usm.my',
+                role: 'Teacher',
+                status: 'Active',
+                assignedClassIds: [CLASS_ID],
+                registeredAt: '2026-12-01',
+                passwordHash: '',
+                createdAt: FIXED_TIME,
+              }
+            : null,
+        findMany: async () => [
+          {
+            id: TEACHER_ID,
+            name: 'Cikgu Hana',
+            email: 'hana@ppdk.usm.my',
+            role: 'Teacher',
+            status: 'Active',
+            assignedClassIds: [CLASS_ID],
+            registeredAt: '2026-12-01',
+            passwordHash: '',
+            createdAt: FIXED_TIME,
+          },
+        ],
+      },
+      classroom: {
+        findMany: async () => [
+          {
+            id: CLASS_ID,
+            classCode: 'PPDK-E2E',
+            name: 'Starlight Room',
+            teacherId: TEACHER_ID,
+            createdAt: FIXED_TIME,
+          },
+        ],
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          where.id === CLASS_ID
+            ? {
+                id: CLASS_ID,
+                classCode: 'PPDK-E2E',
+                name: 'Starlight Room',
+                teacherId: TEACHER_ID,
+                createdAt: FIXED_TIME,
+              }
+            : null,
+      },
+      student: {
+        findUnique: async ({ where }: { where: { id?: string } }) =>
+          where.id === STUDENT_UUID
+            ? {
+                id: STUDENT_UUID,
+                studentId: 'STU-E2E-01',
+                name: 'Amina Zahra',
+                status: 'Active',
+                authReference: 'STU-E2E-01',
+                classId: CLASS_ID,
+                avatar: 'amina',
+                pinSet: true,
+                pinHash: 'hash',
+                guardianContact: '',
+                teacherNotes: '',
+                stars: 15,
+                badges: ['First Word'],
+                dailyGoalWords: 5,
+                wordsCompletedToday: 2,
+                createdAt: FIXED_TIME,
+                lastAccessedAt: FIXED_TIME,
+                prefTextSize: 'Large (Recommended)',
+                prefAudioSpeed: 'Slow & Clear (0.85x)',
+                prefSoundEnabled: true,
+                prefHighContrast: false,
+                prefReducedMotion: true,
+              }
+            : null,
+        findFirst: async () => null,
+        findMany: async () => [],
+      },
+      learningActivity: {
+        findMany: async () => [
+          {
+            id: ACTIVITY_ID,
+            word: 'Apple',
+            category: 'Everyday Foods',
+            phonetic: '/æ/ /p/ /əl/',
+            articulationTip: 'Open wide for /æ/.',
+            exampleSentence: 'I eat a red apple.',
+            classIds: [CLASS_ID],
+            createdBy: 'Cikgu Hana',
+            createdAt: FIXED_TIME,
+          },
+        ],
+      },
+      practiceAttempt: {
+        findMany: async () => allAttemptRows(),
+      },
+      activityLog: {
+        findMany: async () => [],
+      },
+    } as unknown as PrismaClient;
+
+    const fakePool = {
+      query: async (sql: string) => {
+        if (sql.includes('information_schema.columns')) {
+          const paCols = [
+            'id',
+            'studentId',
+            'activityId',
+            'accuracyScore',
+            'assessmentStatus',
+            'attemptStatus',
+            'audioUrl',
+            'durationMs',
+            'wordScores',
+            'phonemeScores',
+            'aiProvider',
+            'targetPhonemes',
+          ].map((column_name) => ({
+            table_name: 'practice_attempts',
+            column_name,
+          }));
+          const assessCols = [
+            'id',
+            'attemptId',
+            'studentId',
+            'provider',
+            'overallAccuracy',
+            'assessmentStatus',
+            'wordScores',
+            'phonemeScores',
+            'assessedAt',
+          ].map((column_name) => ({
+            table_name: 'pronunciation_assessments',
+            column_name,
+          }));
+          return { rows: [...paCols, ...assessCols] };
+        }
+
+        if (sql.includes('FROM "practice_attempts"')) {
+          return {
+            rows: allAttemptRows().map((r) => ({
+              id: r.id,
+              accuracyScore: r.accuracyScore,
+              assessmentStatus: r.assessmentStatus,
+              attemptStatus: r.attemptStatus,
+              audioUrl: r.audioUrl,
+              durationMs: r.durationMs,
+              wordScores: r.wordScores,
+              phonemeScores: r.phonemeScores,
+              aiProvider: r.aiProvider,
+              targetPhonemes: r.targetPhonemes,
+            })),
+          };
+        }
+
+        if (sql.includes('FROM "pronunciation_assessments"')) {
+          return {
+            rows: allAttemptRows()
+              .filter((r) => r.assessmentResult !== null)
+              .map((r) => {
+                const ar = r.assessmentResult!;
+                return {
+                  rec_id: ar.id,
+                  linked_attempt_id: ar.attemptId,
+                  act_id: null,
+                  word_val: null,
+                  acc_val: ar.overallAccuracy,
+                  status_val: ar.assessmentStatus,
+                  att_status_val: null,
+                  feedback_val: null,
+                  audio_val: null,
+                  dur_sec: null,
+                  dur_ms: null,
+                  word_acc: ar.wordScores,
+                  phoneme_acc: ar.phonemeScores,
+                  provider_val: ar.provider,
+                  stars_val: null,
+                  created_val: ar.assessedAt,
+                };
+              }),
+          };
+        }
+
+        return { rows: [] };
+      },
+    } as unknown as pg.Pool;
+
+    const progressRepo = createPrismaProgressRepository(
+      () => fakePrisma,
+      () => fakePool,
+    );
+
+    const app = express();
+    app.use(
+      '/api',
+      createProgressRouter({
+        repo: progressRepo,
+        requireAuth: () => (req, _res, next) => {
+          (
+            req as unknown as {
+              auth: { sub: string; role: UserRole; name: string; exp: number };
+            }
+          ).auth = {
+            sub: TEACHER_ID,
+            role: 'Teacher',
+            name: 'Cikgu Hana',
+            exp: Date.now() + 60_000,
+          };
+          next();
+        },
+        now: () => new Date('2026-12-26T03:00:00.000Z'),
+      }),
+    );
+
+    const srv = await new Promise<ReturnType<express.Express['listen']>>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const port = (srv.address() as AddressInfo).port;
+      const urlBase = `http://127.0.0.1:${port}`;
+
+      // A. GET /api/students/:studentId/progress
+      const progRes = await fetch(`${urlBase}/api/students/${STUDENT_UUID}/progress`);
+      assert.equal(progRes.status, 200);
+      const progBody = (await progRes.json()) as StudentProgressResponseDto;
+
+      // 4 synced attempts (Pending Sync excluded!), 2 valid Assessed attempts averaging (80 + 90)/2 = 85%
+      assert.equal(progBody.summary.totalPracticeAttempts, 4);
+      assert.equal(progBody.summary.validAssessmentCount, 2);
+      assert.equal(progBody.summary.averagePronunciationAccuracy, 85);
+
+      // B. GET /api/students/:studentId/attempts
+      const attRes = await fetch(`${urlBase}/api/students/${STUDENT_UUID}/attempts`);
+      assert.equal(attRes.status, 200);
+      const attBody = (await attRes.json()) as PaginatedAttemptsResponseDto;
+
+      assert.equal(attBody.totalItems, 4);
+      assert.equal(
+        attBody.items.some((i) => i.id === pendingSync.id),
+        false,
+        'Pending Sync attempt must not appear in synced teacher attempt reports',
+      );
+
+      const byId = new Map(attBody.items.map((item) => [item.id, item]));
+      assert.equal(byId.get(assessed1.id)?.assessmentStatus, 'Assessed');
+      assert.equal(byId.get(assessed1.id)?.accuracyScore, 80);
+      assert.equal(byId.get(assessed1.id)?.wordLevelAccuracy?.[0]?.accuracy, 80);
+      assert.equal(byId.get(assessed1.id)?.phonemeLevelAccuracy?.length, 2);
+      assert.equal(byId.get(assessed2.id)?.assessmentStatus, 'Assessed');
+      assert.equal(byId.get(assessed2.id)?.accuracyScore, 90);
+
+      // Inconclusive & Failed preserve exact statuses and null accuracyScore (never 0%)
+      assert.equal(byId.get(inconclusive.id)?.assessmentStatus, 'Inconclusive');
+      assert.equal(byId.get(inconclusive.id)?.accuracyScore, null);
+      assert.equal(byId.get(failed.id)?.assessmentStatus, 'Failed');
+      assert.equal(byId.get(failed.id)?.attemptStatus, 'Failed');
+      assert.equal(byId.get(failed.id)?.accuracyScore, null);
+
+      // C. GET /api/students/:studentId/assessments
+      const assRes = await fetch(`${urlBase}/api/students/${STUDENT_UUID}/assessments`);
+      assert.equal(assRes.status, 200);
+      const assBody = (await assRes.json()) as StudentAssessmentsResponseDto;
+
+      assert.equal(assBody.validAssessmentCount, 2);
+      assert.equal(assBody.averageAccuracy, 85);
+      assert.equal(assBody.assessments.length, 4);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
   });
 });

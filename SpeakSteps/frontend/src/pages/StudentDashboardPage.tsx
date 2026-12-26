@@ -30,7 +30,10 @@ import {
   getDashboardCache,
   saveDashboardCache,
 } from '../lib/offlineDb.ts';
-import { syncPendingAttempts } from '../lib/offlineSync.ts';
+import {
+  OFFLINE_SYNC_CHANGED_EVENT,
+  syncPendingAudioAttempts,
+} from '../lib/offlineSync.ts';
 import type { LearningActivity, PracticeAttempt, StudentProfile } from '../types.ts';
 
 interface StudentDashboardPageProps {
@@ -78,6 +81,7 @@ export function StudentDashboardPage({
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
   const [pendingCount, setPendingCount] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [rewardsOverview, setRewardsOverview] = useState<StudentRewardsOverviewDto | null>(
     null,
@@ -132,21 +136,74 @@ export function StudentDashboardPage({
     setPendingCount(remaining);
   }, [initialStudent.id, token]);
 
+  const refreshPendingCount = useCallback(async () => {
+    const remaining = await countPendingAttempts(initialStudent.id).catch(() => 0);
+    setPendingCount(remaining);
+  }, [initialStudent.id]);
+
+  const handleSyncNow = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsOffline(true);
+      await refreshPendingCount();
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const result = await syncPendingAudioAttempts(token, initialStudent.id);
+      setPendingCount(result.remainingCount);
+
+      if (result.latestStudent) {
+        setStudent(result.latestStudent);
+      }
+      if (result.latestRewards) {
+        setRewardsOverview(result.latestRewards);
+      }
+
+      if (result.syncedCount > 0) {
+        setSyncNotice(
+          `Synced ${result.syncedCount} offline practice recording${
+            result.syncedCount === 1 ? '' : 's'
+          }!`,
+        );
+        await loadDashboard();
+      } else if (result.failedCount > 0) {
+        setSyncNotice(
+          `We couldn't check ${result.failedCount} saved recording${
+            result.failedCount === 1 ? '' : 's'
+          } right now. Tap Sync Now to try again soon!`,
+        );
+      }
+    } catch {
+      await refreshPendingCount();
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [initialStudent.id, loadDashboard, refreshPendingCount, token]);
+
   useEffect(() => {
     let active = true;
 
     const runSyncAndLoad = async () => {
       if (typeof navigator !== 'undefined' && navigator.onLine) {
-        const { syncedCount, remainingCount } = await syncPendingAttempts(
-          initialStudent.id,
-          token,
-        ).catch(() => ({ syncedCount: 0, remainingCount: 0 }));
-
+        setIsSyncing(true);
+        const result = await syncPendingAudioAttempts(token, initialStudent.id).catch(
+          () => ({ syncedCount: 0, failedCount: 0, remainingCount: 0 }),
+        );
         if (!active) return;
-        setPendingCount(remainingCount);
-        if (syncedCount > 0) {
+        setIsSyncing(false);
+        setPendingCount(result.remainingCount);
+        if ('latestStudent' in result && result.latestStudent) {
+          setStudent(result.latestStudent);
+        }
+        if ('latestRewards' in result && result.latestRewards) {
+          setRewardsOverview(result.latestRewards);
+        }
+        if (result.syncedCount > 0) {
           setSyncNotice(
-            `Synced ${syncedCount} offline practice attempt${syncedCount === 1 ? '' : 's'}.`,
+            `Synced ${result.syncedCount} offline practice recording${
+              result.syncedCount === 1 ? '' : 's'
+            }!`,
           );
         }
       }
@@ -169,14 +226,23 @@ export function StudentDashboardPage({
         })
         .catch(() => {});
     };
+    const handlePendingChanged = () => {
+      void countPendingAttempts(initialStudent.id)
+        .then((count) => {
+          if (active) setPendingCount(count);
+        })
+        .catch(() => {});
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener(OFFLINE_SYNC_CHANGED_EVENT, handlePendingChanged);
 
     return () => {
       active = false;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(OFFLINE_SYNC_CHANGED_EVENT, handlePendingChanged);
     };
   }, [initialStudent.id, loadDashboard, token]);
 
@@ -288,9 +354,31 @@ export function StudentDashboardPage({
               role="status"
               className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full bg-tertiary-container border-2 border-tertiary/50 text-on-tertiary-container font-headline font-bold text-xs md:text-sm tabular-nums"
             >
-              <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <RefreshCw
+                className={`w-4 h-4 shrink-0 ${
+                  isSyncing && !prefs.reducedMotion ? 'animate-spin' : ''
+                }`}
+                aria-hidden="true"
+              />
               <span>{pendingCount} Pending Sync</span>
             </span>
+          ) : null}
+
+          {pendingCount > 0 && !isOffline ? (
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => void handleSyncNow()}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-primary text-on-primary border-2 border-on-primary-container font-headline font-bold text-xs md:text-sm shadow-sm hover:opacity-95 disabled:opacity-65 cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-4 h-4 shrink-0 ${
+                  isSyncing && !prefs.reducedMotion ? 'animate-spin' : ''
+                }`}
+                aria-hidden="true"
+              />
+              <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+            </button>
           ) : null}
 
           <button
@@ -321,12 +409,34 @@ export function StudentDashboardPage({
                 </span>
               </>
             ) : pendingCount > 0 ? (
-              <>
-                <RefreshCw className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
-                <span>
-                  {pendingCount} offline practice attempt{pendingCount === 1 ? '' : 's'} waiting to sync.
+              <div className="w-full flex flex-wrap items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2.5">
+                  <RefreshCw
+                    className={`w-5 h-5 text-primary shrink-0 ${
+                      isSyncing && !prefs.reducedMotion ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {pendingCount} offline practice recording
+                    {pendingCount === 1 ? '' : 's'} waiting to sync.
+                  </span>
                 </span>
-              </>
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => void handleSyncNow()}
+                  className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-headline font-bold text-xs hover:opacity-95 disabled:opacity-65 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isSyncing && !prefs.reducedMotion ? 'animate-spin' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+                </button>
+              </div>
             ) : (
               <>
                 <RefreshCw className="w-5 h-5 text-success shrink-0" aria-hidden="true" />

@@ -1,3 +1,21 @@
+export class ApiHttpError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly data?: unknown;
+
+  constructor(
+    message: string,
+    status: number,
+    options?: { code?: string; data?: unknown },
+  ) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+    this.code = options?.code;
+    this.data = options?.data;
+  }
+}
+
 export async function apiFetch<T>(
   url: string,
   options: RequestInit = {},
@@ -26,7 +44,8 @@ export async function apiFetch<T>(
       typeof data?.error === 'string'
         ? data.error
         : `Request failed (${res.status}).`;
-    throw new Error(message);
+    const code = typeof data?.code === 'string' ? data.code : undefined;
+    throw new ApiHttpError(message, res.status, { code, data });
   }
   return data as T;
 }
