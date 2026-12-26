@@ -44,7 +44,10 @@ import type {
 } from './assessment.types.ts';
 import {
   AudioValidationError,
+  buildSupabaseObjectPath,
+  isPublishableOrAnonSupabaseKey,
   MAX_AUDIO_BYTES,
+  normalizeSupabaseUrl,
   validateAudioBuffer,
 } from './recording.service.ts';
 import {
@@ -391,6 +394,39 @@ describe('Phase 2 Audio Validation (validateAudioBuffer)', () => {
     assert.equal(valid.durationMs, 1100);
     assert.equal(valid.isNearSilent, false);
     assert.ok(valid.rmsAmplitude !== null && valid.rmsAmplitude > 0.2);
+  });
+
+  test('buildSupabaseObjectPath produces POSIX forward-slash URL-safe paths and normalizeSupabaseUrl strips /rest/v1/ and rejects dashboard/S3 URLs', () => {
+    const objectPath = buildSupabaseObjectPath(
+      'stu:104\\sub path',
+      'att:2026 01/bad',
+      'WAV',
+    );
+    assert.equal(objectPath.includes('\\'), false);
+    assert.equal(objectPath.startsWith('/'), false);
+    assert.equal(objectPath.includes('//'), false);
+    assert.match(objectPath, /^[a-zA-Z0-9._/-]+$/);
+    assert.equal(objectPath, 'stu_104_sub_path/att_2026_01_bad.wav');
+
+    const normalized = normalizeSupabaseUrl('"https://demo123.supabase.co/rest/v1/"');
+    assert.equal(normalized.url, 'https://demo123.supabase.co');
+    assert.equal(normalized.host, 'demo123.supabase.co');
+
+    assert.throws(
+      () => normalizeSupabaseUrl('https://supabase.com/dashboard/project/demo123'),
+      /Supabase Dashboard/,
+    );
+    assert.throws(
+      () => normalizeSupabaseUrl('https://demo123.supabase.co/storage/v1/s3'),
+      /S3 endpoint/,
+    );
+
+    assert.equal(isPublishableOrAnonSupabaseKey('sb_publishable_demo123'), true);
+    assert.equal(isPublishableOrAnonSupabaseKey('sb_secret_demo123'), false);
+    const anonJwt = `hdr.${Buffer.from(JSON.stringify({ role: 'anon' })).toString('base64url')}.sig`;
+    const serviceJwt = `hdr.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.sig`;
+    assert.equal(isPublishableOrAnonSupabaseKey(anonJwt), true);
+    assert.equal(isPublishableOrAnonSupabaseKey(serviceJwt), false);
   });
 });
 

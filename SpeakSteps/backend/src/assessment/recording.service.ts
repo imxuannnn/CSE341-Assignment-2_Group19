@@ -291,19 +291,104 @@ export function validateAudioBuffer(
 
 let cachedSupabaseClient: SupabaseClient | null = null;
 let cachedSupabaseKey = '';
+let warnedPublishableKey = false;
+
+export function cleanEnvValue(raw: string | undefined): string {
+  const trimmed = (raw || '').trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+export function isPublishableOrAnonSupabaseKey(key: string): boolean {
+  const cleaned = cleanEnvValue(key);
+  if (!cleaned) return false;
+  if (cleaned.startsWith('sb_publishable_')) return true;
+  const parts = cleaned.split('.');
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(
+        Buffer.from(parts[1]!, 'base64url').toString('utf8'),
+      ) as { role?: unknown };
+      if (payload.role === 'anon') return true;
+    } catch {
+      // Non-JWT key format
+    }
+  }
+  return false;
+}
+
+export function normalizeSupabaseUrl(rawUrl: string): {
+  url: string;
+  host: string;
+} {
+  const cleaned = cleanEnvValue(rawUrl).replace(/\/+$/, '');
+  let parsed: URL;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    throw new Error(
+      'Invalid SUPABASE_URL: expected a standard project URL like https://<project-ref>.supabase.co',
+    );
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname.replace(/\/+$/, '');
+
+  if (host === 'supabase.com' || pathname.startsWith('/dashboard')) {
+    throw new Error(
+      `Invalid SUPABASE_URL (host=${host}): points to the Supabase Dashboard instead of the project API URL (https://<project-ref>.supabase.co).`,
+    );
+  }
+
+  if (pathname.includes('/storage/v1/s3')) {
+    throw new Error(
+      `Invalid SUPABASE_URL (host=${host}): points to the S3 endpoint (/storage/v1/s3). Use the project root URL (https://<project-ref>.supabase.co).`,
+    );
+  }
+
+  // If a REST/Storage subpath (e.g. /rest/v1 or /storage/v1) was accidentally pasted into SUPABASE_URL,
+  // normalize back to the project origin so @supabase/supabase-js builds valid /storage/v1/object/... URLs.
+  if (pathname === '/rest/v1' || pathname === '/storage/v1' || pathname === '/auth/v1') {
+    console.warn(
+      `[recording.service] SUPABASE_URL contained subpath "${pathname}". Normalized to "${parsed.origin}". Update SUPABASE_URL in backend/.env to "${parsed.origin}".`,
+    );
+    return { url: parsed.origin, host };
+  }
+
+  return {
+    url: `${parsed.origin}${pathname}`,
+    host,
+  };
+}
 
 function getSupabaseStorageConfig(): {
   url: string;
+  host: string;
   serviceRoleKey: string;
   bucket: string;
 } | null {
-  const url = (process.env.SUPABASE_URL || '').trim();
-  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const bucket = (process.env.SUPABASE_STORAGE_BUCKET || '').trim();
-  if (!url || !serviceRoleKey || !bucket) {
+  const rawUrl = cleanEnvValue(process.env.SUPABASE_URL);
+  const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const bucket = cleanEnvValue(process.env.SUPABASE_STORAGE_BUCKET).replace(/^\/+|\/+$/g, '');
+  if (!rawUrl || !serviceRoleKey || !bucket) {
     return null;
   }
-  return { url, serviceRoleKey, bucket };
+  if (isPublishableOrAnonSupabaseKey(serviceRoleKey)) {
+    if (!warnedPublishableKey) {
+      warnedPublishableKey = true;
+      console.warn(
+        '[recording.service] SUPABASE_SERVICE_ROLE_KEY is a publishable/anon key (subject to Supabase Storage RLS). Falling back to local storage under backend/uploads/recordings/. Replace it with your Supabase Secret / service_role key (sb_secret_... or service_role JWT) to enable cloud storage uploads.',
+      );
+    }
+    return null;
+  }
+  const { url, host } = normalizeSupabaseUrl(rawUrl);
+  return { url, host, serviceRoleKey, bucket };
 }
 
 export function isSupabaseStorageConfigured(): boolean {
@@ -333,6 +418,27 @@ function sanitizeSegment(value: string): string {
   return cleaned;
 }
 
+/**
+ * Build a strictly POSIX forward-slash Supabase Storage object path (never path.join),
+ * with no leading slash, no double slashes, and only URL-safe characters [a-zA-Z0-9._/-].
+ */
+export function buildSupabaseObjectPath(
+  studentId: string,
+  attemptId: string,
+  extension: string,
+): string {
+  const safeStudentId = sanitizeSegment(studentId);
+  const safeAttemptId = sanitizeSegment(attemptId);
+  const safeExt = extension.trim().replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  if (!safeExt) {
+    throw new Error('Invalid file extension for recording storage path.');
+  }
+  return `${safeStudentId}/${safeAttemptId}.${safeExt}`
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^\/+/, '');
+}
+
 export async function storeRecording(params: {
   studentId: string;
   attemptId: string;
@@ -344,46 +450,51 @@ export async function storeRecording(params: {
     rejectNearSilence: params.rejectNearSilence,
   });
 
-  const safeStudentId = sanitizeSegment(params.studentId);
   const safeAttemptId = sanitizeSegment(params.attemptId);
   const filename = `${safeAttemptId}.${validated.extension}`;
 
   const supabaseConfig = getSupabaseStorageConfig();
   if (supabaseConfig) {
     const client = getSupabaseClient(supabaseConfig.url, supabaseConfig.serviceRoleKey);
-    const objectKey = `${safeStudentId}/${filename}`;
+    const objectPath = buildSupabaseObjectPath(
+      params.studentId,
+      params.attemptId,
+      validated.extension,
+    );
 
     const { error: uploadError } = await client.storage
       .from(supabaseConfig.bucket)
-      .upload(objectKey, params.buffer, {
+      .upload(objectPath, params.buffer, {
         contentType: validated.normalizedMimeType,
         upsert: true,
       });
 
-    if (uploadError) {
-      throw new Error(`Failed to upload recording to Supabase Storage: ${uploadError.message}`);
-    }
-
-    let audioUrl: string;
-    const { data: signedData } = await client.storage
-      .from(supabaseConfig.bucket)
-      .createSignedUrl(objectKey, SIGNED_URL_TTL_SECONDS);
-
-    if (signedData?.signedUrl) {
-      audioUrl = signedData.signedUrl;
-    } else {
-      const { data: publicData } = client.storage
+    if (!uploadError) {
+      let audioUrl: string;
+      const { data: signedData } = await client.storage
         .from(supabaseConfig.bucket)
-        .getPublicUrl(objectKey);
-      audioUrl = publicData.publicUrl;
+        .createSignedUrl(objectPath, SIGNED_URL_TTL_SECONDS);
+
+      if (signedData?.signedUrl) {
+        audioUrl = signedData.signedUrl;
+      } else {
+        const { data: publicData } = client.storage
+          .from(supabaseConfig.bucket)
+          .getPublicUrl(objectPath);
+        audioUrl = publicData.publicUrl;
+      }
+
+      return {
+        ...validated,
+        audioUrl,
+        recordingRef: `supabase://${supabaseConfig.bucket}/${objectPath}`,
+        storageBackend: 'supabase',
+      };
     }
 
-    return {
-      ...validated,
-      audioUrl,
-      recordingRef: `supabase://${supabaseConfig.bucket}/${objectKey}`,
-      storageBackend: 'supabase',
-    };
+    console.warn(
+      `[recording.service] Supabase Storage upload failed (host=${supabaseConfig.host}, bucket=${supabaseConfig.bucket}, path=${objectPath}): ${uploadError.message}. Falling back to local storage.`,
+    );
   }
 
   // Fallback to local filesystem storage under backend/uploads/recordings/

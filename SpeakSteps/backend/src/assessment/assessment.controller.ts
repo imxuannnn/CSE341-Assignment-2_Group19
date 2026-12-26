@@ -13,7 +13,12 @@ import {
   type AssessmentService,
 } from './assessment.service.ts';
 import type { SupportedAudioMimeType } from './assessment.types.ts';
-import { MAX_AUDIO_BYTES, resolveLocalRecording } from './recording.service.ts';
+import {
+  cleanEnvValue,
+  MAX_AUDIO_BYTES,
+  normalizeSupabaseUrl,
+  resolveLocalRecording,
+} from './recording.service.ts';
 
 interface AuthenticatedAssessmentRequest extends Request {
   auth?: {
@@ -86,9 +91,16 @@ let cachedControllerSupabase: SupabaseClient | null = null;
 let cachedControllerSupabaseKey = '';
 
 function getSupabaseClientFromEnv(): SupabaseClient | null {
-  const url = (process.env.SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!url || !key) return null;
+  const rawUrl = cleanEnvValue(process.env.SUPABASE_URL);
+  const key = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (!rawUrl || !key) return null;
+
+  let url: string;
+  try {
+    url = normalizeSupabaseUrl(rawUrl).url;
+  } catch {
+    return null;
+  }
 
   const cacheKey = `${url}|${key}`;
   if (cachedControllerSupabase && cachedControllerSupabaseKey === cacheKey) {
