@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Award,
   CloudOff,
   Gamepad2,
@@ -293,12 +294,20 @@ export function StudentDashboardPage({
               <Award className="w-7 h-7" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-headline font-bold text-xl text-on-surface tabular-nums">
-                {student.badges.length} Badges
+              <p className="font-headline font-bold text-2xl text-on-surface tabular-nums">
+                {student.badges.length} {student.badges.length === 1 ? 'Badge' : 'Badges'}
               </p>
-              <p className="font-body text-sm text-on-surface-variant">
-                {student.badges.length > 0 ? student.badges.join(', ') : 'No badges earned yet'}
-              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenLesson(null);
+                  setActiveTab('rewards');
+                }}
+                className="inline-flex items-center gap-1 font-headline font-bold text-sm text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary cursor-pointer"
+              >
+                <span>View Badges</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
@@ -499,14 +508,14 @@ export function StudentDashboardPage({
               <button
                 type="button"
                 onClick={() => setActiveTab('plan')}
-                className="bg-surface-container-low border-2 border-outline-variant rounded-3xl p-7 shadow-sm hover:shadow-md flex items-center gap-5 text-left transition-shadow cursor-pointer"
+                className="bg-warning-container border-2 border-outline-variant rounded-3xl p-7 shadow-sm hover:shadow-md flex items-center gap-5 text-left transition-shadow cursor-pointer"
               >
-                <span className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-container-lowest text-primary shrink-0">
+                <span className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-container-lowest text-warning shrink-0">
                   <ClipboardList className="w-8 h-8" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="font-headline font-bold text-2xl text-on-surface">My Lesson Plan</h2>
-                  <p className="font-body text-base text-on-surface-variant">What my teacher picked</p>
+                  <h2 className="font-headline font-bold text-2xl text-on-warning-container">My Lesson Plan</h2>
+                  <p className="font-body text-base text-on-warning-container">What my teacher picked</p>
                 </div>
               </button>
 
