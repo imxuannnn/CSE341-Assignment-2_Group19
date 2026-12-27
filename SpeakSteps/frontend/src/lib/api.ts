@@ -22,8 +22,7 @@ export async function apiFetch<T>(
       typeof data?.error === 'string'
         ? data.error
         : `Request failed (${res.status}).`;
-    // `fields` (per-input validation messages) is optional and additive.
-    throw Object.assign(new Error(message), { fields: data?.fields as Record<string, string> | undefined });
+    throw new Error(message);
   }
   return data as T;
 }

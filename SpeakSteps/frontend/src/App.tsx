@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityPanel } from './accessibility/AccessibilityPanel.tsx';
-import { LessonPlannerPage } from './lesson/LessonPlannerPage.tsx';
 import { StaffLayout, type StaffRoute } from './components/StaffLayout.tsx';
 import { apiFetch } from './lib/api.ts';
 import { AccessSelectionPage } from './pages/AccessSelectionPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { ClassManagementPage } from './pages/ClassManagementPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
-import { PronunciationContentPage } from './pages/PronunciationContentPage.tsx';
 import { RolePermissionsPage } from './pages/RolePermissionsPage.tsx';
 import {
   LearningActivitiesPage,
@@ -227,21 +224,9 @@ export default function App() {
         title: 'Learning Activities',
         subtitle: 'Manage English pronunciation words and articulation guidance',
       },
-      'teacher-pronunciation': {
-        title: 'Pronunciation Content',
-        subtitle: 'Create lessons with reference audio and mouth & tongue guidance, then publish them',
-      },
       'teacher-progress': {
         title: 'Student Progress',
         subtitle: '',
-      },
-      'teacher-lessons': {
-        title: 'Lesson Plans',
-        subtitle: 'Build lesson plans from pronunciation activities and assign them to students or classes',
-      },
-      'staff-accessibility': {
-        title: 'Accessibility',
-        subtitle: 'Adjust text size, contrast, animation and sound for a student or this device',
       },
       'staff-settings': {
         title: 'Settings',
@@ -360,10 +345,6 @@ export default function App() {
           <LearningActivitiesPage />
         ) : null}
 
-        {staffRoute === 'teacher-pronunciation' && session.role === 'Teacher' ? (
-          <PronunciationContentPage token={session.token} classes={workspace.classes} />
-        ) : null}
-
         {staffRoute === 'teacher-progress' ? (
           <StudentProgressDashboardPage
             token={session.token}
@@ -374,22 +355,6 @@ export default function App() {
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
             }}
-          />
-        ) : null}
-
-        {staffRoute === 'teacher-lessons' && session.role === 'Teacher' ? (
-          <LessonPlannerPage
-            token={session.token}
-            students={workspace.students}
-            classes={workspace.classes}
-          />
-        ) : null}
-
-        {staffRoute === 'staff-accessibility' ? (
-          <AccessibilityPanel
-            role={session.role === 'Administrator' ? 'Administrator' : 'Teacher'}
-            token={session.token}
-            students={workspace.students}
           />
         ) : null}
 
