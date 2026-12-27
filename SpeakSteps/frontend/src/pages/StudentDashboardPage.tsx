@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   CloudOff,
+  Flame,
   Gamepad2,
   ClipboardList,
   Accessibility as AccessibilityIcon,
@@ -22,6 +23,10 @@ import { StudentRewardsView } from '../rewards/StudentRewardsView.tsx';
 import { StudentLessonBrowser } from '../components/pronunciation/StudentLessonBrowser.tsx';
 import { StudentLessonPlayer } from '../components/pronunciation/StudentLessonPlayer.tsx';
 import { apiFetch } from '../lib/api.ts';
+import {
+  fetchMyStudentRewards,
+  type StudentRewardsOverviewDto,
+} from '../lib/rewardsApi.ts';
 import {
   countPendingAttempts,
   getDashboardCache,
@@ -124,6 +129,10 @@ export function StudentDashboardPage({
       setActivities(nextActivities);
       setAttempts(nextAttempts);
       setIsOffline(false);
+
+      fetchMyStudentRewards(token)
+        .then((rw) => setRewardsOverview(rw))
+        .catch(() => {});
 
       await saveDashboardCache({
         studentId: res.student.id,
@@ -273,8 +282,8 @@ export function StudentDashboardPage({
           </div>
         )}
 
-        {/* Stars, Badges & Daily Progress */}
-        <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        {/* Stars, Badges, Weekly Streak & Daily Progress */}
+        <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-warning-container text-warning shrink-0">
               <Star className="w-7 h-7 fill-current" aria-hidden="true" />
@@ -284,7 +293,7 @@ export function StudentDashboardPage({
                 {student.stars} Stars
               </p>
               <p className="font-body text-sm text-on-surface-variant">
-                Start practising to earn stars
+                Keep practising to earn stars
               </p>
             </div>
           </div>
@@ -308,6 +317,21 @@ export function StudentDashboardPage({
                 <span>View Badges</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary-container text-primary shrink-0">
+              <Flame className="w-7 h-7" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-headline font-bold text-xl text-on-surface tabular-nums">
+                {rewardsOverview?.streak.currentStreakWeeks ?? 0}{' '}
+                {(rewardsOverview?.streak.currentStreakWeeks ?? 0) === 1 ? 'Week' : 'Weeks'}
+              </p>
+              <p className="font-body text-sm text-on-surface-variant">
+                Weekly practice streak
+              </p>
             </div>
           </div>
 
@@ -424,7 +448,24 @@ export function StudentDashboardPage({
                   {TAB_EMPTY_STATES[activeTab].emptyLabel}
                 </p>
               </div>
-            </section>
+            ) : (
+              <section className="flex flex-col gap-4">
+                <h2 className="font-headline font-bold text-2xl text-on-surface">
+                  {TAB_EMPTY_STATES[activeTab].title}
+                </h2>
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-sm">
+                  <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-container-low text-on-surface-variant">
+                    {activeTab === 'activities' ? <Gamepad2 className="w-7 h-7" aria-hidden="true" /> : null}
+                    {activeTab === 'practise' ? <Mic className="w-7 h-7" aria-hidden="true" /> : null}
+                    {activeTab === 'progress' ? <TrendingUp className="w-7 h-7" aria-hidden="true" /> : null}
+                    {activeTab === 'rewards' ? <Trophy className="w-7 h-7" aria-hidden="true" /> : null}
+                  </span>
+                  <p className="font-headline font-semibold text-lg text-on-surface">
+                    {TAB_EMPTY_STATES[activeTab].emptyLabel}
+                  </p>
+                </div>
+              </section>
+            )}
           </>
         ) : (
           <>

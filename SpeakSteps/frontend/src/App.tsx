@@ -12,8 +12,8 @@ import { RolePermissionsPage } from './pages/RolePermissionsPage.tsx';
 import {
   LearningActivitiesPage,
   StaffSettingsPage,
-  StudentProgressPage,
 } from './pages/StaffExtrasPages.tsx';
+import { StudentProgressDashboardPage } from './pages/StudentProgressDashboardPage.tsx';
 import { StaffLoginPage } from './pages/StaffLoginPage.tsx';
 import { StudentDashboardPage } from './pages/StudentDashboardPage.tsx';
 import { StudentFormPage } from './pages/StudentFormPage.tsx';
@@ -72,6 +72,7 @@ export default function App() {
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentProfile | null>(null);
   const [viewingStudent, setViewingStudent] = useState<StudentProfile | null>(null);
+  const [progressStudentId, setProgressStudentId] = useState<string | null>(null);
 
   const refreshWorkspace = useCallback(async (tokenToUse?: string) => {
     const activeToken = tokenToUse || session?.token;
@@ -107,6 +108,7 @@ export default function App() {
     setWorkspace(null);
     setEditingStudent(null);
     setViewingStudent(null);
+    setProgressStudentId(null);
     setSelectedDirectoryStudent(null);
     setPublicView('access');
   };
@@ -164,6 +166,11 @@ export default function App() {
           onResetPin={() => {
             setEditingStudent(viewingStudent);
             setStaffRoute('staff-student-form');
+          }}
+          onViewProgress={() => {
+            setProgressStudentId(viewingStudent.id);
+            setViewingStudent(null);
+            setStaffRoute('teacher-progress');
           }}
           onSaved={async (updated) => {
             setViewingStudent(updated);
@@ -226,7 +233,7 @@ export default function App() {
       },
       'teacher-progress': {
         title: 'Student Progress',
-        subtitle: 'Monitor student stars, daily goals, and pronunciation attempts',
+        subtitle: '',
       },
       'teacher-lessons': {
         title: 'Lesson Plans',
@@ -358,10 +365,12 @@ export default function App() {
         ) : null}
 
         {staffRoute === 'teacher-progress' ? (
-          <StudentProgressPage
+          <StudentProgressDashboardPage
+            token={session.token}
             students={workspace.students}
-            attempts={workspace.attempts}
-            onViewStudent={(stu) => {
+            initialSelectedStudentId={progressStudentId}
+            onViewStudentProfile={(stu) => {
+              setProgressStudentId(stu.id);
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
             }}

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, KeyRound, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, KeyRound, Save, TrendingUp } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type { Classroom, StudentProfile } from '../types.ts';
@@ -10,6 +10,7 @@ interface StudentProfilePageProps {
   classes: Classroom[];
   onBack: () => void;
   onResetPin: () => void;
+  onViewProgress?: () => void;
   onSaved: (updated: StudentProfile) => Promise<void>;
 }
 
@@ -19,6 +20,7 @@ export function StudentProfilePage({
   classes,
   onBack,
   onResetPin,
+  onViewProgress,
   onSaved,
 }: StudentProfilePageProps) {
   const [name, setName] = useState(student.name);
@@ -75,14 +77,26 @@ export function StudentProfilePage({
           </button>
           <h1 className="font-headline font-bold text-2xl text-on-surface">Student Profile</h1>
         </div>
-        <button
-          type="button"
-          onClick={onResetPin}
-          className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary-container text-on-primary-container font-headline font-bold text-sm hover:opacity-90 cursor-pointer"
-        >
-          <KeyRound className="w-4 h-4" aria-hidden="true" />
-          <span>Reset PIN &amp; Preferences</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onViewProgress ? (
+            <button
+              type="button"
+              onClick={onViewProgress}
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-sm hover:opacity-90 cursor-pointer"
+            >
+              <TrendingUp className="w-4 h-4" aria-hidden="true" />
+              <span>View Progress Dashboard</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onResetPin}
+            className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary-container text-on-primary-container font-headline font-bold text-sm hover:opacity-90 cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            <span>Reset PIN &amp; Preferences</span>
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 py-8 px-4 max-w-4xl w-full mx-auto flex flex-col gap-6">

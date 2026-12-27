@@ -164,9 +164,9 @@ Targets that don't have reference audio yet are never shown to students.
 
 **Recording hook.** The Audio Recording & AI Assessment module plugs into `renderPracticeSlot`. See `frontend/src/components/pronunciation/PracticeSlot.tsx`.
 
-## M3 – Lesson Planning, Accessibility & Motivation
+## Module: Lesson Planning, Accessibility & Motivation
 
-Self-contained modules (M3 never imports M4/M5):
+Self-contained modules:
 
 | Area | Backend | Frontend |
 | --- | --- | --- |
