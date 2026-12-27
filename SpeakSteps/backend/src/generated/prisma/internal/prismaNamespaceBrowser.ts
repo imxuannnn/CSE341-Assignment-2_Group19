@@ -55,15 +55,14 @@ export const ModelName = {
   Classroom: 'Classroom',
   Student: 'Student',
   LearningActivity: 'LearningActivity',
-  LessonActivity: 'LessonActivity',
-  PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
   PortalSettings: 'PortalSettings',
-  LessonPlan: 'LessonPlan',
-  LessonAssignment: 'LessonAssignment',
-  RewardTransaction: 'RewardTransaction'
+  StudentBadgeAward: 'StudentBadgeAward',
+  StudentStreakConfig: 'StudentStreakConfig',
+  StudentWordGoal: 'StudentWordGoal',
+  StudentAchievementEvent: 'StudentAchievementEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -151,41 +150,6 @@ export const LearningActivityScalarFieldEnum = {
 export type LearningActivityScalarFieldEnum = (typeof LearningActivityScalarFieldEnum)[keyof typeof LearningActivityScalarFieldEnum]
 
 
-export const LessonActivityScalarFieldEnum = {
-  id: 'id',
-  title: 'title',
-  description: 'description',
-  activityType: 'activityType',
-  difficultyLevel: 'difficultyLevel',
-  isPublished: 'isPublished',
-  publishedAt: 'publishedAt',
-  classIds: 'classIds',
-  createdBy: 'createdBy',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type LessonActivityScalarFieldEnum = (typeof LessonActivityScalarFieldEnum)[keyof typeof LessonActivityScalarFieldEnum]
-
-
-export const PronunciationTargetScalarFieldEnum = {
-  id: 'id',
-  lessonActivityId: 'lessonActivityId',
-  targetText: 'targetText',
-  phonemes: 'phonemes',
-  referenceAudioUrl: 'referenceAudioUrl',
-  referenceAudioPath: 'referenceAudioPath',
-  articulationGuidance: 'articulationGuidance',
-  articulationImageUrl: 'articulationImageUrl',
-  articulationImagePath: 'articulationImagePath',
-  orderIndex: 'orderIndex',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PronunciationTargetScalarFieldEnum = (typeof PronunciationTargetScalarFieldEnum)[keyof typeof PronunciationTargetScalarFieldEnum]
-
-
 export const PracticeAttemptScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
@@ -234,47 +198,57 @@ export const PortalSettingsScalarFieldEnum = {
 export type PortalSettingsScalarFieldEnum = (typeof PortalSettingsScalarFieldEnum)[keyof typeof PortalSettingsScalarFieldEnum]
 
 
-export const LessonPlanScalarFieldEnum = {
+export const StudentBadgeAwardScalarFieldEnum = {
   id: 'id',
-  title: 'title',
-  description: 'description',
-  goals: 'goals',
-  activityIds: 'activityIds',
-  createdBy: 'createdBy',
-  createdAt: 'createdAt',
+  studentId: 'studentId',
+  badgeKey: 'badgeKey',
+  level: 'level',
+  earnedAt: 'earnedAt',
+  metricNote: 'metricNote'
+} as const
+
+export type StudentBadgeAwardScalarFieldEnum = (typeof StudentBadgeAwardScalarFieldEnum)[keyof typeof StudentBadgeAwardScalarFieldEnum]
+
+
+export const StudentStreakConfigScalarFieldEnum = {
+  studentId: 'studentId',
+  weeklyGoalDays: 'weeklyGoalDays',
+  isPausedForHoliday: 'isPausedForHoliday',
+  pausedWeekKeys: 'pausedWeekKeys',
+  currentStreakWeeks: 'currentStreakWeeks',
+  longestStreakWeeks: 'longestStreakWeeks',
+  streakLevel: 'streakLevel',
+  comebackEligible: 'comebackEligible',
   updatedAt: 'updatedAt'
 } as const
 
-export type LessonPlanScalarFieldEnum = (typeof LessonPlanScalarFieldEnum)[keyof typeof LessonPlanScalarFieldEnum]
+export type StudentStreakConfigScalarFieldEnum = (typeof StudentStreakConfigScalarFieldEnum)[keyof typeof StudentStreakConfigScalarFieldEnum]
 
 
-export const LessonAssignmentScalarFieldEnum = {
+export const StudentWordGoalScalarFieldEnum = {
   id: 'id',
-  planId: 'planId',
   studentId: 'studentId',
-  classId: 'classId',
-  assignedBy: 'assignedBy',
-  dueDate: 'dueDate',
-  status: 'status',
+  targetWord: 'targetWord',
+  targetAccuracy: 'targetAccuracy',
+  achieved: 'achieved',
+  achievedAt: 'achievedAt',
+  createdBy: 'createdBy',
   createdAt: 'createdAt'
 } as const
 
-export type LessonAssignmentScalarFieldEnum = (typeof LessonAssignmentScalarFieldEnum)[keyof typeof LessonAssignmentScalarFieldEnum]
+export type StudentWordGoalScalarFieldEnum = (typeof StudentWordGoalScalarFieldEnum)[keyof typeof StudentWordGoalScalarFieldEnum]
 
 
-export const RewardTransactionScalarFieldEnum = {
+export const StudentAchievementEventScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
-  activityRef: 'activityRef',
-  activityTitle: 'activityTitle',
-  points: 'points',
-  reason: 'reason',
-  badgeAwarded: 'badgeAwarded',
-  completionKey: 'completionKey',
-  createdAt: 'createdAt'
+  eventType: 'eventType',
+  referenceId: 'referenceId',
+  metadata: 'metadata',
+  occurredAt: 'occurredAt'
 } as const
 
-export type RewardTransactionScalarFieldEnum = (typeof RewardTransactionScalarFieldEnum)[keyof typeof RewardTransactionScalarFieldEnum]
+export type StudentAchievementEventScalarFieldEnum = (typeof StudentAchievementEventScalarFieldEnum)[keyof typeof StudentAchievementEventScalarFieldEnum]
 
 
 export const SortOrder = {
