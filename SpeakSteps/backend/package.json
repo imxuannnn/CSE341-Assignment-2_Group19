@@ -9,7 +9,6 @@
     "lint": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "seed:demo": "tsx src/progress/seedDemoData.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
