@@ -36,18 +36,6 @@ import type {
   TextSizePref,
   UserRole,
 } from './types.ts';
-import { createPronunciationRouter } from './pronunciation/routes.ts';
-import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
-import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
-// M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
-import { createPrismaStudentScope } from './shared/studentScope.ts';
-import { createAccessibilityRouter } from './accessibility/routes.ts';
-import { createPrismaAccessibilityRepository } from './accessibility/repository.ts';
-import { createLessonRouter } from './lesson/routes.ts';
-import { createPrismaLessonRepository } from './lesson/repository.ts';
-import { createActivityCatalog } from './lesson/activityCatalog.ts';
-import { createRewardsRouter } from './rewards/routes.ts';
-import { createPrismaRewardRepository } from './rewards/repository.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -387,17 +375,6 @@ async function startServer() {
       databaseDiagnostics: getDatabaseDiagnostics(),
     });
   });
-
-  // Pronunciation media: built before the DB gate so local-disk files (dev fallback) stay
-  // reachable offline-first without a database round trip.
-  const pronunciationStorage = createMediaStorageFromEnv(path.resolve(__dirname, '../uploads'));
-  if (pronunciationStorage instanceof LocalDiskMediaStorage) {
-    app.use(
-      '/api/media',
-      express.static(pronunciationStorage.rootDir, { fallthrough: false, immutable: true, maxAge: '365d' }),
-    );
-  }
-  console.log(`Pronunciation media storage: ${pronunciationStorage?.name ?? 'not configured'}`);
 
   app.use('/api', (req, res, next) => {
     if (req.path === '/health') {
@@ -1771,48 +1748,25 @@ async function startServer() {
     },
   );
 
-  // --- Pronunciation Content & Learning Activity Engine ---
+  // --- Progress & Reports Module (Student Progress Dashboard) ---
   app.use(
     '/api',
-    createPronunciationRouter({
-      repo: createPrismaPronunciationRepository(getPrisma),
-      storage: pronunciationStorage,
+    createProgressRouter({
+      repo: createPrismaProgressRepository(getPrisma, getPgPool),
       requireAuth: (roles) => requireAuth(roles),
-      logActivity: addActivityLog,
     }),
   );
 
-  // --- M3: Lesson Planning, Accessibility & Motivation ---
-  const studentScope = createPrismaStudentScope(getPrisma);
-  const m3Auth = (roles: UserRole[]) => requireAuth(roles);
-  app.use(
-    '/api',
-    createAccessibilityRouter({
-      repo: createPrismaAccessibilityRepository(getPrisma),
-      scope: studentScope,
-      requireAuth: m3Auth,
-      logActivity: addActivityLog,
-    }),
-  );
-  app.use(
-    '/api',
-    createLessonRouter({
-      repo: createPrismaLessonRepository(getPrisma),
-      catalog: createActivityCatalog(getPrisma),
-      scope: studentScope,
-      requireAuth: m3Auth,
-      logActivity: addActivityLog,
-    }),
-  );
+  // --- Badge & Weekly Practice Streak Module ---
   app.use(
     '/api',
     createRewardsRouter({
-      repo: createPrismaRewardRepository(getPrisma),
-      scope: studentScope,
-      requireAuth: m3Auth,
-      logActivity: addActivityLog,
+      getPrisma,
+      getPool: getPgPool,
+      requireAuth: (roles) => requireAuth(roles),
     }),
   );
+
   // --- Static Serving (Production) ---
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, '../../frontend/dist');

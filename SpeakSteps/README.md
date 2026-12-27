@@ -115,66 +115,21 @@ Run these from the `SpeakSteps/` directory:
 | `npm run db:generate` | Generate Prisma Client from `backend/prisma/schema.prisma` |
 | `npm run db:push` | Push Prisma schema changes to Supabase |
 | `npm run lint` | Typecheck both backend and frontend (`tsc --noEmit`) |
-| `npm test` | Run backend API tests (Node test runner) |
+| `npm test` | Run backend API & business-rule tests (Node test runner) |
+| `npm run seed:demo -- --confirm-dev-seed` | Seed idempotent development-only demo students & progress fixtures |
 
-## Module: Pronunciation Content & Learning Activity Engine
+## Module: Progress & Reports (Student Progress Dashboard)
 
-Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes, reference audio and mouth & tongue guidance, with an optional picture. Students see only published lessons for their class, and can play them offline.
+Teachers and Administrators can monitor individual student learning progress, activity completion, pronunciation accuracy trends, target-word performance, and practice attempt history with assessment details.
 
-**Database.** Two new tables, `lesson_activities` and `pronunciation_targets`. On an existing database, either run `npm run db:push` or apply `backend/prisma/migrations/20261219000000_add_pronunciation_content/migration.sql`, for example in the Supabase SQL editor. The migration contains only the new tables.
+### Progress & Analytics Endpoints
 
-**Media storage.** Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_STORAGE_BUCKET` in `backend/.env`. The bucket must be public. Without these, development uploads are stored in `backend/uploads/` and served at `/api/media/`.
+All endpoints require an authenticated `Teacher` (scoped to assigned classes) or `Administrator` Bearer token and support date-range query parameters (`range=7d|30d|3m|all|custom`, `startDate=YYYY-MM-DD`, `endDate=YYYY-MM-DD`):
 
-### Endpoints
-
-Every error response has the shape `{ "error": string, "fields"?: { [field]: string } }`.
-
-Teacher only, and only for the teacher's own activities:
-
-| Method | Path | Notes |
+| Method | Path | Description |
 | :--- | :--- | :--- |
-| GET | `/api/staff/pronunciation/activities` | List my activities |
-| POST | `/api/staff/pronunciation/activities` | `{ title, description?, activityType?, difficultyLevel?, classIds? }` |
-| GET | `/api/staff/pronunciation/activities/:id` | Activity with its targets |
-| PATCH | `/api/staff/pronunciation/activities/:id` | Any of the create fields |
-| DELETE | `/api/staff/pronunciation/activities/:id` | Also deletes its targets and media |
-| POST | `/api/staff/pronunciation/activities/:id/publish` | 422 if there are no targets or a target lacks audio |
-| POST | `/api/staff/pronunciation/activities/:id/unpublish` | |
-| POST | `/api/staff/pronunciation/activities/:id/targets` | `{ targetText, articulationGuidance, phonemes? }` (array, or a space-separated string) |
-| PUT | `/api/staff/pronunciation/activities/:id/targets/order` | `{ targetIds: [...] }`, listing every target |
-| PATCH | `/api/staff/pronunciation/targets/:targetId` | Any of the target fields |
-| DELETE | `/api/staff/pronunciation/targets/:targetId` | |
-| PUT | `/api/staff/pronunciation/targets/:targetId/audio` | Raw file body with its `Content-Type`: mp3, m4a, aac, wav, ogg or webm, up to 10 MB |
-| DELETE | `/api/staff/pronunciation/targets/:targetId/audio` | |
-| PUT | `/api/staff/pronunciation/targets/:targetId/image` | Raw file body: png, jpeg, webp or gif, up to 5 MB |
-| DELETE | `/api/staff/pronunciation/targets/:targetId/image` | |
-
-`activityType` is one of `WORD`, `PHONEME`, `MINIMAL_PAIR` or `SENTENCE`. `difficultyLevel` is one of `BEGINNER`, `INTERMEDIATE` or `ADVANCED`. Leaving `classIds` empty shares the activity with every student.
-
-Student only:
-
-| Method | Path | Notes |
-| :--- | :--- | :--- |
-| GET | `/api/student/pronunciation/activities` | Published activities for my class |
-| GET | `/api/student/pronunciation/activities/:id` | Includes targets with audio URLs and guidance. 404 if unpublished or not assigned to me |
-
-Targets that don't have reference audio yet are never shown to students.
-
-**Offline.** While online, the student dashboard caches assigned lessons, reference audio and pictures in IndexedDB (`speaksteps-offline` v2). Offline, lessons and audio play from that cache.
-
-**Recording hook.** The Audio Recording & AI Assessment module plugs into `renderPracticeSlot`. See `frontend/src/components/pronunciation/PracticeSlot.tsx`.
-
-## Module: Lesson Planning, Accessibility & Motivation
-
-Self-contained modules:
-
-| Area | Backend | Frontend |
-| --- | --- | --- |
-| Accessibility | `backend/src/accessibility/` (`GET/PUT /api/accessibility/:studentId\|me`) | `frontend/src/accessibility/` (Provider, panel, student bridge) |
-| Lesson plans | `backend/src/lesson/` (`/api/staff/lesson-plans…`, `/api/student/lesson-plans`) | `frontend/src/lesson/` |
-| Rewards | `backend/src/rewards/` (`POST /api/rewards/award`, `GET /api/rewards/summary/:studentId\|me`) | `frontend/src/rewards/` |
-| Shared | `backend/src/shared/` (HTTP helpers, M1 student/class scope checks) | `frontend/src/offline/dashboardExtras.ts` (IndexedDB `dashboardCache`) |
-
-- Activity lookups for plans are isolated in `backend/src/lesson/activityCatalog.ts` (reads M2 `LessonActivity`; falls back to `mockActivities.ts` when M2 has none).
-- Rewards are participation-only (3 stars per completed activity, never score-based). M4 can call `POST /api/rewards/award` with `{ activityRef, activityTitle?, completionKey? }`, or import `awardParticipation` from `rewards/service.ts`.
-- New tables: `lesson_plans`, `lesson_assignments`, `reward_transactions`. Apply with `npx prisma migrate deploy` (migration `20261225000000_add_m3_lesson_rewards`) or `npx prisma db push` from `backend/`.
+| `GET` | `/api/progress/students` | List students authorised for the signed-in teacher/administrator |
+| `GET` | `/api/students/:studentId/progress` | Student profile summary, learning progress summary, and activity completion overview |
+| `GET` | `/api/students/:studentId/attempts` | Paginated practice attempt history (`search`, `status`, `sort=newest\|oldest`, `page`, `pageSize`, `viewAll`) |
+| `GET` | `/api/students/:studentId/assessments` | Student pronunciation assessment records, valid accuracy average, and feedback |
+| `GET` | `/api/students/:studentId/analytics` | Accuracy trend series, performance by target word, engagement stats, and improvement indicators |

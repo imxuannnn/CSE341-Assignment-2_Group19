@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   Award,
+  ClipboardList,
   CloudOff,
   Flame,
   Gamepad2,
-  ClipboardList,
-  Accessibility as AccessibilityIcon,
   LogOut,
   Mic,
   RefreshCw,
@@ -16,12 +14,10 @@ import {
   Trophy,
 } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
-import { AccessibilityPanel } from '../accessibility/AccessibilityPanel.tsx';
-import { StudentAccessibilityBridge } from '../accessibility/StudentAccessibilityBridge.tsx';
-import { StudentLessonPlanView } from '../lesson/StudentLessonPlanView.tsx';
-import { StudentRewardsView } from '../rewards/StudentRewardsView.tsx';
-import { StudentLessonBrowser } from '../components/pronunciation/StudentLessonBrowser.tsx';
-import { StudentLessonPlayer } from '../components/pronunciation/StudentLessonPlayer.tsx';
+import {
+  BadgeCatalogueSection,
+  WeeklyPracticeStreakCard,
+} from '../components/rewards/StreakAndBadgeCatalogue.tsx';
 import { apiFetch } from '../lib/api.ts';
 import {
   fetchMyStudentRewards,
@@ -33,13 +29,7 @@ import {
   saveDashboardCache,
 } from '../lib/offlineDb.ts';
 import { syncPendingAttempts } from '../lib/offlineSync.ts';
-import { loadStudentLessons } from '../lib/pronunciationOffline.ts';
-import type {
-  LearningActivity,
-  PracticeAttempt,
-  StudentLessonActivity,
-  StudentProfile,
-} from '../types.ts';
+import type { LearningActivity, PracticeAttempt, StudentProfile } from '../types.ts';
 
 interface StudentDashboardPageProps {
   token: string;
@@ -47,7 +37,7 @@ interface StudentDashboardPageProps {
   onLogout: () => void;
 }
 
-type StudentTab = 'home' | 'activities' | 'practise' | 'progress' | 'rewards' | 'plan' | 'settings';
+type StudentTab = 'home' | 'activities' | 'practise' | 'progress' | 'rewards';
 
 const TAB_EMPTY_STATES: Record<
   Exclude<StudentTab, 'home'>,
@@ -69,14 +59,6 @@ const TAB_EMPTY_STATES: Record<
     title: 'My Rewards',
     emptyLabel: 'No rewards yet',
   },
-  plan: {
-    title: 'My Lesson Plan',
-    emptyLabel: 'No lesson plan yet',
-  },
-  settings: {
-    title: 'My Settings',
-    emptyLabel: '',
-  },
 };
 
 export function StudentDashboardPage({
@@ -86,7 +68,7 @@ export function StudentDashboardPage({
 }: StudentDashboardPageProps) {
   const [student, setStudent] = useState<StudentProfile>(initialStudent);
   const [className, setClassName] = useState('No class assigned');
-  const [, setActivities] = useState<LearningActivity[]>([]);
+  const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [, setAttempts] = useState<PracticeAttempt[]>([]);
   const [activeTab, setActiveTab] = useState<StudentTab>('home');
   const [isOffline, setIsOffline] = useState(
@@ -94,23 +76,9 @@ export function StudentDashboardPage({
   );
   const [pendingCount, setPendingCount] = useState(0);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
-  // Pronunciation lessons (cached in IndexedDB for offline use).
-  const [lessons, setLessons] = useState<StudentLessonActivity[]>([]);
-  const [lessonsLoading, setLessonsLoading] = useState(true);
-  const [openLesson, setOpenLesson] = useState<StudentLessonActivity | null>(null);
-
-  const loadLessons = useCallback(async () => {
-    setLessonsLoading(true);
-    try {
-      const result = await loadStudentLessons(initialStudent.id, token);
-      setLessons(result.activities);
-      if (result.source === 'cache') setIsOffline(true);
-    } catch {
-      // Keep whatever is already on screen.
-    } finally {
-      setLessonsLoading(false);
-    }
-  }, [initialStudent.id, token]);
+  const [rewardsOverview, setRewardsOverview] = useState<StudentRewardsOverviewDto | null>(
+    null,
+  );
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -180,7 +148,7 @@ export function StudentDashboardPage({
         }
       }
       if (active) {
-        await Promise.all([loadDashboard(), loadLessons()]);
+        await loadDashboard();
       }
     };
 
@@ -207,11 +175,23 @@ export function StudentDashboardPage({
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [initialStudent.id, loadDashboard, loadLessons, token]);
+  }, [initialStudent.id, loadDashboard, token]);
 
-  // Text size / contrast / motion are applied app-wide, live, by the M3 AccessibilityProvider
-  // (see StudentAccessibilityBridge below), so no per-page classes are needed here.
-  const rootA11yClass = '';
+  const prefs = student.preferences;
+  const textScaleClass =
+    prefs.textSize === 'Extra Large'
+      ? 'student-text-xl'
+      : prefs.textSize === 'Large (Recommended)'
+        ? 'student-text-large'
+        : '';
+
+  const rootA11yClass = [
+    textScaleClass,
+    prefs.highContrast ? 'student-high-contrast' : '',
+    prefs.reducedMotion ? 'reduced-motion-mode' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const goalPct =
     student.dailyGoalWords > 0
@@ -220,7 +200,6 @@ export function StudentDashboardPage({
 
   return (
     <div className={`min-h-screen flex flex-col bg-surface text-on-surface ${rootA11yClass}`}>
-      <StudentAccessibilityBridge token={token} student={initialStudent} />
       {/* Simple Child-Friendly Top Bar */}
       <header className="bg-surface-container-lowest border-b border-outline-variant px-4 md:px-8 py-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -303,20 +282,12 @@ export function StudentDashboardPage({
               <Award className="w-7 h-7" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-headline font-bold text-2xl text-on-surface tabular-nums">
-                {student.badges.length} {student.badges.length === 1 ? 'Badge' : 'Badges'}
+              <p className="font-headline font-bold text-xl text-on-surface tabular-nums">
+                {rewardsOverview?.earnedBadgesCount ?? student.badges.length} Badges
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpenLesson(null);
-                  setActiveTab('rewards');
-                }}
-                className="inline-flex items-center gap-1 font-headline font-bold text-sm text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary cursor-pointer"
-              >
-                <span>View Badges</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              <p className="font-body text-sm text-on-surface-variant">
+                {student.badges.length > 0 ? student.badges.join(', ') : 'No badges earned yet'}
+              </p>
             </div>
           </div>
 
@@ -351,78 +322,7 @@ export function StudentDashboardPage({
           </div>
         </section>
 
-        {openLesson ? (
-          <StudentLessonPlayer
-            key={openLesson.id}
-            token={token}
-            student={student}
-            activity={openLesson}
-            isOffline={isOffline}
-            onChooseAnother={() => {
-              setOpenLesson(null);
-              setActiveTab('activities');
-            }}
-            onEndSession={() => {
-              setOpenLesson(null);
-              setActiveTab('home');
-            }}
-          />
-        ) : activeTab === 'activities' ? (
-          <>
-            <div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Back to Student Menu</span>
-              </button>
-            </div>
-            <section className="flex flex-col gap-4">
-              <h2 className="font-headline font-bold text-2xl text-on-surface">
-                {TAB_EMPTY_STATES.activities.title}
-              </h2>
-              <StudentLessonBrowser
-                lessons={lessons}
-                loading={lessonsLoading}
-                isOffline={isOffline}
-                onOpen={setOpenLesson}
-              />
-            </section>
-          </>
-        ) : activeTab === 'rewards' || activeTab === 'plan' || activeTab === 'settings' ? (
-          <>
-            <div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="inline-flex items-center gap-2 min-h-[56px] px-6 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Back to Student Menu</span>
-              </button>
-            </div>
-            <section className="flex flex-col gap-4">
-              <h2 className="font-headline font-bold text-2xl text-on-surface">
-                {TAB_EMPTY_STATES[activeTab].title}
-              </h2>
-              {activeTab === 'rewards' ? (
-                <StudentRewardsView
-                  token={token}
-                  studentId={initialStudent.id}
-                  onTotalsChange={(stars, badges) =>
-                    setStudent((prev) => ({ ...prev, stars, badges }))
-                  }
-                />
-              ) : activeTab === 'plan' ? (
-                <StudentLessonPlanView token={token} studentId={initialStudent.id} />
-              ) : (
-                <AccessibilityPanel role="Student" token={token} studentId={initialStudent.id} />
-              )}
-            </section>
-          </>
-        ) : activeTab !== 'home' ? (
+        {activeTab !== 'home' ? (
           <>
             <div>
               <button
@@ -435,18 +335,13 @@ export function StudentDashboardPage({
               </button>
             </div>
 
-            <section className="flex flex-col gap-4">
-              <h2 className="font-headline font-bold text-2xl text-on-surface">
-                {TAB_EMPTY_STATES[activeTab].title}
-              </h2>
-              <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-sm">
-                <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-container-low text-on-surface-variant">
-                  {activeTab === 'practise' ? <Mic className="w-7 h-7" aria-hidden="true" /> : null}
-                  {activeTab === 'progress' ? <TrendingUp className="w-7 h-7" aria-hidden="true" /> : null}
-                </span>
-                <p className="font-headline font-semibold text-lg text-on-surface">
-                  {TAB_EMPTY_STATES[activeTab].emptyLabel}
-                </p>
+            {activeTab === 'rewards' && rewardsOverview ? (
+              <div className="flex flex-col gap-6">
+                <h2 className="font-headline font-bold text-2xl text-on-surface">
+                  My Rewards &amp; Weekly Streak
+                </h2>
+                <WeeklyPracticeStreakCard streak={rewardsOverview.streak} />
+                <BadgeCatalogueSection catalogue={rewardsOverview.badgeCatalogue} />
               </div>
             ) : (
               <section className="flex flex-col gap-4">
@@ -487,7 +382,7 @@ export function StudentDashboardPage({
                     My Activities
                   </h2>
                   <p className="font-body text-base text-on-primary-container tabular-nums">
-                    {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'} waiting
+                    {activities.length} {activities.length === 1 ? 'lesson' : 'lessons'} waiting
                   </p>
                 </div>
               </button>
@@ -545,34 +440,6 @@ export function StudentDashboardPage({
                   </p>
                 </div>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('plan')}
-                className="bg-warning-container border-2 border-outline-variant rounded-3xl p-7 shadow-sm hover:shadow-md flex items-center gap-5 text-left transition-shadow cursor-pointer"
-              >
-                <span className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-container-lowest text-warning shrink-0">
-                  <ClipboardList className="w-8 h-8" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="font-headline font-bold text-2xl text-on-warning-container">My Lesson Plan</h2>
-                  <p className="font-body text-base text-on-warning-container">What my teacher picked</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className="bg-surface-container-low border-2 border-outline-variant rounded-3xl p-7 shadow-sm hover:shadow-md flex items-center gap-5 text-left transition-shadow cursor-pointer"
-              >
-                <span className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-surface-container-lowest text-secondary shrink-0">
-                  <AccessibilityIcon className="w-8 h-8" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="font-headline font-bold text-2xl text-on-surface">My Settings</h2>
-                  <p className="font-body text-base text-on-surface-variant">Text size, colours &amp; sound</p>
-                </div>
-              </button>
             </section>
 
             {/* Assigned Activities */}
@@ -580,12 +447,14 @@ export function StudentDashboardPage({
               <h2 className="font-headline font-bold text-xl text-on-surface">
                 Assigned Activities
               </h2>
-              <StudentLessonBrowser
-                lessons={lessons}
-                loading={lessonsLoading}
-                isOffline={isOffline}
-                onOpen={setOpenLesson}
-              />
+              <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-8 text-center flex flex-col items-center gap-2 shadow-sm">
+                <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface-variant">
+                  <ClipboardList className="w-6 h-6" aria-hidden="true" />
+                </span>
+                <p className="font-headline font-semibold text-lg text-on-surface">
+                  No assigned activities yet
+                </p>
+              </div>
             </section>
           </>
         )}
