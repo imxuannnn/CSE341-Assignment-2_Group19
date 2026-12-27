@@ -13,7 +13,8 @@
     "db:generate": "npm run db:generate --prefix backend",
     "db:push": "npm run db:push --prefix backend",
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
-    "test": "npm run test --prefix backend"
+    "seed:demo": "npm run seed:demo --prefix backend --",
+    "test": "npm test --prefix backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
