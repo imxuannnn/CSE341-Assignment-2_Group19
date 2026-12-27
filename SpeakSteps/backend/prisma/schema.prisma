@@ -163,7 +163,7 @@ model PortalSettings {
   @@map("portal_settings")
 }
 
-// --- M3: Lesson Planning, Accessibility & Motivation ---
+// --- Lesson Planning, Accessibility & Motivation ---
 // Accessibility preferences are NOT a new table: they stay on Student.pref* (M1).
 // These models reference M1/M2 rows by plain id (same convention as the other tables);
 // existence and ownership are validated in the service layer.
