@@ -74,6 +74,51 @@ model LearningActivity {
   @@map("learning_activities")
 }
 
+// --- Pronunciation Content & Learning Activity Engine ---
+// A teacher-authored lesson made of ordered pronunciation targets.
+// Kept separate from the legacy single-word LearningActivity table, which the
+// student dashboard and practice attempts still use.
+model LessonActivity {
+  id              String                @id @default(uuid()) @db.Uuid
+  title           String
+  description     String                @default("")
+  activityType    String                @default("WORD")
+  difficultyLevel String                @default("BEGINNER")
+  isPublished     Boolean               @default(false)
+  publishedAt     DateTime?
+  // Same convention as LearningActivity.classIds: empty = every class.
+  // TODO: replace with a LessonAssignment table once the assignment module lands.
+  classIds        String[]              @default([])
+  // StaffUser.id of the authoring teacher (plain id, matching existing tables).
+  createdBy       String                @db.Uuid
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @default(now()) @updatedAt
+  targets         PronunciationTarget[]
+
+  @@index([createdBy])
+  @@index([isPublished])
+  @@map("lesson_activities")
+}
+
+model PronunciationTarget {
+  id                    String         @id @default(uuid()) @db.Uuid
+  lessonActivityId      String         @db.Uuid
+  targetText            String
+  phonemes              String[]       @default([])
+  referenceAudioUrl     String         @default("")
+  referenceAudioPath    String         @default("")
+  articulationGuidance  String
+  articulationImageUrl  String         @default("")
+  articulationImagePath String         @default("")
+  orderIndex            Int            @default(0)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @default(now()) @updatedAt
+  lessonActivity        LessonActivity @relation(fields: [lessonActivityId], references: [id], onDelete: Cascade)
+
+  @@index([lessonActivityId, orderIndex])
+  @@map("pronunciation_targets")
+}
+
 model PracticeAttempt {
   id               String   @id
   studentId        String
@@ -118,58 +163,56 @@ model PortalSettings {
   @@map("portal_settings")
 }
 
-// --- Badge & Weekly Practice Streak System ---
+// --- Lesson Planning, Accessibility & Motivation ---
+// Accessibility preferences are NOT a new table: they stay on Student.pref* (M1).
+// These models reference M1/M2 rows by plain id (same convention as the other tables);
+// existence and ownership are validated in the service layer.
+model LessonPlan {
+  id          String             @id @default(uuid()) @db.Uuid
+  title       String
+  description String             @default("")
+  goals       String             @default("")
+  // M2 LessonActivity ids (uuid) or placeholder ids (mock-*). Resolved by lesson/activityCatalog.ts.
+  activityIds String[]           @default([])
+  createdBy   String             @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @default(now()) @updatedAt
+  assignments LessonAssignment[]
 
-model StudentBadgeAward {
-  id         String   @id @default(uuid()) @db.Uuid
-  studentId  String   @db.Uuid
-  badgeKey   String
-  level      String   // 'One-time' | 'Bronze' | 'Silver' | 'Gold'
-  earnedAt   DateTime @default(now())
-  metricNote String   @default("")
+  @@index([createdBy])
+  @@map("lesson_plans")
+}
 
-  @@unique([studentId, badgeKey, level])
+model LessonAssignment {
+  id         String     @id @default(uuid()) @db.Uuid
+  planId     String     @db.Uuid
+  // Exactly one of studentId / classId is set (enforced by the service).
+  studentId  String?    @db.Uuid
+  classId    String?
+  assignedBy String     @db.Uuid
+  dueDate    DateTime?
+  status     String     @default("ASSIGNED")
+  createdAt  DateTime   @default(now())
+  plan       LessonPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
   @@index([studentId])
-  @@map("student_badge_awards")
+  @@index([classId])
+  @@map("lesson_assignments")
 }
 
-model StudentStreakConfig {
-  studentId           String   @id @db.Uuid
-  weeklyGoalDays      Int      @default(2)
-  isPausedForHoliday  Boolean  @default(false)
-  pausedWeekKeys      String[] @default([])
-  currentStreakWeeks  Int      @default(0)
-  longestStreakWeeks  Int      @default(0)
-  streakLevel         String   @default("None") // 'None' | 'Bronze' | 'Silver' | 'Gold'
-  comebackEligible    Boolean  @default(false)
-  updatedAt           DateTime @default(now()) @updatedAt
+model RewardTransaction {
+  id            String   @id @default(uuid()) @db.Uuid
+  studentId     String   @db.Uuid
+  activityRef   String
+  activityTitle String   @default("")
+  points        Int
+  reason        String   @default("Completed an activity")
+  badgeAwarded  String?
+  // Optional idempotency key so a retried/synced completion is never rewarded twice.
+  completionKey String?  @unique
+  createdAt     DateTime @default(now())
 
-  @@map("student_streak_configs")
-}
-
-model StudentWordGoal {
-  id              String    @id @default(uuid()) @db.Uuid
-  studentId       String    @db.Uuid
-  targetWord      String
-  targetAccuracy  Int       @default(75)
-  achieved        Boolean   @default(false)
-  achievedAt      DateTime?
-  createdBy       String    @default("")
-  createdAt       DateTime  @default(now())
-
-  @@unique([studentId, targetWord])
-  @@index([studentId])
-  @@map("student_word_goals")
-}
-
-model StudentAchievementEvent {
-  id          String   @id @default(uuid()) @db.Uuid
-  studentId   String   @db.Uuid
-  eventType   String   // 'REFERENCE_AUDIO_LISTENED' | 'LEARNING_SESSION' | 'ACTIVITY_COMPLETED' | 'LEARNING_GOAL_ACHIEVED' | 'LEARNING_PLAN_COMPLETED'
-  referenceId String   @default("")
-  metadata    String   @default("")
-  occurredAt  DateTime @default(now())
-
-  @@index([studentId, eventType])
-  @@map("student_achievement_events")
+  @@index([studentId, createdAt])
+  @@map("reward_transactions")
 }
