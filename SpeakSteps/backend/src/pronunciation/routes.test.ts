@@ -1,0 +1,519 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import express from 'express';
+import type { RequestHandler } from 'express';
+import type { UserRole } from '../types.ts';
+import type { MediaStorage } from './media.ts';
+import type {
+  ActivityWithTargets,
+  LessonActivityRow,
+  PronunciationRepository,
+  TargetRow,
+} from './repository.ts';
+import { createPronunciationRouter } from './routes.ts';
+
+// ---------- In-memory fakes ----------
+
+const TEACHER_A = crypto.randomUUID();
+const TEACHER_B = crypto.randomUUID();
+const STUDENT_IN_CLASS = crypto.randomUUID();
+const STUDENT_OTHER_CLASS = crypto.randomUUID();
+const STUDENT_NO_CLASS = crypto.randomUUID();
+
+const db = {
+  activities: new Map<string, LessonActivityRow>(),
+  targets: new Map<string, TargetRow>(),
+  students: new Map<string, string>(),
+  teacherClasses: new Map<string, string[]>(),
+};
+
+function withTargets(a: LessonActivityRow): ActivityWithTargets {
+  const targets = [...db.targets.values()]
+    .filter((t) => t.lessonActivityId === a.id)
+    .sort((x, y) => x.orderIndex - y.orderIndex);
+  return { ...a, targets };
+}
+
+const repo: PronunciationRepository = {
+  async listActivitiesByCreator(createdBy) {
+    return [...db.activities.values()].filter((a) => a.createdBy === createdBy).map(withTargets);
+  },
+  async findActivity(id) {
+    const a = db.activities.get(id);
+    return a ? withTargets(a) : null;
+  },
+  async createActivity(data) {
+    const now = new Date();
+    const row: LessonActivityRow = {
+      id: crypto.randomUUID(),
+      isPublished: false,
+      publishedAt: null,
+      createdAt: now,
+      updatedAt: now,
+      ...data,
+    };
+    db.activities.set(row.id, row);
+    return row;
+  },
+  async updateActivity(id, data) {
+    const row = { ...db.activities.get(id)!, ...data, updatedAt: new Date() };
+    db.activities.set(id, row);
+    return row;
+  },
+  async deleteActivity(id) {
+    db.activities.delete(id);
+    for (const t of [...db.targets.values()]) if (t.lessonActivityId === id) db.targets.delete(t.id);
+  },
+  async findTarget(id) {
+    return db.targets.get(id) ?? null;
+  },
+  async createTarget(data) {
+    const now = new Date();
+    const row: TargetRow = {
+      id: crypto.randomUUID(),
+      referenceAudioUrl: '',
+      referenceAudioPath: '',
+      articulationImageUrl: '',
+      articulationImagePath: '',
+      createdAt: now,
+      updatedAt: now,
+      ...data,
+    };
+    db.targets.set(row.id, row);
+    return row;
+  },
+  async updateTarget(id, data) {
+    const row = { ...db.targets.get(id)!, ...data, updatedAt: new Date() };
+    db.targets.set(id, row);
+    return row;
+  },
+  async deleteTarget(id) {
+    db.targets.delete(id);
+  },
+  async reorderTargets(_activityId, orderedIds) {
+    orderedIds.forEach((id, i) => db.targets.set(id, { ...db.targets.get(id)!, orderIndex: i }));
+  },
+  async touchActivity(id) {
+    db.activities.set(id, { ...db.activities.get(id)!, updatedAt: new Date() });
+  },
+  async listPublishedForClass(classId) {
+    return [...db.activities.values()]
+      .filter((a) => a.isPublished && (a.classIds.length === 0 || a.classIds.includes(classId)))
+      .map(withTargets);
+  },
+  async findStudentClassId(studentId) {
+    return db.students.has(studentId) ? db.students.get(studentId)! : null;
+  },
+  async listTeacherClassIds(teacherId) {
+    return db.teacherClasses.get(teacherId) ?? [];
+  },
+};
+
+const stored = new Map<string, Buffer>();
+const removed: string[] = [];
+const storage: MediaStorage = {
+  name: 'memory',
+  async put(objectPath, body) {
+    stored.set(objectPath, body);
+    return { path: objectPath, url: `https://cdn.test/${objectPath}` };
+  },
+  async remove(objectPath) {
+    removed.push(objectPath);
+    stored.delete(objectPath);
+  },
+};
+
+/** Mirrors server.ts requireAuth: 401 without a session, 403 for the wrong role. */
+const fakeRequireAuth =
+  (roles: UserRole[]): RequestHandler =>
+  (req, res, next) => {
+    const header = req.headers.authorization;
+    if (!header?.startsWith('Bearer ')) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const [role, sub] = header.slice(7).split(':') as [UserRole, string];
+    if (!roles.includes(role)) {
+      res.status(403).json({ error: 'You do not have permission to perform this action.' });
+      return;
+    }
+    (req as typeof req & { auth: unknown }).auth = { role, sub, name: `${role} ${sub.slice(0, 4)}` };
+    next();
+  };
+
+// ---------- HTTP helpers ----------
+
+let baseUrl = '';
+let server: ReturnType<express.Express['listen']>;
+
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createPronunciationRouter({ repo, storage, requireAuth: fakeRequireAuth }));
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, '127.0.0.1', () => resolve());
+  });
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+});
+
+after(() => {
+  server.close();
+});
+
+beforeEach(() => {
+  db.activities.clear();
+  db.targets.clear();
+  db.students.clear();
+  db.teacherClasses.clear();
+  stored.clear();
+  removed.length = 0;
+  db.students.set(STUDENT_IN_CLASS, 'cls-a');
+  db.students.set(STUDENT_OTHER_CLASS, 'cls-b');
+  db.students.set(STUDENT_NO_CLASS, '');
+  db.teacherClasses.set(TEACHER_A, ['cls-a']);
+  db.teacherClasses.set(TEACHER_B, ['cls-b']);
+});
+
+const as = (role: UserRole, sub: string) => `${role}:${sub}`;
+const teacherA = as('Teacher', TEACHER_A);
+const teacherB = as('Teacher', TEACHER_B);
+
+async function call(
+  method: string,
+  path: string,
+  who?: string,
+  body?: unknown,
+  contentType = 'application/json',
+) {
+  const headers: Record<string, string> = {};
+  if (who) headers.Authorization = `Bearer ${who}`;
+  let payload: Uint8Array | string | undefined;
+  if (body !== undefined) {
+    headers['Content-Type'] = contentType;
+    payload = Buffer.isBuffer(body) ? new Uint8Array(body) : JSON.stringify(body);
+  }
+  const res = await fetch(`${baseUrl}${path}`, { method, headers, body: payload });
+  const json = (await res.json().catch(() => ({}))) as Record<string, any>;
+  return { status: res.status, body: json };
+}
+
+// Minimal valid file headers for content sniffing.
+const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64, 1)]);
+const PNG = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG\r\n\x1a\n'), Buffer.alloc(32)]);
+
+async function createActivity(who = teacherA, extra: Record<string, unknown> = {}) {
+  const res = await call('POST', '/staff/pronunciation/activities', who, {
+    title: 'Sounds of S',
+    description: 'Practise the S sound',
+    activityType: 'WORD',
+    difficultyLevel: 'BEGINNER',
+    ...extra,
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body.activity;
+}
+
+async function addTarget(activityId: string, text = 'sun', who = teacherA) {
+  const res = await call('POST', `/staff/pronunciation/activities/${activityId}/targets`, who, {
+    targetText: text,
+    phonemes: 's ʌ n',
+    articulationGuidance: 'Teeth close together, tongue behind the top teeth, blow air.',
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body.target;
+}
+
+async function uploadAudio(targetId: string, who = teacherA) {
+  return call('PUT', `/staff/pronunciation/targets/${targetId}/audio`, who, MP3, 'audio/mpeg');
+}
+
+async function publishedActivityWithOneTarget(extra: Record<string, unknown> = {}) {
+  const activity = await createActivity(teacherA, extra);
+  const target = await addTarget(activity.id);
+  assert.equal((await uploadAudio(target.id)).status, 200);
+  const pub = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
+  assert.equal(pub.status, 200, JSON.stringify(pub.body));
+  return { activity, target };
+}
+
+// ---------- Tests ----------
+
+describe('auth and roles', () => {
+  test('rejects requests without a session', async () => {
+    assert.equal((await call('GET', '/staff/pronunciation/activities')).status, 401);
+    assert.equal((await call('GET', '/student/pronunciation/activities')).status, 401);
+  });
+
+  test('students cannot use teacher routes and teachers cannot use student routes', async () => {
+    const student = as('Student', STUDENT_IN_CLASS);
+    assert.equal((await call('GET', '/staff/pronunciation/activities', student)).status, 403);
+    assert.equal(
+      (await call('POST', '/staff/pronunciation/activities', student, { title: 'Hack' })).status,
+      403,
+    );
+    assert.equal((await call('GET', '/student/pronunciation/activities', teacherA)).status, 403);
+  });
+
+  test('administrators are not authors in this module', async () => {
+    const admin = as('Administrator', crypto.randomUUID());
+    assert.equal((await call('GET', '/staff/pronunciation/activities', admin)).status, 403);
+  });
+});
+
+describe('teacher activity CRUD', () => {
+  test('validates input and returns field errors', async () => {
+    const res = await call('POST', '/staff/pronunciation/activities', teacherA, {
+      title: 'x',
+      activityType: 'DANCE',
+      classIds: 'cls-a',
+    });
+    assert.equal(res.status, 400);
+    assert.equal(typeof res.body.error, 'string');
+    assert.ok(res.body.fields.title);
+    assert.ok(res.body.fields.activityType);
+    assert.ok(res.body.fields.classIds);
+  });
+
+  test('creates, reads, lists, updates and deletes an activity', async () => {
+    const created = await createActivity();
+    assert.equal(created.isPublished, false);
+    assert.equal(created.createdBy, TEACHER_A);
+    assert.deepEqual(created.targets, []);
+
+    const list = await call('GET', '/staff/pronunciation/activities', teacherA);
+    assert.equal(list.status, 200);
+    assert.equal(list.body.activities.length, 1);
+    assert.equal(list.body.activities[0].targets, undefined, 'list omits targets');
+
+    const patched = await call('PATCH', `/staff/pronunciation/activities/${created.id}`, teacherA, {
+      title: 'Snake sounds',
+      difficultyLevel: 'ADVANCED',
+    });
+    assert.equal(patched.status, 200);
+    assert.equal(patched.body.activity.title, 'Snake sounds');
+    assert.equal(patched.body.activity.difficultyLevel, 'ADVANCED');
+
+    const empty = await call('PATCH', `/staff/pronunciation/activities/${created.id}`, teacherA, {});
+    assert.equal(empty.status, 400);
+
+    const del = await call('DELETE', `/staff/pronunciation/activities/${created.id}`, teacherA);
+    assert.equal(del.status, 200);
+    assert.equal((await call('GET', `/staff/pronunciation/activities/${created.id}`, teacherA)).status, 404);
+  });
+
+  test("teachers cannot see or change another teacher's activity", async () => {
+    const mine = await createActivity(teacherA);
+    const target = await addTarget(mine.id);
+    assert.equal((await call('GET', `/staff/pronunciation/activities/${mine.id}`, teacherB)).status, 404);
+    assert.equal(
+      (await call('PATCH', `/staff/pronunciation/activities/${mine.id}`, teacherB, { title: 'Mine now' })).status,
+      404,
+    );
+    assert.equal((await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherB)).status, 404);
+    assert.equal((await uploadAudio(target.id, teacherB)).status, 404);
+    assert.equal((await call('GET', '/staff/pronunciation/activities', teacherB)).body.activities.length, 0);
+  });
+
+  test('only allows assigning the teacher’s own classes', async () => {
+    const res = await call('POST', '/staff/pronunciation/activities', teacherA, {
+      title: 'Other class',
+      classIds: ['cls-b'],
+    });
+    assert.equal(res.status, 400);
+    assert.ok(res.body.fields.classIds);
+    const ok = await createActivity(teacherA, { classIds: ['cls-a'] });
+    assert.deepEqual(ok.classIds, ['cls-a']);
+  });
+
+  test('returns 404 for malformed ids', async () => {
+    assert.equal((await call('GET', '/staff/pronunciation/activities/not-a-uuid', teacherA)).status, 404);
+    assert.equal((await call('PATCH', '/staff/pronunciation/targets/123', teacherA, { targetText: 'a' })).status, 404);
+  });
+});
+
+describe('targets', () => {
+  test('adds targets in order, edits and reorders them', async () => {
+    const activity = await createActivity();
+    const a = await addTarget(activity.id, 'sun');
+    const b = await addTarget(activity.id, 'sock');
+    const c = await addTarget(activity.id, 'sea');
+    assert.deepEqual([a.orderIndex, b.orderIndex, c.orderIndex], [0, 1, 2]);
+    assert.deepEqual(a.phonemes, ['s', 'ʌ', 'n']);
+
+    const edit = await call('PATCH', `/staff/pronunciation/targets/${b.id}`, teacherA, {
+      targetText: 'socks',
+      phonemes: ['s', 'ɒ', 'k', 's'],
+    });
+    assert.equal(edit.status, 200);
+    assert.equal(edit.body.target.targetText, 'socks');
+
+    const bad = await call('PUT', `/staff/pronunciation/activities/${activity.id}/targets/order`, teacherA, {
+      targetIds: [c.id, a.id],
+    });
+    assert.equal(bad.status, 400, 'must list every target');
+
+    const reordered = await call('PUT', `/staff/pronunciation/activities/${activity.id}/targets/order`, teacherA, {
+      targetIds: [c.id, a.id, b.id],
+    });
+    assert.equal(reordered.status, 200);
+    assert.deepEqual(
+      reordered.body.activity.targets.map((t: { targetText: string }) => t.targetText),
+      ['sea', 'sun', 'socks'],
+    );
+  });
+
+  test('requires target text and guidance', async () => {
+    const activity = await createActivity();
+    const res = await call('POST', `/staff/pronunciation/activities/${activity.id}/targets`, teacherA, {
+      targetText: '   ',
+    });
+    assert.equal(res.status, 400);
+    assert.ok(res.body.fields.targetText);
+    assert.ok(res.body.fields.articulationGuidance);
+  });
+
+  test('deleting a target removes its stored media', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    const up = await uploadAudio(target.id);
+    assert.equal(up.status, 200);
+    assert.equal((await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherA)).status, 200);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(removed.length, 1);
+    assert.equal(stored.size, 0);
+  });
+});
+
+describe('media uploads', () => {
+  test('accepts valid audio and images and replaces old files', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    const first = await uploadAudio(target.id);
+    assert.equal(first.status, 200);
+    assert.match(first.body.target.referenceAudioUrl, /^https:\/\/cdn\.test\/lessons\/.+\.mp3$/);
+
+    const second = await uploadAudio(target.id);
+    assert.notEqual(second.body.target.referenceAudioUrl, first.body.target.referenceAudioUrl);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(removed.length, 1, 'old audio removed');
+
+    const img = await call('PUT', `/staff/pronunciation/targets/${target.id}/image`, teacherA, PNG, 'image/png');
+    assert.equal(img.status, 200);
+    assert.match(img.body.target.articulationImageUrl, /\.png$/);
+
+    const cleared = await call('DELETE', `/staff/pronunciation/targets/${target.id}/image`, teacherA);
+    assert.equal(cleared.body.target.articulationImageUrl, '');
+  });
+
+  test('rejects wrong types, spoofed content, empty and oversized files', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    const url = `/staff/pronunciation/targets/${target.id}`;
+
+    assert.equal((await call('PUT', `${url}/audio`, teacherA, MP3, 'video/mp4')).status, 415);
+    assert.equal((await call('PUT', `${url}/audio`, teacherA, PNG, 'audio/mpeg')).status, 415, 'sniffed');
+    assert.equal(
+      (await call('PUT', `${url}/image`, teacherA, Buffer.from('<svg/>'), 'image/svg+xml')).status,
+      415,
+    );
+    assert.equal((await call('PUT', `${url}/audio`, teacherA, Buffer.alloc(0), 'audio/mpeg')).status, 400);
+
+    const big = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(10 * 1024 * 1024)]);
+    const tooBig = await call('PUT', `${url}/audio`, teacherA, big, 'audio/mpeg');
+    assert.equal(tooBig.status, 413);
+    assert.match(tooBig.body.error, /10 MB/);
+    assert.equal(stored.size, 0);
+  });
+});
+
+describe('publishing', () => {
+  test('cannot publish without targets or without reference audio', async () => {
+    const activity = await createActivity();
+    const none = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
+    assert.equal(none.status, 422);
+
+    await addTarget(activity.id, 'sun');
+    const noAudio = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
+    assert.equal(noAudio.status, 422);
+    assert.match(noAudio.body.error, /"sun"/);
+  });
+
+  test('publishes and unpublishes', async () => {
+    const { activity } = await publishedActivityWithOneTarget();
+    const detail = await call('GET', `/staff/pronunciation/activities/${activity.id}`, teacherA);
+    assert.equal(detail.body.activity.isPublished, true);
+    assert.ok(detail.body.activity.publishedAt);
+
+    const unpub = await call('POST', `/staff/pronunciation/activities/${activity.id}/unpublish`, teacherA);
+    assert.equal(unpub.status, 200);
+    assert.equal(unpub.body.activity.isPublished, false);
+    assert.equal(unpub.body.activity.publishedAt, null);
+  });
+});
+
+describe('student access', () => {
+  const student = as('Student', STUDENT_IN_CLASS);
+
+  test('never exposes unpublished activities', async () => {
+    const draft = await createActivity();
+    const t = await addTarget(draft.id);
+    await uploadAudio(t.id);
+
+    const list = await call('GET', '/student/pronunciation/activities', student);
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.body.activities, []);
+    assert.equal((await call('GET', `/student/pronunciation/activities/${draft.id}`, student)).status, 404);
+  });
+
+  test('lists published activities and returns targets with audio and guidance', async () => {
+    const { activity, target } = await publishedActivityWithOneTarget();
+
+    const list = await call('GET', '/student/pronunciation/activities', student);
+    assert.equal(list.body.activities.length, 1);
+    const summary = list.body.activities[0];
+    assert.equal(summary.targetCount, 1);
+    assert.equal(summary.classIds, undefined, 'no authoring metadata for students');
+    assert.equal(summary.createdBy, undefined);
+    assert.equal(summary.isPublished, undefined);
+
+    const detail = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
+    assert.equal(detail.status, 200);
+    const [t] = detail.body.activity.targets;
+    assert.equal(t.id, target.id);
+    assert.ok(t.referenceAudioUrl);
+    assert.ok(t.articulationGuidance);
+  });
+
+  test('respects class assignment', async () => {
+    const { activity } = await publishedActivityWithOneTarget({ classIds: ['cls-a'] });
+    const inClass = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
+    assert.equal(inClass.status, 200);
+
+    for (const other of [STUDENT_OTHER_CLASS, STUDENT_NO_CLASS]) {
+      const who = as('Student', other);
+      assert.deepEqual((await call('GET', '/student/pronunciation/activities', who)).body.activities, []);
+      assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, who)).status, 404);
+    }
+  });
+
+  test('hides targets that do not have reference audio yet', async () => {
+    const { activity } = await publishedActivityWithOneTarget();
+    await addTarget(activity.id, 'snake'); // added after publishing, no audio yet
+    const detail = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
+    assert.equal(detail.body.activity.targets.length, 1);
+    assert.equal(detail.body.activity.targetCount, 1);
+  });
+
+  test('unpublishing removes the activity from students', async () => {
+    const { activity } = await publishedActivityWithOneTarget();
+    await call('POST', `/staff/pronunciation/activities/${activity.id}/unpublish`, teacherA);
+    assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 404);
+  });
+
+  test('unknown student profile is rejected', async () => {
+    const ghost = as('Student', crypto.randomUUID());
+    assert.equal((await call('GET', '/student/pronunciation/activities', ghost)).status, 403);
+  });
+});

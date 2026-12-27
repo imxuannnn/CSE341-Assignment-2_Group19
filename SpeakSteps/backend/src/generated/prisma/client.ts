@@ -62,6 +62,16 @@ export type Student = Prisma.StudentModel
  */
 export type LearningActivity = Prisma.LearningActivityModel
 /**
+ * Model LessonActivity
+ * 
+ */
+export type LessonActivity = Prisma.LessonActivityModel
+/**
+ * Model PronunciationTarget
+ * 
+ */
+export type PronunciationTarget = Prisma.PronunciationTargetModel
+/**
  * Model PracticeAttempt
  * 
  */
@@ -82,22 +92,17 @@ export type RolePermission = Prisma.RolePermissionModel
  */
 export type PortalSettings = Prisma.PortalSettingsModel
 /**
- * Model StudentBadgeAward
+ * Model LessonPlan
  * 
  */
-export type StudentBadgeAward = Prisma.StudentBadgeAwardModel
+export type LessonPlan = Prisma.LessonPlanModel
 /**
- * Model StudentStreakConfig
+ * Model LessonAssignment
  * 
  */
-export type StudentStreakConfig = Prisma.StudentStreakConfigModel
+export type LessonAssignment = Prisma.LessonAssignmentModel
 /**
- * Model StudentWordGoal
+ * Model RewardTransaction
  * 
  */
-export type StudentWordGoal = Prisma.StudentWordGoalModel
-/**
- * Model StudentAchievementEvent
- * 
- */
-export type StudentAchievementEvent = Prisma.StudentAchievementEventModel
+export type RewardTransaction = Prisma.RewardTransactionModel

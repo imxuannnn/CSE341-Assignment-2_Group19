@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import {
+  Accessibility,
   Activity,
+  AudioLines,
+  ClipboardList,
   AudioWaveform,
   BookOpenCheck,
   GraduationCap,
@@ -27,7 +30,10 @@ export type StaffRoute =
   | 'admin-roles'
   | 'teacher-dashboard'
   | 'teacher-activities'
+  | 'teacher-pronunciation'
   | 'teacher-progress'
+  | 'teacher-lessons'
+  | 'staff-accessibility'
   | 'staff-settings';
 
 interface StaffLayoutProps {
@@ -65,6 +71,7 @@ export function StaffLayout({
     { route: 'staff-classes', label: 'Class Management', icon: Users },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
     { route: 'admin-roles', label: 'Role & Permissions', icon: ShieldCheck },
+    { route: 'staff-accessibility', label: 'Accessibility', icon: Accessibility },
     { route: 'staff-settings', label: 'Settings', icon: Settings },
   ];
 
@@ -73,7 +80,10 @@ export function StaffLayout({
     { route: 'staff-students', label: 'My Students', icon: Smile },
     { route: 'staff-classes', label: 'My Classes', icon: Users },
     { route: 'teacher-activities', label: 'Learning Activities', icon: BookOpenCheck },
+    { route: 'teacher-pronunciation', label: 'Pronunciation Content', icon: AudioLines },
+    { route: 'teacher-lessons', label: 'Lesson Plans', icon: ClipboardList },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
+    { route: 'staff-accessibility', label: 'Accessibility', icon: Accessibility },
     { route: 'staff-settings', label: 'Settings', icon: Settings },
   ];
 
