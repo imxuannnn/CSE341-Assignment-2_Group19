@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CloudOff,
+  Home,
+  LayoutGrid,
+  Lightbulb,
+  PartyPopper,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { useOfflineMediaUrl } from '../../lib/pronunciationOffline.ts';
+import type { AudioSpeedPref, StudentLessonActivity, StudentProfile } from '../../types.ts';
+import { DefaultPracticeSlot, type PracticeSlotRenderer } from './PracticeSlot.tsx';
+
+interface StudentLessonPlayerProps {
+  token: string;
+  student: StudentProfile;
+  activity: StudentLessonActivity;
+  isOffline: boolean;
+  onChooseAnother: () => void;
+  onEndSession: () => void;
+  /** See PracticeSlot.tsx — the Audio Recording & AI Assessment module plugs in here. */
+  renderPracticeSlot?: PracticeSlotRenderer;
+}
+
+const PLAYBACK_RATE: Record<AudioSpeedPref, number> = {
+  'Slow & Clear (0.85x)': 0.85,
+  'Normal Pace (1.0x)': 1,
+  'Gentle Pitch + Slow': 0.85,
+};
+
+const bigNavBtn =
+  'inline-flex items-center justify-center gap-2 min-h-[64px] px-6 rounded-full font-headline font-bold text-lg cursor-pointer focus-visible:outline-4 focus-visible:outline-primary disabled:opacity-40 disabled:cursor-not-allowed';
+
+export function StudentLessonPlayer({
+  token,
+  student,
+  activity,
+  isOffline,
+  onChooseAnother,
+  onEndSession,
+  renderPracticeSlot = DefaultPracticeSlot,
+}: StudentLessonPlayerProps) {
+  const targets = activity.targets ?? [];
+  const [index, setIndex] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const target = targets[Math.min(index, targets.length - 1)];
+  const audio = useOfflineMediaUrl(target?.referenceAudioUrl ?? '');
+  const image = useOfflineMediaUrl(target?.articulationImageUrl ?? '');
+
+  // Moving to another word: stop the sound and close the guide.
+  useEffect(() => {
+    audioRef.current?.pause();
+    setPlaying(false);
+    setAudioError(false);
+    setShowGuide(false);
+  }, [index]);
+
+  const play = () => {
+    const el = audioRef.current;
+    if (!el || !audio.src) return;
+    setAudioError(false);
+    el.currentTime = 0;
+    el.playbackRate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
+    void el.play().catch(() => setAudioError(true));
+  };
+
+  if (!target) {
+    return (
+      <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-10 text-center flex flex-col items-center gap-5">
+        <p className="font-headline font-bold text-xl">This lesson has no words yet.</p>
+        <button type="button" onClick={onChooseAnother} className={`${bigNavBtn} bg-primary text-on-primary`}>
+          <LayoutGrid className="w-6 h-6" aria-hidden="true" /> Choose another activity
+        </button>
+      </div>
+    );
+  }
+
+  const isLast = index === targets.length - 1;
+
+  if (finished) {
+    return (
+      <section className="bg-success-container text-on-success-container border-2 border-outline-variant rounded-3xl p-10 text-center flex flex-col items-center gap-6 shadow-sm">
+        <PartyPopper className="w-16 h-16" aria-hidden="true" />
+        <h2 className="font-headline font-bold text-3xl">Well done, {student.name}!</h2>
+        <p className="font-body text-xl">You finished &ldquo;{activity.title}&rdquo;.</p>
+        <div className="flex flex-wrap justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setFinished(false);
+              setIndex(0);
+            }}
+            className={`${bigNavBtn} bg-surface-container-lowest text-on-surface border-2 border-outline-variant`}
+          >
+            Do it again
+          </button>
+          <button type="button" onClick={onChooseAnother} className={`${bigNavBtn} bg-primary text-on-primary`}>
+            <LayoutGrid className="w-6 h-6" aria-hidden="true" /> Choose another activity
+          </button>
+          <button type="button" onClick={onEndSession} className={`${bigNavBtn} bg-secondary-container text-on-secondary-container`}>
+            <Home className="w-6 h-6" aria-hidden="true" /> End session
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label={`Lesson: ${activity.title}`} className="flex flex-col gap-6">
+      {/* Lesson bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onChooseAnother} className={`${bigNavBtn} min-h-[56px] text-base bg-surface-container-low border-2 border-outline-variant text-on-surface`}>
+          <LayoutGrid className="w-5 h-5" aria-hidden="true" /> Choose another activity
+        </button>
+        <div className="flex items-center gap-3">
+          {isOffline ? (
+            <span role="status" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-warning-container text-on-warning-container text-sm font-bold">
+              <CloudOff className="w-4 h-4" aria-hidden="true" /> Offline
+            </span>
+          ) : null}
+          <button type="button" onClick={onEndSession} className={`${bigNavBtn} min-h-[56px] text-base bg-secondary-container text-on-secondary-container`}>
+            <Home className="w-5 h-5" aria-hidden="true" /> End session
+          </button>
+        </div>
+      </div>
+
+      {/* Word card */}
+      <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 md:p-10 shadow-sm flex flex-col items-center gap-6 text-center">
+        <p className="font-headline font-bold text-base text-on-surface-variant tabular-nums">
+          {activity.title} · Word {index + 1} of {targets.length}
+        </p>
+        <h2 className="font-headline font-extrabold text-6xl md:text-7xl text-on-surface break-words max-w-full">
+          {target.targetText}
+        </h2>
+        {target.phonemes.length > 0 ? (
+          <p className="flex flex-wrap justify-center gap-2" aria-label="Sounds">
+            {target.phonemes.map((p, i) => (
+              <span key={`${p}-${i}`} className="px-4 py-1.5 rounded-full bg-primary-container text-on-primary-container font-mono text-xl">
+                /{p}/
+              </span>
+            ))}
+          </p>
+        ) : null}
+
+        <audio
+          ref={audioRef}
+          src={audio.src || undefined}
+          preload="auto"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => {
+            if (audio.src) setAudioError(true);
+          }}
+        />
+        <button
+          type="button"
+          onClick={play}
+          disabled={!audio.ready}
+          aria-label={playing ? `Playing ${target.targetText}. Tap to hear it again` : `Listen to ${target.targetText}`}
+          className={`w-40 h-40 md:w-48 md:h-48 rounded-full bg-primary text-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-transform flex flex-col items-center justify-center gap-2 cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50 ${playing ? 'animate-pulse' : ''}`}
+        >
+          <Volume2 className="w-16 h-16 md:w-20 md:h-20" aria-hidden="true" />
+          <span className="font-headline font-bold text-xl">{playing ? 'Again' : 'Listen'}</span>
+        </button>
+        {audioError ? (
+          <p role="alert" className="font-headline font-semibold text-lg text-error">
+            {isOffline ? 'This sound is not saved yet. Connect to the internet and try again.' : 'The sound did not play. Tap Listen to try again.'}
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => setShowGuide((v) => !v)}
+          aria-expanded={showGuide}
+          aria-controls="articulation-guide"
+          className={`${bigNavBtn} bg-tertiary-container text-on-tertiary-container`}
+        >
+          {showGuide ? <X className="w-6 h-6" aria-hidden="true" /> : <Lightbulb className="w-6 h-6" aria-hidden="true" />}
+          {showGuide ? 'Hide help' : 'How do I say it?'}
+        </button>
+
+        {showGuide ? (
+          <div
+            id="articulation-guide"
+            className="w-full rounded-3xl border-2 border-outline-variant bg-tertiary-container/40 p-6 flex flex-col md:flex-row items-center gap-6 text-left"
+          >
+            {target.articulationImageUrl && image.src ? (
+              <img
+                src={image.src}
+                alt={`How your mouth looks when you say ${target.targetText}`}
+                className="w-48 h-48 object-contain rounded-2xl bg-surface-container-lowest border border-outline-variant shrink-0"
+              />
+            ) : null}
+            <p className="font-body text-xl leading-relaxed text-on-surface whitespace-pre-line">
+              {target.articulationGuidance}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {renderPracticeSlot({ token, student, activity, target, isOffline })}
+
+      {/* Previous / next */}
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => setIndex((i) => Math.max(0, i - 1))}
+          disabled={index === 0}
+          className={`${bigNavBtn} bg-surface-container-low border-2 border-outline-variant text-on-surface`}
+        >
+          <ArrowLeft className="w-6 h-6" aria-hidden="true" /> Back
+        </button>
+        <button
+          type="button"
+          onClick={() => (isLast ? setFinished(true) : setIndex((i) => i + 1))}
+          className={`${bigNavBtn} bg-primary text-on-primary`}
+        >
+          {isLast ? 'Finish' : 'Next'} <ArrowRight className="w-6 h-6" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
