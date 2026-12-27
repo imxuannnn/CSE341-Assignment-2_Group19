@@ -13,8 +13,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { getPrisma, getPgPool } from '../lib/prisma.ts';
-import { evaluateAndSyncStudentRewards } from '../rewards/service.ts';
+import { getPrisma } from '../lib/prisma.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1137,70 +1136,6 @@ export async function runDemoSeed(): Promise<void> {
   for (const att of demoAttempts) {
     await prisma.practiceAttempt.create({ data: att });
   }
-
-  // 7. Seed Demo Streak Config, Word Goals, & Engagement Events (Idempotent)
-  await prisma.studentBadgeAward.deleteMany({
-    where: { studentId: { in: [DEMO_AMINA_UUID, DEMO_DANIEL_UUID, DEMO_MEI_UUID] } },
-  });
-  await prisma.studentWordGoal.deleteMany({
-    where: { studentId: { in: [DEMO_AMINA_UUID, DEMO_DANIEL_UUID, DEMO_MEI_UUID] } },
-  });
-  await prisma.studentAchievementEvent.deleteMany({
-    where: { studentId: { in: [DEMO_AMINA_UUID, DEMO_DANIEL_UUID, DEMO_MEI_UUID] } },
-  });
-
-  await prisma.studentStreakConfig.upsert({
-    where: { studentId: DEMO_AMINA_UUID },
-    update: { weeklyGoalDays: 2, isPausedForHoliday: false, pausedWeekKeys: [] },
-    create: { studentId: DEMO_AMINA_UUID, weeklyGoalDays: 2, isPausedForHoliday: false },
-  });
-  await prisma.studentStreakConfig.upsert({
-    where: { studentId: DEMO_DANIEL_UUID },
-    update: { weeklyGoalDays: 2, isPausedForHoliday: false, pausedWeekKeys: [] },
-    create: { studentId: DEMO_DANIEL_UUID, weeklyGoalDays: 2, isPausedForHoliday: false },
-  });
-  await prisma.studentStreakConfig.upsert({
-    where: { studentId: DEMO_MEI_UUID },
-    update: { weeklyGoalDays: 2, isPausedForHoliday: false, pausedWeekKeys: [] },
-    create: { studentId: DEMO_MEI_UUID, weeklyGoalDays: 2, isPausedForHoliday: false },
-  });
-
-  // Individual Word Pronunciation Goals (Voice Champion)
-  await prisma.studentWordGoal.createMany({
-    data: [
-      { studentId: DEMO_AMINA_UUID, targetWord: 'Apple', targetAccuracy: 85, createdBy: 'Demo Teacher (PPDK)' },
-      { studentId: DEMO_AMINA_UUID, targetWord: 'Cat', targetAccuracy: 85, createdBy: 'Demo Teacher (PPDK)' },
-      { studentId: DEMO_AMINA_UUID, targetWord: 'Fish', targetAccuracy: 85, createdBy: 'Demo Teacher (PPDK)' },
-      { studentId: DEMO_DANIEL_UUID, targetWord: 'Apple', targetAccuracy: 70, createdBy: 'Demo Teacher (PPDK)' },
-      { studentId: DEMO_DANIEL_UUID, targetWord: 'School', targetAccuracy: 70, createdBy: 'Demo Teacher (PPDK)' },
-    ],
-    skipDuplicates: true,
-  });
-
-  // Genuine Reference Audio Listens & Learning Session events for Demo Amina & Demo Daniel
-  const demoEvents = [
-    { studentId: DEMO_AMINA_UUID, eventType: 'REFERENCE_AUDIO_LISTENED', referenceId: 'demo-act-apple', occurredAt: daysAgo(24, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'REFERENCE_AUDIO_LISTENED', referenceId: 'demo-act-banana', occurredAt: daysAgo(21, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'REFERENCE_AUDIO_LISTENED', referenceId: 'demo-act-fish', occurredAt: daysAgo(18, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'REFERENCE_AUDIO_LISTENED', referenceId: 'demo-act-school', occurredAt: daysAgo(15, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-1', occurredAt: daysAgo(24, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-2', occurredAt: daysAgo(18, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-3', occurredAt: daysAgo(12, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-4', occurredAt: daysAgo(6, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-5', occurredAt: daysAgo(2, 9, 0, now) },
-    { studentId: DEMO_AMINA_UUID, eventType: 'LEARNING_GOAL_ACHIEVED', referenceId: 'goal-1', metadata: 'Clear /f/ and /p/ consonants', occurredAt: daysAgo(5, 11, 0, now) },
-    { studentId: DEMO_DANIEL_UUID, eventType: 'REFERENCE_AUDIO_LISTENED', referenceId: 'demo-act-school', occurredAt: daysAgo(15, 10, 0, now) },
-    { studentId: DEMO_DANIEL_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-d1', occurredAt: daysAgo(15, 10, 0, now) },
-    { studentId: DEMO_DANIEL_UUID, eventType: 'LEARNING_SESSION', referenceId: 'sess-d2', occurredAt: daysAgo(2, 9, 0, now) },
-  ];
-  await prisma.studentAchievementEvent.createMany({ data: demoEvents });
-
-  // Evaluate & sync all 3 demo students' badges & streaks
-  await Promise.all([
-    evaluateAndSyncStudentRewards({ studentUuid: DEMO_AMINA_UUID, getPrisma, getPool: getPgPool, now }),
-    evaluateAndSyncStudentRewards({ studentUuid: DEMO_DANIEL_UUID, getPrisma, getPool: getPgPool, now }),
-    evaluateAndSyncStudentRewards({ studentUuid: DEMO_MEI_UUID, getPrisma, getPool: getPgPool, now }),
-  ]);
 
   console.log('Demo seed complete!');
   console.log(
