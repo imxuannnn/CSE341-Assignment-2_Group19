@@ -8,7 +8,8 @@ import type {
   StaffUser as PrismaStaffUser,
   Student as PrismaStudent,
   Classroom as PrismaClassroom,
-  LearningActivity as PrismaLearningActivity,
+  LessonActivity as PrismaLessonActivity,
+  PronunciationTarget as PrismaPronunciationTarget,
   PracticeAttempt as PrismaPracticeAttempt,
 } from './generated/prisma/client.ts';
 import {
@@ -184,14 +185,17 @@ function toClassDto(cls: PrismaClassroom): Classroom {
   };
 }
 
-function toActivityDto(act: PrismaLearningActivity): LearningActivity {
+function toActivityDto(
+  act: PrismaLessonActivity & { targets: PrismaPronunciationTarget[] },
+): LearningActivity {
+  const firstTarget = act.targets[0];
   return {
     id: act.id,
-    word: act.word,
-    category: act.category,
-    phonetic: act.phonetic,
-    articulationTip: act.articulationTip,
-    exampleSentence: act.exampleSentence,
+    word: firstTarget?.targetText || act.title,
+    category: act.activityType,
+    phonetic: firstTarget ? firstTarget.phonemes.join(' ') : '',
+    articulationTip: firstTarget?.articulationGuidance || act.description,
+    exampleSentence: act.description,
     classIds: act.classIds,
     createdBy: act.createdBy,
   };
@@ -833,7 +837,10 @@ async function startServer() {
             prisma.staffUser.findMany({ orderBy: { createdAt: 'desc' } }),
             prisma.classroom.findMany({ orderBy: { createdAt: 'asc' } }),
             prisma.student.findMany({ orderBy: { studentId: 'asc' } }),
-            prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
+            prisma.lessonActivity.findMany({
+              orderBy: { createdAt: 'desc' },
+              include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
+            }),
             prisma.practiceAttempt.findMany({ orderBy: { createdAt: 'desc' }, take: 40 }),
             prisma.activityLog.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
             prisma.rolePermission.findMany({ orderBy: { sortOrder: 'asc' } }),
@@ -1601,17 +1608,26 @@ async function startServer() {
           ? req.body.classIds.filter((id: unknown): id is string => typeof id === 'string')
           : [];
 
-        const newActivity = await prisma.learningActivity.create({
+        const newActivity = await prisma.lessonActivity.create({
           data: {
-            id: `act-${crypto.randomUUID().slice(0, 8)}`,
-            word,
-            category,
-            phonetic,
-            articulationTip,
-            exampleSentence: exampleSentence || `Let's say "${word}".`,
+            title: word,
+            description: exampleSentence || `${category} · Let's say "${word}".`,
+            activityType: 'WORD',
+            difficultyLevel: 'BEGINNER',
+            isPublished: true,
+            publishedAt: new Date(),
             classIds,
-            createdBy: req.auth!.name,
+            createdBy: req.auth!.sub,
+            targets: {
+              create: {
+                targetText: word,
+                phonemes: phonetic.split(/\s+/).filter(Boolean),
+                articulationGuidance: articulationTip,
+                orderIndex: 0,
+              },
+            },
           },
+          include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
         });
 
         await addActivityLog(req.auth!.name, `Created pronunciation activity "${word}"`);
@@ -1637,7 +1653,11 @@ async function startServer() {
         }
         const [cls, allActivities, attempts, attAgg] = await Promise.all([
           stu.classId ? prisma.classroom.findUnique({ where: { id: stu.classId } }) : null,
-          prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
+          prisma.lessonActivity.findMany({
+            where: { isPublished: true },
+            orderBy: { createdAt: 'desc' },
+            include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
+          }),
           prisma.practiceAttempt.findMany({
             where: { studentId: stu.id },
             orderBy: { createdAt: 'desc' },
@@ -1688,7 +1708,34 @@ async function startServer() {
 
         const activityId = typeof req.body?.activityId === 'string' ? req.body.activityId : '';
         const spokenText = typeof req.body?.spokenText === 'string' ? req.body.spokenText.trim() : '';
-        const activity = await prisma.learningActivity.findUnique({ where: { id: activityId } });
+        const isUuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          activityId,
+        );
+        let activity: { id: string; word: string; articulationTip: string } | null = null;
+        if (isUuidId) {
+          const lesson = await prisma.lessonActivity.findUnique({
+            where: { id: activityId },
+            include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
+          });
+          if (lesson) {
+            activity = {
+              id: lesson.id,
+              word: lesson.targets[0]?.targetText || lesson.title,
+              articulationTip: lesson.targets[0]?.articulationGuidance || lesson.description,
+            };
+          } else {
+            const target = await prisma.pronunciationTarget.findUnique({
+              where: { id: activityId },
+            });
+            if (target) {
+              activity = {
+                id: target.lessonActivityId,
+                word: target.targetText,
+                articulationTip: target.articulationGuidance,
+              };
+            }
+          }
+        }
 
         if (!activity) {
           res.status(400).json({ error: 'Learning activity not found.' });

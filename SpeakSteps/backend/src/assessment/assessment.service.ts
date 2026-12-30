@@ -435,17 +435,7 @@ export function createPrismaAssessmentDomainStore(
 
     async findActivityById(activityId) {
       const prisma = getPrismaFn();
-      const act = await prisma.learningActivity.findUnique({ where: { id: activityId } });
-      if (act) {
-        return {
-          id: act.id,
-          word: act.word,
-          phonetic: act.phonetic,
-          articulationTip: act.articulationTip,
-        };
-      }
 
-      // Also support M2 UUID LessonActivity / PronunciationTarget IDs when invoked from StudentLessonPlayer
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activityId)) {
         const lesson = await prisma.lessonActivity.findUnique({
           where: { id: activityId },

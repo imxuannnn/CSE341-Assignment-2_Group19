@@ -421,16 +421,8 @@ export async function runDemoSeed(): Promise<void> {
     },
   ];
 
-  for (const act of demoActivities) {
-    await prisma.learningActivity.upsert({
-      where: { id: act.id },
-      update: act,
-      create: act,
-    });
-  }
-
-  // Also upsert the same 10 words into LessonActivity + PronunciationTarget so
-  // Pronunciation Content (teacher) and My Activities (student) stay consistent with Student Progress.
+  // Upsert the 10 demo words into LessonActivity + PronunciationTarget (single source of truth)
+  // so Pronunciation Content (teacher), My Activities (student), and Student Progress stay consistent.
   for (let i = 0; i < demoActivities.length; i += 1) {
     const act = demoActivities[i];
     const suffix = String(i + 1).padStart(2, '0');
