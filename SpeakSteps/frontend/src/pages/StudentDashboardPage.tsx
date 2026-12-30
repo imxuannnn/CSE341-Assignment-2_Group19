@@ -742,11 +742,18 @@ export function StudentDashboardPage({
                   attempts={attempts}
                 />
               ) : (
-                <AccessibilityPanel
-                  role="Student"
-                  token={token}
-                  studentId={initialStudent.id}
-                />
+                <div className="flex flex-col gap-6">
+                  <StudentProfileSettingsCard
+                    token={token}
+                    student={student}
+                    onSaved={(updated) => setStudent(updated)}
+                  />
+                  <AccessibilityPanel
+                    role="Student"
+                    token={token}
+                    studentId={initialStudent.id}
+                  />
+                </div>
               )}
             </section>
           </>
@@ -1222,5 +1229,118 @@ export function StudentDashboardPage({
         )}
       </main>
     </div>
+  );
+}
+
+function StudentProfileSettingsCard({
+  token,
+  student,
+  onSaved,
+}: {
+  token: string;
+  student: StudentProfile;
+  onSaved: (updated: StudentProfile) => void;
+}) {
+  const [fullName, setFullName] = useState(student.fullName || '');
+  const [age, setAge] = useState(student.age ? String(student.age) : '');
+  const [email, setEmail] = useState(student.personalEmail || '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMessage('');
+    setError('');
+    try {
+      const res = await apiFetch<{ student: StudentProfile }>(
+        '/api/student/settings',
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            age: age.trim() ? Number.parseInt(age.trim(), 10) : null,
+            personalEmail: email.trim(),
+          }),
+        },
+        token,
+      );
+      onSaved(res.student);
+      setMessage('Profile saved!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save profile.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(e) => void handleSave(e)}
+      className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 flex flex-col gap-4"
+    >
+      <div>
+        <h3 className="font-headline font-bold text-lg text-on-surface">
+          My Profile
+        </h3>
+        <p className="font-body text-sm text-on-surface-variant">
+          Only your teacher or admin can change your 4-digit PIN. Save your details here so the admin can help if you forget your PIN.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="flex flex-col gap-1">
+          <span className="font-headline font-bold text-xs text-on-surface">Full Name</span>
+          <input
+            type="text"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Enter your full name"
+            className="min-h-[48px] px-4 rounded-xl border border-outline-variant text-base"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-headline font-bold text-xs text-on-surface">Age</span>
+          <input
+            type="number"
+            min={1}
+            max={120}
+            value={age}
+            onChange={(e) => setAge(e.target.value)}
+            placeholder="e.g. 7"
+            className="min-h-[48px] px-4 rounded-xl border border-outline-variant text-base"
+          />
+        </label>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <label className="flex-1 flex flex-col gap-1">
+          <span className="font-headline font-bold text-xs text-on-surface">Personal Email (For PIN Reset)</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="e.g. parent.or.student@gmail.com"
+            className="min-h-[48px] px-4 rounded-xl border border-outline-variant text-base"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={saving}
+          className="min-h-[48px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer disabled:opacity-60 shrink-0"
+        >
+          {saving ? 'Saving...' : 'Save Profile'}
+        </button>
+      </div>
+      {message ? (
+        <p role="status" className="font-body text-sm text-success">
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="font-body text-sm text-error">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }

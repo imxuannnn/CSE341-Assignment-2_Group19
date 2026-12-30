@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Delete, Frown } from 'lucide-react';
+import { ArrowLeft, Delete, Frown, X } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type { AuthSession, StudentDirectoryEntry, StudentProfile } from '../types.ts';
@@ -18,6 +18,30 @@ export function StudentPinLoginPage({
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotDone, setForgotDone] = useState('');
+  const [forgotError, setForgotError] = useState('');
+
+  const handleForgotPin = async () => {
+    setForgotSending(true);
+    setForgotError('');
+    setForgotDone('');
+    try {
+      const res = await apiFetch<{ message: string }>('/api/student/forgot-pin', {
+        method: 'POST',
+        body: JSON.stringify({ studentRecordId: student.id }),
+      });
+      setForgotDone(
+        res.message ||
+          'Message sent to the admin! They will send your new PIN number to your personal email.',
+      );
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : 'Unable to send message right now.');
+    } finally {
+      setForgotSending(false);
+    }
+  };
 
   const pressDigit = (d: string) => {
     setError('');
@@ -194,8 +218,90 @@ export function StudentPinLoginPage({
           >
             {loading ? 'Opening...' : 'Enter'}
           </button>
+
+          {student.pinSet ? (
+            <button
+              type="button"
+              onClick={() => {
+                setForgotDone('');
+                setForgotError('');
+                setForgotOpen(true);
+              }}
+              className="font-headline font-bold text-sm text-primary hover:underline cursor-pointer"
+            >
+              Forgot your PIN?
+            </button>
+          ) : null}
         </div>
       </main>
+
+      {forgotOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/35"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-pin-title"
+        >
+          <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-6 shadow-xl max-w-sm w-full text-on-surface flex flex-col gap-4">
+            <header className="flex items-center justify-between">
+              <h2 id="forgot-pin-title" className="font-headline font-bold text-xl text-on-surface">
+                Forgot Your PIN?
+              </h2>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(false)}
+                aria-label="Close dialog"
+                className="w-9 h-9 rounded-full hover:bg-surface-container-low inline-flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </header>
+
+            {forgotDone ? (
+              <>
+                <p className="font-body text-sm text-on-surface-variant">{forgotDone}</p>
+                <footer className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen(false)}
+                    className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </footer>
+              </>
+            ) : (
+              <>
+                <p className="font-body text-sm text-on-surface-variant">
+                  Press <strong>Send Message</strong> to notify the admin. They will reset your PIN and send the new PIN number to your personal email.
+                </p>
+                {forgotError ? (
+                  <p role="alert" className="p-3 rounded-xl bg-error-container text-on-error-container text-xs">
+                    {forgotError}
+                  </p>
+                ) : null}
+                <footer className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen(false)}
+                    className="min-h-[44px] px-5 rounded-full bg-surface-container-low text-on-surface font-headline font-bold text-sm cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={forgotSending}
+                    onClick={() => void handleForgotPin()}
+                    className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {forgotSending ? 'Sending...' : 'Send Message'}
+                  </button>
+                </footer>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

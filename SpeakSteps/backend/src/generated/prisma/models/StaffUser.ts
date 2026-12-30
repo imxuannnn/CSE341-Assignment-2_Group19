@@ -27,6 +27,8 @@ export type AggregateStaffUser = {
 export type StaffUserMinAggregateOutputType = {
   id: string | null
   name: string | null
+  displayName: string | null
+  personalEmail: string | null
   email: string | null
   role: string | null
   status: string | null
@@ -38,6 +40,8 @@ export type StaffUserMinAggregateOutputType = {
 export type StaffUserMaxAggregateOutputType = {
   id: string | null
   name: string | null
+  displayName: string | null
+  personalEmail: string | null
   email: string | null
   role: string | null
   status: string | null
@@ -49,6 +53,8 @@ export type StaffUserMaxAggregateOutputType = {
 export type StaffUserCountAggregateOutputType = {
   id: number
   name: number
+  displayName: number
+  personalEmail: number
   email: number
   role: number
   status: number
@@ -63,6 +69,8 @@ export type StaffUserCountAggregateOutputType = {
 export type StaffUserMinAggregateInputType = {
   id?: true
   name?: true
+  displayName?: true
+  personalEmail?: true
   email?: true
   role?: true
   status?: true
@@ -74,6 +82,8 @@ export type StaffUserMinAggregateInputType = {
 export type StaffUserMaxAggregateInputType = {
   id?: true
   name?: true
+  displayName?: true
+  personalEmail?: true
   email?: true
   role?: true
   status?: true
@@ -85,6 +95,8 @@ export type StaffUserMaxAggregateInputType = {
 export type StaffUserCountAggregateInputType = {
   id?: true
   name?: true
+  displayName?: true
+  personalEmail?: true
   email?: true
   role?: true
   status?: true
@@ -170,6 +182,8 @@ export type StaffUserGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
 export type StaffUserGroupByOutputType = {
   id: string
   name: string
+  displayName: string
+  personalEmail: string
   email: string
   role: string
   status: string
@@ -203,6 +217,8 @@ export type StaffUserWhereInput = {
   NOT?: Prisma.StaffUserWhereInput | Prisma.StaffUserWhereInput[]
   id?: Prisma.UuidFilter<"StaffUser"> | string
   name?: Prisma.StringFilter<"StaffUser"> | string
+  displayName?: Prisma.StringFilter<"StaffUser"> | string
+  personalEmail?: Prisma.StringFilter<"StaffUser"> | string
   email?: Prisma.StringFilter<"StaffUser"> | string
   role?: Prisma.StringFilter<"StaffUser"> | string
   status?: Prisma.StringFilter<"StaffUser"> | string
@@ -215,6 +231,8 @@ export type StaffUserWhereInput = {
 export type StaffUserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   email?: Prisma.SortOrder
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -231,6 +249,8 @@ export type StaffUserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.StaffUserWhereInput[]
   NOT?: Prisma.StaffUserWhereInput | Prisma.StaffUserWhereInput[]
   name?: Prisma.StringFilter<"StaffUser"> | string
+  displayName?: Prisma.StringFilter<"StaffUser"> | string
+  personalEmail?: Prisma.StringFilter<"StaffUser"> | string
   role?: Prisma.StringFilter<"StaffUser"> | string
   status?: Prisma.StringFilter<"StaffUser"> | string
   assignedClassIds?: Prisma.StringNullableListFilter<"StaffUser">
@@ -242,6 +262,8 @@ export type StaffUserWhereUniqueInput = Prisma.AtLeast<{
 export type StaffUserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   email?: Prisma.SortOrder
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -260,6 +282,8 @@ export type StaffUserScalarWhereWithAggregatesInput = {
   NOT?: Prisma.StaffUserScalarWhereWithAggregatesInput | Prisma.StaffUserScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"StaffUser"> | string
   name?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
+  displayName?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
+  personalEmail?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
   email?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
   role?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
   status?: Prisma.StringWithAggregatesFilter<"StaffUser"> | string
@@ -272,6 +296,8 @@ export type StaffUserScalarWhereWithAggregatesInput = {
 export type StaffUserCreateInput = {
   id?: string
   name: string
+  displayName?: string
+  personalEmail?: string
   email: string
   role: string
   status?: string
@@ -284,6 +310,8 @@ export type StaffUserCreateInput = {
 export type StaffUserUncheckedCreateInput = {
   id?: string
   name: string
+  displayName?: string
+  personalEmail?: string
   email: string
   role: string
   status?: string
@@ -296,6 +324,8 @@ export type StaffUserUncheckedCreateInput = {
 export type StaffUserUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -308,6 +338,8 @@ export type StaffUserUpdateInput = {
 export type StaffUserUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -320,6 +352,8 @@ export type StaffUserUncheckedUpdateInput = {
 export type StaffUserCreateManyInput = {
   id?: string
   name: string
+  displayName?: string
+  personalEmail?: string
   email: string
   role: string
   status?: string
@@ -332,6 +366,8 @@ export type StaffUserCreateManyInput = {
 export type StaffUserUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -344,6 +380,8 @@ export type StaffUserUpdateManyMutationInput = {
 export type StaffUserUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -364,6 +402,8 @@ export type StringNullableListFilter<$PrismaModel = never> = {
 export type StaffUserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   email?: Prisma.SortOrder
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -376,6 +416,8 @@ export type StaffUserCountOrderByAggregateInput = {
 export type StaffUserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   email?: Prisma.SortOrder
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -387,6 +429,8 @@ export type StaffUserMaxOrderByAggregateInput = {
 export type StaffUserMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   email?: Prisma.SortOrder
   role?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -417,6 +461,8 @@ export type DateTimeFieldUpdateOperationsInput = {
 export type StaffUserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  displayName?: boolean
+  personalEmail?: boolean
   email?: boolean
   role?: boolean
   status?: boolean
@@ -429,6 +475,8 @@ export type StaffUserSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type StaffUserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  displayName?: boolean
+  personalEmail?: boolean
   email?: boolean
   role?: boolean
   status?: boolean
@@ -441,6 +489,8 @@ export type StaffUserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type StaffUserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
+  displayName?: boolean
+  personalEmail?: boolean
   email?: boolean
   role?: boolean
   status?: boolean
@@ -453,6 +503,8 @@ export type StaffUserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type StaffUserSelectScalar = {
   id?: boolean
   name?: boolean
+  displayName?: boolean
+  personalEmail?: boolean
   email?: boolean
   role?: boolean
   status?: boolean
@@ -462,7 +514,7 @@ export type StaffUserSelectScalar = {
   createdAt?: boolean
 }
 
-export type StaffUserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "role" | "status" | "assignedClassIds" | "registeredAt" | "passwordHash" | "createdAt", ExtArgs["result"]["staffUser"]>
+export type StaffUserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "displayName" | "personalEmail" | "email" | "role" | "status" | "assignedClassIds" | "registeredAt" | "passwordHash" | "createdAt", ExtArgs["result"]["staffUser"]>
 
 export type $StaffUserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "StaffUser"
@@ -470,6 +522,8 @@ export type $StaffUserPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
+    displayName: string
+    personalEmail: string
     email: string
     role: string
     status: string
@@ -902,6 +956,8 @@ export interface Prisma__StaffUserClient<T, Null = never, ExtArgs extends runtim
 export interface StaffUserFieldRefs {
   readonly id: Prisma.FieldRef<"StaffUser", 'String'>
   readonly name: Prisma.FieldRef<"StaffUser", 'String'>
+  readonly displayName: Prisma.FieldRef<"StaffUser", 'String'>
+  readonly personalEmail: Prisma.FieldRef<"StaffUser", 'String'>
   readonly email: Prisma.FieldRef<"StaffUser", 'String'>
   readonly role: Prisma.FieldRef<"StaffUser", 'String'>
   readonly status: Prisma.FieldRef<"StaffUser", 'String'>

@@ -27,6 +27,7 @@ export type StaffRoute =
   | 'staff-student-profile'
   | 'staff-classes'
   | 'admin-roles'
+  | 'admin-activity'
   | 'teacher-dashboard'
   | 'teacher-pronunciation'
   | 'teacher-progress'
@@ -88,6 +89,7 @@ export function StaffLayout({
 
   const isRouteActive = (itemRoute: StaffRoute) => {
     if (itemRoute === activeRoute) return true;
+    if (itemRoute === 'admin-dashboard' && activeRoute === 'admin-activity') return true;
     if (
       itemRoute === 'staff-students' &&
       (activeRoute === 'staff-student-form' || activeRoute === 'staff-student-profile')

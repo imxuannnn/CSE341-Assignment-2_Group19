@@ -25,6 +25,7 @@ export function UserManagementPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<StaffUser | null>(null);
   const [formName, setFormName] = useState('');
+  const [formDisplayName, setFormDisplayName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formRole, setFormRole] = useState<'Administrator' | 'Teacher'>('Teacher');
   const [formPassword, setFormPassword] = useState('');
@@ -35,7 +36,10 @@ export function UserManagementPage({
   const filtered = staffUsers.filter((u) => {
     const q = search.trim().toLowerCase();
     const matchesQ =
-      !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+      !q ||
+      u.name.toLowerCase().includes(q) ||
+      (u.displayName || '').toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q);
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
     const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
     return matchesQ && matchesRole && matchesStatus;
@@ -44,6 +48,7 @@ export function UserManagementPage({
   const openAdd = () => {
     setEditingUser(null);
     setFormName('');
+    setFormDisplayName('');
     setFormEmail('');
     setFormRole('Teacher');
     setFormPassword('');
@@ -54,6 +59,7 @@ export function UserManagementPage({
   const openEdit = (user: StaffUser) => {
     setEditingUser(user);
     setFormName(user.name);
+    setFormDisplayName(user.displayName || '');
     setFormEmail(user.email);
     setFormRole(user.role);
     setFormPassword('');
@@ -64,6 +70,10 @@ export function UserManagementPage({
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (editingUser && formPassword && formPassword.length < 6) {
+      setError('New password must be at least 6 characters long.');
+      return;
+    }
     setSaving(true);
     try {
       if (editingUser) {
@@ -73,6 +83,7 @@ export function UserManagementPage({
             method: 'PATCH',
             body: JSON.stringify({
               name: formName.trim(),
+              displayName: formDisplayName.trim(),
               email: formEmail.trim(),
               role: formRole,
               ...(formPassword.trim() ? { password: formPassword } : {}),
@@ -88,6 +99,7 @@ export function UserManagementPage({
             method: 'POST',
             body: JSON.stringify({
               name: formName.trim(),
+              displayName: formDisplayName.trim(),
               email: formEmail.trim(),
               role: formRole,
               password: formPassword,
@@ -258,7 +270,7 @@ export function UserManagementPage({
               filtered.map((user) => (
                 <tr key={user.id} className="hover:bg-surface-container-low/50">
                   <td className="px-6 py-4 font-headline font-bold text-sm text-on-surface">
-                    {user.name}
+                    {user.displayName || user.name}
                     {user.id === currentUserId ? (
                       <span className="ml-2 text-xs font-body font-normal text-primary">
                         (You)
@@ -266,7 +278,10 @@ export function UserManagementPage({
                     ) : null}
                   </td>
                   <td className="px-6 py-4 font-body text-sm text-on-surface-variant">
-                    {user.email}
+                    <div>{user.email}</div>
+                    {user.personalEmail ? (
+                      <div className="text-xs text-primary">Personal: {user.personalEmail}</div>
+                    ) : null}
                   </td>
                   <td className="px-6 py-4 font-body text-sm text-on-surface">
                     {user.role}
@@ -365,6 +380,16 @@ export function UserManagementPage({
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
+                  className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-body font-semibold text-sm">Display name</span>
+                <input
+                  type="text"
+                  value={formDisplayName}
+                  onChange={(e) => setFormDisplayName(e.target.value)}
+                  placeholder="e.g. Cikgu Ali"
                   className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
                 />
               </label>

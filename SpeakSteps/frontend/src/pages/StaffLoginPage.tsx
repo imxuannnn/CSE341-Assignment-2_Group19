@@ -39,6 +39,36 @@ export function StaffLoginPage({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotDone, setForgotDone] = useState('');
+  const [forgotError, setForgotError] = useState('');
+
+  const handleForgotSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotDone('');
+    const target = forgotEmail.trim() || email.trim();
+    if (!target || !target.includes('@')) {
+      setForgotError('Please enter your account email address.');
+      return;
+    }
+    setForgotSending(true);
+    try {
+      const res = await apiFetch<{ message: string }>('/api/staff/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: target }),
+      });
+      setForgotDone(
+        res.message ||
+          'Message sent to the admin. They will send your new password to your personal email.',
+      );
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : 'Unable to send message right now.');
+    } finally {
+      setForgotSending(false);
+    }
+  };
 
   useEffect(() => {
     apiFetch<{
@@ -407,25 +437,78 @@ export function StaffLoginPage({
               </h2>
               <button
                 type="button"
-                onClick={() => setForgotOpen(false)}
+                onClick={() => {
+                  setForgotOpen(false);
+                  setForgotDone('');
+                  setForgotError('');
+                }}
                 aria-label="Close dialog"
                 className="w-9 h-9 rounded-full hover:bg-surface-container-low inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </header>
-            <p className="font-body text-base text-on-surface-variant mb-6">
-              Please contact your PPDK USM Administrator to reset your staff password or verify your account email.
-            </p>
-            <footer className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setForgotOpen(false)}
-                className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer"
-              >
-                Got it
-              </button>
-            </footer>
+
+            {forgotDone ? (
+              <div className="flex flex-col gap-4">
+                <p className="font-body text-sm text-on-surface-variant">{forgotDone}</p>
+                <footer className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotOpen(false);
+                      setForgotDone('');
+                    }}
+                    className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </footer>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotSubmit} className="flex flex-col gap-4">
+                <p className="font-body text-sm text-on-surface-variant">
+                  Press <strong>Send Message</strong> and we will notify the admin for you. They will send your new password to your personal email.
+                </p>
+                {forgotError ? (
+                  <p role="alert" className="p-3 rounded-xl bg-error-container text-on-error-container text-xs">
+                    {forgotError}
+                  </p>
+                ) : null}
+                <label className="flex flex-col gap-1">
+                  <span className="font-body font-semibold text-xs text-on-surface">
+                    Your Account Email
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    value={forgotEmail || email}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    placeholder="e.g. ali@ppdk.usm.my"
+                    className="min-h-[44px] px-4 rounded-xl border border-outline-variant text-sm"
+                  />
+                </label>
+                <footer className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotOpen(false);
+                      setForgotError('');
+                    }}
+                    className="min-h-[44px] px-5 rounded-full bg-surface-container-low text-on-surface font-headline font-bold text-sm cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={forgotSending}
+                    className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {forgotSending ? 'Sending...' : 'Send Message'}
+                  </button>
+                </footer>
+              </form>
+            )}
           </div>
         </div>
       ) : null}

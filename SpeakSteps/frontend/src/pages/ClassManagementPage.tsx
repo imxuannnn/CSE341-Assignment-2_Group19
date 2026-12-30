@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, CheckCircle2, Pencil, Users, X } from 'lucide-react';
+import { Building2, CheckCircle2, Pencil, Trash2, Users, X } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type { Classroom, StaffUser, StudentProfile } from '../types.ts';
@@ -35,7 +35,7 @@ export function ClassManagementPage({
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const teachers = staffUsers.filter((u) => u.role === 'Teacher' && u.status === 'Active');
-  const teacherMap = new Map(staffUsers.map((u) => [u.id, u.name]));
+  const teacherMap = new Map(staffUsers.map((u) => [u.id, u.displayName || u.name]));
 
   const openCreate = () => {
     setEditingClass(null);
@@ -134,6 +134,23 @@ export function ClassManagementPage({
     );
   };
 
+  const handleDeleteClass = async (cls: Classroom) => {
+    const enrolledCount = students.filter((s) => s.classId === cls.id).length;
+    const msg =
+      enrolledCount > 0
+        ? `Delete "${cls.name}" (${cls.classCode})? Its ${enrolledCount} enrolled student${enrolledCount === 1 ? '' : 's'} will become unassigned.`
+        : `Delete "${cls.name}" (${cls.classCode})?`;
+    if (!window.confirm(msg)) return;
+    setError('');
+    try {
+      await apiFetch(`/api/staff/classes/${cls.id}`, { method: 'DELETE' }, token);
+      setToast(`Classroom "${cls.name}" deleted.`);
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete class.');
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex justify-end">
@@ -197,14 +214,26 @@ export function ClassManagementPage({
                         {cls.name}
                       </h2>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(cls)}
-                      aria-label={`Edit ${cls.name}`}
-                      className="w-9 h-9 rounded-full bg-surface-container-low hover:bg-primary-container text-on-surface inline-flex items-center justify-center cursor-pointer"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(cls)}
+                        aria-label={`Edit ${cls.name}`}
+                        className="w-9 h-9 rounded-full bg-surface-container-low hover:bg-primary-container text-on-surface inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      {role === 'Administrator' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteClass(cls)}
+                          aria-label={`Delete ${cls.name}`}
+                          className="w-9 h-9 rounded-full bg-error-container hover:opacity-90 text-on-error-container inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
 
                   <div className="text-sm text-on-surface-variant flex flex-col gap-1">

@@ -27,12 +27,14 @@ export type AggregateStudent = {
 }
 
 export type StudentAvgAggregateOutputType = {
+  age: number | null
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
 }
 
 export type StudentSumAggregateOutputType = {
+  age: number | null
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
@@ -42,12 +44,15 @@ export type StudentMinAggregateOutputType = {
   id: string | null
   studentId: string | null
   name: string | null
+  fullName: string | null
+  age: number | null
   status: string | null
   authReference: string | null
   classId: string | null
   avatar: string | null
   pinSet: boolean | null
   pinHash: string | null
+  personalEmail: string | null
   guardianContact: string | null
   teacherNotes: string | null
   stars: number | null
@@ -66,12 +71,15 @@ export type StudentMaxAggregateOutputType = {
   id: string | null
   studentId: string | null
   name: string | null
+  fullName: string | null
+  age: number | null
   status: string | null
   authReference: string | null
   classId: string | null
   avatar: string | null
   pinSet: boolean | null
   pinHash: string | null
+  personalEmail: string | null
   guardianContact: string | null
   teacherNotes: string | null
   stars: number | null
@@ -90,12 +98,15 @@ export type StudentCountAggregateOutputType = {
   id: number
   studentId: number
   name: number
+  fullName: number
+  age: number
   status: number
   authReference: number
   classId: number
   avatar: number
   pinSet: number
   pinHash: number
+  personalEmail: number
   guardianContact: number
   teacherNotes: number
   stars: number
@@ -114,12 +125,14 @@ export type StudentCountAggregateOutputType = {
 
 
 export type StudentAvgAggregateInputType = {
+  age?: true
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
 }
 
 export type StudentSumAggregateInputType = {
+  age?: true
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
@@ -129,12 +142,15 @@ export type StudentMinAggregateInputType = {
   id?: true
   studentId?: true
   name?: true
+  fullName?: true
+  age?: true
   status?: true
   authReference?: true
   classId?: true
   avatar?: true
   pinSet?: true
   pinHash?: true
+  personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
   stars?: true
@@ -153,12 +169,15 @@ export type StudentMaxAggregateInputType = {
   id?: true
   studentId?: true
   name?: true
+  fullName?: true
+  age?: true
   status?: true
   authReference?: true
   classId?: true
   avatar?: true
   pinSet?: true
   pinHash?: true
+  personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
   stars?: true
@@ -177,12 +196,15 @@ export type StudentCountAggregateInputType = {
   id?: true
   studentId?: true
   name?: true
+  fullName?: true
+  age?: true
   status?: true
   authReference?: true
   classId?: true
   avatar?: true
   pinSet?: true
   pinHash?: true
+  personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
   stars?: true
@@ -289,12 +311,15 @@ export type StudentGroupByOutputType = {
   id: string
   studentId: string
   name: string
+  fullName: string
+  age: number | null
   status: string
   authReference: string
   classId: string
   avatar: string
   pinSet: boolean
   pinHash: string
+  personalEmail: string
   guardianContact: string
   teacherNotes: string
   stars: number
@@ -337,12 +362,15 @@ export type StudentWhereInput = {
   id?: Prisma.UuidFilter<"Student"> | string
   studentId?: Prisma.StringFilter<"Student"> | string
   name?: Prisma.StringFilter<"Student"> | string
+  fullName?: Prisma.StringFilter<"Student"> | string
+  age?: Prisma.IntNullableFilter<"Student"> | number | null
   status?: Prisma.StringFilter<"Student"> | string
   authReference?: Prisma.StringFilter<"Student"> | string
   classId?: Prisma.StringFilter<"Student"> | string
   avatar?: Prisma.StringFilter<"Student"> | string
   pinSet?: Prisma.BoolFilter<"Student"> | boolean
   pinHash?: Prisma.StringFilter<"Student"> | string
+  personalEmail?: Prisma.StringFilter<"Student"> | string
   guardianContact?: Prisma.StringFilter<"Student"> | string
   teacherNotes?: Prisma.StringFilter<"Student"> | string
   stars?: Prisma.IntFilter<"Student"> | number
@@ -362,12 +390,15 @@ export type StudentOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  fullName?: Prisma.SortOrder
+  age?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   authReference?: Prisma.SortOrder
   classId?: Prisma.SortOrder
   avatar?: Prisma.SortOrder
   pinSet?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
   stars?: Prisma.SortOrder
@@ -390,12 +421,15 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.StudentWhereInput[]
   NOT?: Prisma.StudentWhereInput | Prisma.StudentWhereInput[]
   name?: Prisma.StringFilter<"Student"> | string
+  fullName?: Prisma.StringFilter<"Student"> | string
+  age?: Prisma.IntNullableFilter<"Student"> | number | null
   status?: Prisma.StringFilter<"Student"> | string
   authReference?: Prisma.StringFilter<"Student"> | string
   classId?: Prisma.StringFilter<"Student"> | string
   avatar?: Prisma.StringFilter<"Student"> | string
   pinSet?: Prisma.BoolFilter<"Student"> | boolean
   pinHash?: Prisma.StringFilter<"Student"> | string
+  personalEmail?: Prisma.StringFilter<"Student"> | string
   guardianContact?: Prisma.StringFilter<"Student"> | string
   teacherNotes?: Prisma.StringFilter<"Student"> | string
   stars?: Prisma.IntFilter<"Student"> | number
@@ -415,12 +449,15 @@ export type StudentOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  fullName?: Prisma.SortOrder
+  age?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   authReference?: Prisma.SortOrder
   classId?: Prisma.SortOrder
   avatar?: Prisma.SortOrder
   pinSet?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
   stars?: Prisma.SortOrder
@@ -448,12 +485,15 @@ export type StudentScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Student"> | string
   studentId?: Prisma.StringWithAggregatesFilter<"Student"> | string
   name?: Prisma.StringWithAggregatesFilter<"Student"> | string
+  fullName?: Prisma.StringWithAggregatesFilter<"Student"> | string
+  age?: Prisma.IntNullableWithAggregatesFilter<"Student"> | number | null
   status?: Prisma.StringWithAggregatesFilter<"Student"> | string
   authReference?: Prisma.StringWithAggregatesFilter<"Student"> | string
   classId?: Prisma.StringWithAggregatesFilter<"Student"> | string
   avatar?: Prisma.StringWithAggregatesFilter<"Student"> | string
   pinSet?: Prisma.BoolWithAggregatesFilter<"Student"> | boolean
   pinHash?: Prisma.StringWithAggregatesFilter<"Student"> | string
+  personalEmail?: Prisma.StringWithAggregatesFilter<"Student"> | string
   guardianContact?: Prisma.StringWithAggregatesFilter<"Student"> | string
   teacherNotes?: Prisma.StringWithAggregatesFilter<"Student"> | string
   stars?: Prisma.IntWithAggregatesFilter<"Student"> | number
@@ -473,12 +513,15 @@ export type StudentCreateInput = {
   id?: string
   studentId: string
   name: string
+  fullName?: string
+  age?: number | null
   status?: string
   authReference?: string
   classId?: string
   avatar?: string
   pinSet?: boolean
   pinHash?: string
+  personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
   stars?: number
@@ -498,12 +541,15 @@ export type StudentUncheckedCreateInput = {
   id?: string
   studentId: string
   name: string
+  fullName?: string
+  age?: number | null
   status?: string
   authReference?: string
   classId?: string
   avatar?: string
   pinSet?: boolean
   pinHash?: string
+  personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
   stars?: number
@@ -523,12 +569,15 @@ export type StudentUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   authReference?: Prisma.StringFieldUpdateOperationsInput | string
   classId?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.StringFieldUpdateOperationsInput | string
   pinSet?: Prisma.BoolFieldUpdateOperationsInput | boolean
   pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
@@ -548,12 +597,15 @@ export type StudentUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   authReference?: Prisma.StringFieldUpdateOperationsInput | string
   classId?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.StringFieldUpdateOperationsInput | string
   pinSet?: Prisma.BoolFieldUpdateOperationsInput | boolean
   pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
@@ -573,12 +625,15 @@ export type StudentCreateManyInput = {
   id?: string
   studentId: string
   name: string
+  fullName?: string
+  age?: number | null
   status?: string
   authReference?: string
   classId?: string
   avatar?: string
   pinSet?: boolean
   pinHash?: string
+  personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
   stars?: number
@@ -598,12 +653,15 @@ export type StudentUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   authReference?: Prisma.StringFieldUpdateOperationsInput | string
   classId?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.StringFieldUpdateOperationsInput | string
   pinSet?: Prisma.BoolFieldUpdateOperationsInput | boolean
   pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
@@ -623,12 +681,15 @@ export type StudentUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   studentId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  age?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   authReference?: Prisma.StringFieldUpdateOperationsInput | string
   classId?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.StringFieldUpdateOperationsInput | string
   pinSet?: Prisma.BoolFieldUpdateOperationsInput | boolean
   pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
@@ -648,12 +709,15 @@ export type StudentCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  fullName?: Prisma.SortOrder
+  age?: Prisma.SortOrder
   status?: Prisma.SortOrder
   authReference?: Prisma.SortOrder
   classId?: Prisma.SortOrder
   avatar?: Prisma.SortOrder
   pinSet?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
   stars?: Prisma.SortOrder
@@ -670,6 +734,7 @@ export type StudentCountOrderByAggregateInput = {
 }
 
 export type StudentAvgOrderByAggregateInput = {
+  age?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
@@ -679,12 +744,15 @@ export type StudentMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  fullName?: Prisma.SortOrder
+  age?: Prisma.SortOrder
   status?: Prisma.SortOrder
   authReference?: Prisma.SortOrder
   classId?: Prisma.SortOrder
   avatar?: Prisma.SortOrder
   pinSet?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
   stars?: Prisma.SortOrder
@@ -703,12 +771,15 @@ export type StudentMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   studentId?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  fullName?: Prisma.SortOrder
+  age?: Prisma.SortOrder
   status?: Prisma.SortOrder
   authReference?: Prisma.SortOrder
   classId?: Prisma.SortOrder
   avatar?: Prisma.SortOrder
   pinSet?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
   stars?: Prisma.SortOrder
@@ -724,6 +795,7 @@ export type StudentMinOrderByAggregateInput = {
 }
 
 export type StudentSumOrderByAggregateInput = {
+  age?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
@@ -731,6 +803,14 @@ export type StudentSumOrderByAggregateInput = {
 
 export type StudentCreatebadgesInput = {
   set: string[]
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type BoolFieldUpdateOperationsInput = {
@@ -756,12 +836,15 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   studentId?: boolean
   name?: boolean
+  fullName?: boolean
+  age?: boolean
   status?: boolean
   authReference?: boolean
   classId?: boolean
   avatar?: boolean
   pinSet?: boolean
   pinHash?: boolean
+  personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
   stars?: boolean
@@ -781,12 +864,15 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   studentId?: boolean
   name?: boolean
+  fullName?: boolean
+  age?: boolean
   status?: boolean
   authReference?: boolean
   classId?: boolean
   avatar?: boolean
   pinSet?: boolean
   pinHash?: boolean
+  personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
   stars?: boolean
@@ -806,12 +892,15 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   studentId?: boolean
   name?: boolean
+  fullName?: boolean
+  age?: boolean
   status?: boolean
   authReference?: boolean
   classId?: boolean
   avatar?: boolean
   pinSet?: boolean
   pinHash?: boolean
+  personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
   stars?: boolean
@@ -831,12 +920,15 @@ export type StudentSelectScalar = {
   id?: boolean
   studentId?: boolean
   name?: boolean
+  fullName?: boolean
+  age?: boolean
   status?: boolean
   authReference?: boolean
   classId?: boolean
   avatar?: boolean
   pinSet?: boolean
   pinHash?: boolean
+  personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
   stars?: boolean
@@ -852,7 +944,7 @@ export type StudentSelectScalar = {
   prefReducedMotion?: boolean
 }
 
-export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "guardianContact" | "teacherNotes" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion", ExtArgs["result"]["student"]>
+export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "fullName" | "age" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "personalEmail" | "guardianContact" | "teacherNotes" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion", ExtArgs["result"]["student"]>
 
 export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Student"
@@ -861,12 +953,15 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     studentId: string
     name: string
+    fullName: string
+    age: number | null
     status: string
     authReference: string
     classId: string
     avatar: string
     pinSet: boolean
     pinHash: string
+    personalEmail: string
     guardianContact: string
     teacherNotes: string
     stars: number
@@ -1306,12 +1401,15 @@ export interface StudentFieldRefs {
   readonly id: Prisma.FieldRef<"Student", 'String'>
   readonly studentId: Prisma.FieldRef<"Student", 'String'>
   readonly name: Prisma.FieldRef<"Student", 'String'>
+  readonly fullName: Prisma.FieldRef<"Student", 'String'>
+  readonly age: Prisma.FieldRef<"Student", 'Int'>
   readonly status: Prisma.FieldRef<"Student", 'String'>
   readonly authReference: Prisma.FieldRef<"Student", 'String'>
   readonly classId: Prisma.FieldRef<"Student", 'String'>
   readonly avatar: Prisma.FieldRef<"Student", 'String'>
   readonly pinSet: Prisma.FieldRef<"Student", 'Boolean'>
   readonly pinHash: Prisma.FieldRef<"Student", 'String'>
+  readonly personalEmail: Prisma.FieldRef<"Student", 'String'>
   readonly guardianContact: Prisma.FieldRef<"Student", 'String'>
   readonly teacherNotes: Prisma.FieldRef<"Student", 'String'>
   readonly stars: Prisma.FieldRef<"Student", 'Int'>

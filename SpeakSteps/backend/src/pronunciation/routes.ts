@@ -426,13 +426,19 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
   student.use(deps.requireAuth(['Student']));
 
   async function visibleActivities(req: Request): Promise<ActivityWithTargets[]> {
-    const classId = await repo.findStudentClassId(authOf(req).sub);
+    const studentId = authOf(req).sub;
+    const classId = await repo.findStudentClassId(studentId);
     if (classId === null) throw new HttpError(403, 'Student profile not found.');
-    // TODO(LessonAssignment): when per-student assignments exist, filter by them here.
-    // Until then: published by a teacher of the student's class, for that class or all their classes.
     const teacherIds = await repo.listClassTeacherIds(classId);
     if (teacherIds.length === 0) return [];
     const rows = await repo.listPublishedForClass(classId, teacherIds);
+
+    if (repo.listAssignedActivityIdsForStudent) {
+      const assignedIds = new Set(await repo.listAssignedActivityIdsForStudent(studentId, classId));
+      if (assignedIds.size === 0) return [];
+      return rows.filter((a) => a.isPublished && assignedIds.has(a.id));
+    }
+
     return rows.filter((a) => a.isPublished && isActivityForClass(a, classId, teacherIds));
   }
 

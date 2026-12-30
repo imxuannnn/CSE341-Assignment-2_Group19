@@ -23,6 +23,7 @@ export function TeacherManagementPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTeacher, setEditingTeacher] = useState<StaffUser | null>(null);
   const [formName, setFormName] = useState('');
+  const [formDisplayName, setFormDisplayName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formClassId, setFormClassId] = useState('');
   const [formPassword, setFormPassword] = useState('');
@@ -40,6 +41,7 @@ export function TeacherManagementPage({
       .toLowerCase();
     return (
       t.name.toLowerCase().includes(q) ||
+      (t.displayName || '').toLowerCase().includes(q) ||
       t.email.toLowerCase().includes(q) ||
       assignedNames.includes(q)
     );
@@ -48,6 +50,7 @@ export function TeacherManagementPage({
   const openAdd = () => {
     setEditingTeacher(null);
     setFormName('');
+    setFormDisplayName('');
     setFormEmail('');
     setFormClassId('');
     setFormPassword('');
@@ -58,6 +61,7 @@ export function TeacherManagementPage({
   const openEdit = (teacher: StaffUser) => {
     setEditingTeacher(teacher);
     setFormName(teacher.name);
+    setFormDisplayName(teacher.displayName || '');
     setFormEmail(teacher.email);
     setFormClassId(teacher.assignedClassIds[0] || '');
     setFormPassword('');
@@ -123,6 +127,7 @@ export function TeacherManagementPage({
             method: 'PATCH',
             body: JSON.stringify({
               name: formName.trim(),
+              displayName: formDisplayName.trim(),
               email: formEmail.trim(),
               assignedClassIds,
               ...(formPassword.trim() ? { password: formPassword } : {}),
@@ -137,6 +142,7 @@ export function TeacherManagementPage({
             method: 'POST',
             body: JSON.stringify({
               name: formName.trim(),
+              displayName: formDisplayName.trim(),
               email: formEmail.trim(),
               role: 'Teacher',
               assignedClassIds,
@@ -256,7 +262,7 @@ export function TeacherManagementPage({
                     }
                   >
                     <td className="px-6 py-4 font-headline font-bold text-sm text-on-surface">
-                      {teacher.name}
+                      {teacher.displayName || teacher.name}
                     </td>
                     <td className="px-6 py-4 font-body text-sm text-on-surface-variant">
                       {teacher.email}
@@ -361,6 +367,16 @@ export function TeacherManagementPage({
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="Enter full name"
+                  className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-semibold">Display name</span>
+                <input
+                  type="text"
+                  value={formDisplayName}
+                  onChange={(e) => setFormDisplayName(e.target.value)}
+                  placeholder="e.g. Cikgu Ali"
                   className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
                 />
               </label>

@@ -63,6 +63,8 @@ export interface PronunciationRepository {
 
   /** Published activities by these authors that are open to a class. */
   listPublishedForClass(classId: string, authorIds: string[]): Promise<ActivityWithTargets[]>;
+  /** Activity ids included in lesson plans assigned directly to this student or their class. */
+  listAssignedActivityIdsForStudent?(studentId: string, classId: string): Promise<string[]>;
   /** Teachers of a class ('' = student has no class, so no teachers). */
   listClassTeacherIds(classId: string): Promise<string[]>;
   findStudentClassId(studentId: string): Promise<string | null>;
@@ -136,6 +138,15 @@ export function createPrismaPronunciationRepository(
         include: { targets: targetOrder },
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       });
+    },
+    async listAssignedActivityIdsForStudent(studentId, classId) {
+      const assignments = await getPrisma().lessonAssignment.findMany({
+        where: {
+          OR: [{ studentId }, ...(classId ? [{ classId }] : [])],
+        },
+        select: { plan: { select: { activityIds: true } } },
+      });
+      return [...new Set(assignments.flatMap((a) => a.plan.activityIds))];
     },
     async listClassTeacherIds(classId) {
       return listClassTeacherIds(getPrisma(), classId);

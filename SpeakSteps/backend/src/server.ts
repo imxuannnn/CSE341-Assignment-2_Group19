@@ -133,6 +133,8 @@ function toStaffDto(user: PrismaStaffUser): StaffUser {
   return {
     id: user.id,
     name: user.name,
+    displayName: user.displayName || user.name,
+    personalEmail: user.personalEmail || '',
     email: user.email,
     role: (user.role === 'Administrator' ? 'Administrator' : 'Teacher') as 'Administrator' | 'Teacher',
     status: (user.status === 'Pending' || user.status === 'Inactive' ? user.status : 'Active') as AccountStatus,
@@ -156,9 +158,12 @@ function toStudentDto(student: PrismaStudent): StudentProfile {
     id: student.id,
     studentId: student.studentId,
     name: student.name,
+    fullName: student.fullName || '',
+    age: student.age ?? null,
     classId: student.classId,
     avatar,
     pinSet: student.pinSet,
+    personalEmail: student.personalEmail || '',
     guardianContact: student.guardianContact,
     teacherNotes: student.teacherNotes,
     stars: student.stars,
@@ -921,6 +926,8 @@ async function startServer() {
       try {
         const prisma = getPrisma();
         const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+        const displayName =
+          typeof req.body?.displayName === 'string' ? req.body.displayName.trim() : '';
         const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
         const role = req.body?.role === 'Administrator' ? 'Administrator' : 'Teacher';
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -946,6 +953,7 @@ async function startServer() {
           data: {
             id: crypto.randomUUID(),
             name,
+            displayName,
             email,
             role,
             status: 'Active',
@@ -990,6 +998,7 @@ async function startServer() {
 
         const updateData: {
           name?: string;
+          displayName?: string;
           email?: string;
           role?: string;
           status?: string;
@@ -999,6 +1008,9 @@ async function startServer() {
 
         if (typeof req.body?.name === 'string' && req.body.name.trim()) {
           updateData.name = req.body.name.trim();
+        }
+        if (typeof req.body?.displayName === 'string') {
+          updateData.displayName = req.body.displayName.trim();
         }
         if (typeof req.body?.email === 'string' && req.body.email.trim().includes('@')) {
           const nextEmail = req.body.email.trim().toLowerCase();
@@ -1027,8 +1039,14 @@ async function startServer() {
           }
           updateData.status = req.body.status;
         }
-        if (typeof req.body?.password === 'string' && req.body.password.length >= 8) {
+        let passwordUpdated = false;
+        if (typeof req.body?.password === 'string' && req.body.password.length > 0) {
+          if (req.body.password.length < 6) {
+            res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+            return;
+          }
           updateData.passwordHash = hashSecret(req.body.password);
+          passwordUpdated = true;
         }
         if (Array.isArray(req.body?.assignedClassIds)) {
           const nextIds: string[] = req.body.assignedClassIds.filter(
@@ -1053,9 +1071,22 @@ async function startServer() {
           data: updateData,
         });
 
+        if (passwordUpdated) {
+          await prisma.activityLog.deleteMany({
+            where: {
+              action: {
+                contains: `Password reset requested (${updated.email}`,
+                mode: 'insensitive',
+              },
+            },
+          });
+        }
+
         await addActivityLog(
-          updated.name,
-          `Account updated (${updated.status}) by ${req.auth!.name}`,
+          updated.displayName || updated.name,
+          passwordUpdated
+            ? `Password reset by ${req.auth!.name}`
+            : `Account updated (${updated.status}) by ${req.auth!.name}`,
         );
         res.json({ user: toStaffDto(updated) });
       } catch (error) {
@@ -1177,14 +1208,26 @@ async function startServer() {
           return;
         }
 
-        const nextName =
-          typeof req.body?.displayName === 'string' && req.body.displayName.trim()
-            ? req.body.displayName.trim()
+        const nextFullName =
+          typeof req.body?.fullName === 'string' && req.body.fullName.trim()
+            ? req.body.fullName.trim()
             : user.name;
+        const nextDisplayName =
+          typeof req.body?.displayName === 'string'
+            ? req.body.displayName.trim()
+            : user.displayName;
+        const nextPersonalEmail =
+          typeof req.body?.personalEmail === 'string'
+            ? req.body.personalEmail.trim().toLowerCase()
+            : user.personalEmail;
 
         const updatedUser = await prisma.staffUser.update({
           where: { id: user.id },
-          data: { name: nextName },
+          data: {
+            name: nextFullName,
+            displayName: nextDisplayName,
+            personalEmail: nextPersonalEmail,
+          },
         });
 
         let settingsRow = await prisma.portalSettings.findUnique({ where: { id: 'default' } });
@@ -1225,6 +1268,146 @@ async function startServer() {
       } catch (error) {
         console.error('Update settings error:', error);
         res.status(500).json({ error: 'Unable to save settings.' });
+      }
+    },
+  );
+
+  app.post(
+    '/api/staff/change-password',
+    requireAuth(['Administrator', 'Teacher']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const currentPassword =
+          typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+        const newPassword =
+          typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+
+        if (!currentPassword || !newPassword) {
+          res.status(400).json({ error: 'Current password and new password are required.' });
+          return;
+        }
+        if (newPassword.length < 6) {
+          res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+          return;
+        }
+
+        const user = await prisma.staffUser.findUnique({ where: { id: req.auth!.sub } });
+        if (!user) {
+          res.status(404).json({ error: 'Account not found.' });
+          return;
+        }
+        if (!verifySecret(currentPassword, user.passwordHash)) {
+          res.status(400).json({ error: 'Current password is incorrect.' });
+          return;
+        }
+
+        await prisma.staffUser.update({
+          where: { id: user.id },
+          data: { passwordHash: hashSecret(newPassword) },
+        });
+        await addActivityLog(user.name, 'Updated account password');
+        res.json({ ok: true });
+      } catch (error) {
+        console.error('Change password error:', error);
+        res.status(500).json({ error: 'Unable to change password.' });
+      }
+    },
+  );
+
+  // Public: teacher requests a password reset message to the admin
+  app.post('/api/staff/forgot-password', async (req, res) => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      if (!email || !email.includes('@')) {
+        res.status(400).json({ error: 'Please enter a valid account email address.' });
+        return;
+      }
+      const prisma = getPrisma();
+      const user = await prisma.staffUser.findUnique({ where: { email } });
+      if (user) {
+        const contactNote = user.personalEmail
+          ? `Personal email: ${user.personalEmail}`
+          : 'No personal email saved yet';
+        await addActivityLog(
+          user.displayName || user.name,
+          `Password reset requested (${user.email} · ${contactNote})`,
+        );
+      } else {
+        await addActivityLog(
+          email,
+          'Password reset requested (email not matched to an active staff account)',
+        );
+      }
+      res.json({
+        ok: true,
+        message:
+          'Message sent to the admin. They will send your new password to your personal email.',
+      });
+    } catch (error) {
+      console.error('Forgot password request error:', error);
+      res.status(500).json({ error: 'Unable to send reset request right now.' });
+    }
+  });
+
+  // Public: student requests a PIN reset message to the admin
+  app.post('/api/student/forgot-pin', async (req, res) => {
+    try {
+      const studentRecordId =
+        typeof req.body?.studentRecordId === 'string' ? req.body.studentRecordId.trim() : '';
+      if (!isValidUuid(studentRecordId)) {
+        res.status(400).json({ error: 'Student profile not found.' });
+        return;
+      }
+      const prisma = getPrisma();
+      const stu = await prisma.student.findUnique({ where: { id: studentRecordId } });
+      if (!stu) {
+        res.status(404).json({ error: 'Student profile not found.' });
+        return;
+      }
+      const contactNote = stu.personalEmail
+        ? `Personal email: ${stu.personalEmail}`
+        : 'No personal email saved yet';
+      await addActivityLog(
+        `${stu.name} (${stu.studentId})`,
+        `PIN reset requested (${stu.studentId} · ${contactNote})`,
+      );
+      res.json({
+        ok: true,
+        message:
+          'Message sent to the admin! They will send your new PIN number to your personal email.',
+      });
+    } catch (error) {
+      console.error('Forgot PIN request error:', error);
+      res.status(500).json({ error: 'Unable to send message right now.' });
+    }
+  });
+
+  app.delete(
+    '/api/admin/password-reset-requests/:logId',
+    requireAuth(['Administrator']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const logId = String(req.params.logId);
+        const existing = await prisma.activityLog.findUnique({ where: { id: logId } });
+        const lower = existing?.action.toLowerCase() ?? '';
+        if (
+          !existing ||
+          (!lower.includes('password reset requested') && !lower.includes('pin reset requested'))
+        ) {
+          res.status(404).json({ error: 'Reset request not found.' });
+          return;
+        }
+        await prisma.activityLog.delete({ where: { id: logId } });
+        await addActivityLog(
+          existing.account,
+          `Reset request marked resolved by ${req.auth!.name}`,
+        );
+        res.json({ ok: true });
+      } catch (error) {
+        console.error('Resolve reset request error:', error);
+        res.status(500).json({ error: 'Unable to resolve reset request.' });
       }
     },
   );
@@ -1379,6 +1562,49 @@ async function startServer() {
     },
   );
 
+  app.delete(
+    '/api/staff/classes/:id',
+    requireAuth(['Administrator']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const classId = String(req.params.id);
+        const cls = await prisma.classroom.findUnique({ where: { id: classId } });
+        if (!cls) {
+          res.status(404).json({ error: 'Classroom not found.' });
+          return;
+        }
+
+        // Unassign enrolled students, remove class from teachers, drop class lesson assignments
+        await prisma.student.updateMany({
+          where: { classId: cls.id },
+          data: { classId: '' },
+        });
+        const teachersWithClass = await prisma.staffUser.findMany({
+          where: { assignedClassIds: { has: cls.id } },
+        });
+        for (const teacher of teachersWithClass) {
+          await prisma.staffUser.update({
+            where: { id: teacher.id },
+            data: {
+              assignedClassIds: teacher.assignedClassIds.filter((id) => id !== cls.id),
+            },
+          });
+        }
+        await prisma.lessonAssignment.deleteMany({
+          where: { classId: cls.id },
+        });
+
+        await prisma.classroom.delete({ where: { id: cls.id } });
+        await addActivityLog(cls.name, `Classroom deleted by ${req.auth!.name}`);
+        res.json({ ok: true });
+      } catch (error) {
+        console.error('Delete class error:', error);
+        res.status(500).json({ error: 'Unable to delete classroom.' });
+      }
+    },
+  );
+
   // --- Students CRUD (Admin & Teacher) ---
   app.post(
     '/api/staff/students',
@@ -1387,26 +1613,30 @@ async function startServer() {
       try {
         const prisma = getPrisma();
         const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-        const studentId =
-          typeof req.body?.studentId === 'string' ? req.body.studentId.trim().toUpperCase() : '';
         const classId = typeof req.body?.classId === 'string' ? req.body.classId : '';
         const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
         const avatar: AvatarKey = VALID_AVATARS.includes(req.body?.avatar)
           ? req.body.avatar
           : 'amina';
 
-        if (!name || !studentId || !/^\d{4}$/.test(pin)) {
+        if (!name || !/^\d{4}$/.test(pin)) {
           res.status(400).json({
-            error: 'Please provide Student Name, Student ID, and a valid 4-digit numeric PIN.',
+            error: 'Please provide Student Name and a valid 4-digit numeric PIN.',
           });
           return;
         }
 
-        const existing = await prisma.student.findUnique({ where: { studentId } });
-        if (existing) {
-          res.status(409).json({ error: 'A student with this Student ID already exists.' });
-          return;
+        // Auto-generate sequential Student ID (e.g. STU-109 -> STU-110)
+        const existingIds = await prisma.student.findMany({ select: { studentId: true } });
+        let maxNum = 100;
+        for (const row of existingIds) {
+          const m = /^STU-(\d+)$/i.exec(row.studentId);
+          if (m) {
+            const n = Number.parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
         }
+        const studentId = `STU-${maxNum + 1}`;
 
         const prefsRaw = req.body?.preferences || {};
         const preferences: StudentPreferences = {
@@ -1428,12 +1658,21 @@ async function startServer() {
             id: crypto.randomUUID(),
             studentId,
             name,
+            fullName: typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '',
+            age:
+              typeof req.body?.age === 'number' && Number.isInteger(req.body.age) && req.body.age > 0 && req.body.age < 120
+                ? req.body.age
+                : null,
             status: 'Active',
             authReference: studentId,
             classId,
             avatar,
             pinSet: true,
             pinHash: hashSecret(pin),
+            personalEmail:
+              typeof req.body?.personalEmail === 'string'
+                ? req.body.personalEmail.trim().toLowerCase()
+                : '',
             guardianContact:
               typeof req.body?.guardianContact === 'string' ? req.body.guardianContact.trim() : '',
             teacherNotes:
@@ -1498,10 +1737,13 @@ async function startServer() {
 
         const updateData: {
           name?: string;
+          fullName?: string;
+          age?: number | null;
           studentId?: string;
           authReference?: string;
           classId?: string;
           avatar?: string;
+          personalEmail?: string;
           guardianContact?: string;
           teacherNotes?: string;
           pinHash?: string;
@@ -1516,6 +1758,21 @@ async function startServer() {
 
         if (typeof req.body?.name === 'string' && req.body.name.trim()) {
           updateData.name = req.body.name.trim();
+        }
+        if (typeof req.body?.fullName === 'string') {
+          updateData.fullName = req.body.fullName.trim();
+        }
+        if (req.body?.age !== undefined) {
+          if (req.body.age === null || req.body.age === '') {
+            updateData.age = null;
+          } else {
+            const parsedAge = Number(req.body.age);
+            if (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120) {
+              res.status(400).json({ error: 'Age must be a whole number between 1 and 120.' });
+              return;
+            }
+            updateData.age = parsedAge;
+          }
         }
         if (typeof req.body?.studentId === 'string' && req.body.studentId.trim()) {
           const nextId = req.body.studentId.trim().toUpperCase();
@@ -1535,12 +1792,16 @@ async function startServer() {
         if (VALID_AVATARS.includes(req.body?.avatar)) {
           updateData.avatar = req.body.avatar;
         }
+        if (typeof req.body?.personalEmail === 'string') {
+          updateData.personalEmail = req.body.personalEmail.trim().toLowerCase();
+        }
         if (typeof req.body?.guardianContact === 'string') {
           updateData.guardianContact = req.body.guardianContact.trim();
         }
         if (typeof req.body?.teacherNotes === 'string') {
           updateData.teacherNotes = req.body.teacherNotes.trim();
         }
+        let pinUpdated = false;
         if (typeof req.body?.pin === 'string' && req.body.pin.trim() !== '') {
           const newPin = req.body.pin.trim();
           if (!/^\d{4}$/.test(newPin)) {
@@ -1549,6 +1810,7 @@ async function startServer() {
           }
           updateData.pinHash = hashSecret(newPin);
           updateData.pinSet = true;
+          pinUpdated = true;
         }
         if (req.body?.preferences && typeof req.body.preferences === 'object') {
           const p = req.body.preferences;
@@ -1564,11 +1826,79 @@ async function startServer() {
           data: updateData,
         });
 
-        await addActivityLog(updated.name, `Student profile updated by ${req.auth!.name}`);
+        if (pinUpdated) {
+          await prisma.activityLog.deleteMany({
+            where: {
+              action: {
+                contains: `PIN reset requested (${updated.studentId}`,
+                mode: 'insensitive',
+              },
+            },
+          });
+        }
+
+        await addActivityLog(
+          updated.name,
+          pinUpdated
+            ? `Student PIN reset by ${req.auth!.name}`
+            : `Student profile updated by ${req.auth!.name}`,
+        );
         res.json({ student: toStudentDto(updated) });
       } catch (error) {
         console.error('Update student error:', error);
         res.status(500).json({ error: 'Unable to update student profile.' });
+      }
+    },
+  );
+
+  // Student-only: save personal email (students cannot change their own PIN)
+  app.patch(
+    '/api/student/settings',
+    requireAuth(['Student']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const stu = await prisma.student.findUnique({ where: { id: req.auth!.sub } });
+        if (!stu) {
+          res.status(404).json({ error: 'Student profile not found.' });
+          return;
+        }
+        const updateData: {
+          fullName?: string;
+          age?: number | null;
+          personalEmail?: string;
+        } = {};
+        if (typeof req.body?.fullName === 'string') {
+          updateData.fullName = req.body.fullName.trim();
+        }
+        if (req.body?.age !== undefined) {
+          if (req.body.age === null || req.body.age === '') {
+            updateData.age = null;
+          } else {
+            const parsedAge = Number(req.body.age);
+            if (!Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120) {
+              res.status(400).json({ error: 'Age must be a whole number between 1 and 120.' });
+              return;
+            }
+            updateData.age = parsedAge;
+          }
+        }
+        if (typeof req.body?.personalEmail === 'string') {
+          const nextEmail = req.body.personalEmail.trim().toLowerCase();
+          if (nextEmail && !nextEmail.includes('@')) {
+            res.status(400).json({ error: 'Please enter a valid email address.' });
+            return;
+          }
+          updateData.personalEmail = nextEmail;
+        }
+        const updated = await prisma.student.update({
+          where: { id: stu.id },
+          data: updateData,
+        });
+        res.json({ student: toStudentDto(updated) });
+      } catch (error) {
+        console.error('Update student settings error:', error);
+        res.status(500).json({ error: 'Unable to save settings.' });
       }
     },
   );
@@ -1669,7 +1999,7 @@ async function startServer() {
           return;
         }
         const teacherIds = await listClassTeacherIds(prisma, stu.classId);
-        const [cls, allActivities, attempts, attAgg] = await Promise.all([
+        const [cls, allActivities, attempts, attAgg, planAssignments] = await Promise.all([
           stu.classId ? prisma.classroom.findUnique({ where: { id: stu.classId } }) : null,
           prisma.lessonActivity.findMany({
             where: { isPublished: true, createdBy: { in: teacherIds } },
@@ -1684,6 +2014,12 @@ async function startServer() {
             where: { studentId: stu.id },
             _sum: { starsEarned: true },
           }),
+          prisma.lessonAssignment.findMany({
+            where: {
+              OR: [{ studentId: stu.id }, ...(stu.classId ? [{ classId: stu.classId }] : [])],
+            },
+            select: { plan: { select: { activityIds: true } } },
+          }),
         ]);
 
         const attemptStars = attAgg._sum.starsEarned ?? 0;
@@ -1695,8 +2031,9 @@ async function startServer() {
               })
             : stu;
 
-        const activities = allActivities.filter((a) =>
-          isActivityForClass(a, stu.classId, teacherIds),
+        const assignedActivityIds = new Set(planAssignments.flatMap((a) => a.plan.activityIds));
+        const activities = allActivities.filter(
+          (a) => assignedActivityIds.has(a.id) && isActivityForClass(a, stu.classId, teacherIds),
         );
 
         res.json({

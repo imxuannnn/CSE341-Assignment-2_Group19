@@ -216,10 +216,10 @@ export async function runDemoSeed(): Promise<void> {
   const demoStudents = [
     {
       id: DEMO_AMINA_UUID,
-      studentId: 'DEMO-STU-001',
+      studentId: 'STU-101',
       name: 'Demo Amina',
       status: 'Active',
-      authReference: 'DEMO-STU-001',
+      authReference: 'STU-101',
       classId: DEMO_CLASS_A_ID,
       avatar: 'amina',
       pinSet: true,
@@ -240,10 +240,10 @@ export async function runDemoSeed(): Promise<void> {
     },
     {
       id: DEMO_DANIEL_UUID,
-      studentId: 'DEMO-STU-002',
+      studentId: 'STU-102',
       name: 'Demo Daniel',
       status: 'Active',
-      authReference: 'DEMO-STU-002',
+      authReference: 'STU-102',
       classId: DEMO_CLASS_B_ID,
       avatar: 'daniel',
       pinSet: true,
@@ -264,10 +264,10 @@ export async function runDemoSeed(): Promise<void> {
     },
     {
       id: DEMO_MEI_UUID,
-      studentId: 'DEMO-STU-003',
+      studentId: 'STU-103',
       name: 'Demo Mei',
       status: 'Active',
-      authReference: 'DEMO-STU-003',
+      authReference: 'STU-103',
       classId: DEMO_CLASS_C_ID,
       avatar: 'mei',
       pinSet: true,

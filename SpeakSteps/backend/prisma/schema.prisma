@@ -12,6 +12,8 @@ datasource db {
 model StaffUser {
   id               String   @id @default(uuid()) @map("userID") @db.Uuid
   name             String
+  displayName      String   @default("")
+  personalEmail    String   @default("")
   email            String   @unique @map("authReference")
   role             String
   status           String   @default("Active") @map("accountStatus")
@@ -37,12 +39,15 @@ model Student {
   id                  String   @id @default(uuid()) @map("userID") @db.Uuid
   studentId           String   @unique
   name                String
+  fullName            String   @default("")
+  age                 Int?
   status              String   @default("Active") @map("accountStatus")
   authReference       String   @default("")
   classId             String   @default("")
   avatar              String   @default("amina")
   pinSet              Boolean  @default(false)
   pinHash             String   @default("")
+  personalEmail       String   @default("")
   guardianContact     String   @default("")
   teacherNotes        String   @default("")
   stars               Int      @default(0)
