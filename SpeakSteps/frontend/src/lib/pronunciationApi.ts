@@ -148,6 +148,10 @@ export const studentPronunciationApi = {
     ),
 };
 
+/** True for a saved YouTube link (the server stores every YouTube link in this form). */
+export const isYouTubeLink = (link: string | undefined): boolean =>
+  Boolean(link?.startsWith('https://www.youtube.com/watch?v='));
+
 /** How to show a saved video link. The server stores only these forms (see normalizeVideoLink). */
 export function videoLinkPlayer(link: string): { kind: 'embed' | 'file'; src: string } {
   const youtube = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(link);

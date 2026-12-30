@@ -162,7 +162,7 @@ Student only:
 
 Targets that don't have reference audio yet are never shown to students.
 
-**Offline.** While online, the student dashboard caches assigned lessons, reference audio, pictures and videos in IndexedDB (`speaksteps-offline` v2). Uploaded videos download in the background after the lessons appear. Video links (`referenceVideoLink`: YouTube, Google Drive or a direct .mp4/.webm) are a backup and only play online. When the device is offline or the server is unavailable, lessons play from that cache.
+**Offline.** While online, the student dashboard caches assigned lessons, reference audio, pictures and videos in IndexedDB (`speaksteps-offline` v2). Uploaded videos download in the background after the lessons appear. Video links (`referenceVideoLink`: YouTube, Google Drive or a direct .mp4/.webm) are a backup and only play online. A YouTube link also gives students a **Watch on YouTube** button. When the device is offline or the server is unavailable, lessons play from that cache.
 
 **Service Worker.** `frontend/service-worker.js` saves the app itself so it opens without internet. It is written to `dist/sw.js` by `npm run build` and is not used by `npm run dev`. Browsers only allow it over HTTPS or on `localhost`. To try it locally, run `npm run dev:backend`, then `npm run build` and `npm run preview --prefix frontend`, and open http://localhost:4173. Signing in still needs the server. A signed-in student stays signed in when the page is refreshed (up to 8 hours) and is signed out when the tab is closed. Set `SESSION_SECRET` in `backend/.env`, otherwise restarting the backend signs everyone out.
 
