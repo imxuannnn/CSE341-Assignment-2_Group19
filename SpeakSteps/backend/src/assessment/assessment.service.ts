@@ -5,6 +5,7 @@ import type {
   Student as PrismaStudent,
 } from '../generated/prisma/client.ts';
 import { getPgPool, getPrisma } from '../lib/prisma.ts';
+import { isActivityForClass, listClassTeacherIds } from '../shared/classTeachers.ts';
 import { createPrismaRewardRepository } from '../rewards/repository.ts';
 import { buildSummary, type RewardSummary } from '../rewards/service.ts';
 import type {
@@ -418,6 +419,8 @@ export interface ActivityLookupRecord {
 export interface AssessmentDomainStore {
   findStudentById(studentId: string): Promise<StudentProfile | null>;
   findActivityById(activityId: string): Promise<ActivityLookupRecord | null>;
+  /** False when the activity exists but was not made by a teacher of the student's class for it. */
+  isActivityForStudent(activityId: string, classId: string): Promise<boolean>;
   awardStarsAndCompleteWord(studentId: string, starsEarned: number): Promise<StudentProfile>;
   findAttemptById(attemptId: string): Promise<PracticeAttemptWithResult | null>;
   isTeacherAssignedToStudent(teacherId: string, studentId: string): Promise<boolean>;
@@ -470,6 +473,19 @@ export function createPrismaAssessmentDomainStore(
       }
 
       return null;
+    },
+
+    async isActivityForStudent(activityId, classId) {
+      const prisma = getPrismaFn();
+      // Publication is not checked: recordings queued offline may sync after an unpublish.
+      const lesson = await prisma.lessonActivity.findUnique({
+        where: { id: activityId },
+        select: { createdBy: true, classIds: true },
+      });
+      return (
+        lesson !== null &&
+        isActivityForClass(lesson, classId, await listClassTeacherIds(prisma, classId))
+      );
     },
 
     async awardStarsAndCompleteWord(studentId, starsEarned) {
@@ -649,6 +665,15 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
           code: 'ACTIVITY_NOT_FOUND',
           message: 'Learning activity not found.',
           childMessage: 'We could not find that practice word. Please go back and pick another!',
+        });
+      }
+
+      if (activity && !(await domainStore.isActivityForStudent(activity.id, student.classId))) {
+        throw new AssessmentServiceError({
+          statusCode: 403,
+          code: 'ACTIVITY_NOT_ASSIGNED',
+          message: "This activity was not created by the student's teacher.",
+          childMessage: 'This word is not on your list. Please go back and pick another!',
         });
       }
 

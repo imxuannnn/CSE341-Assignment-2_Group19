@@ -3,6 +3,7 @@ import type {
   PrismaClient,
   PronunciationTarget as TargetRow,
 } from '../generated/prisma/client.ts';
+import { listClassTeacherIds } from '../shared/classTeachers.ts';
 
 export type { LessonActivityRow, TargetRow };
 
@@ -60,8 +61,10 @@ export interface PronunciationRepository {
   /** Marks the activity as changed so students' offline caches refresh. */
   touchActivity(id: string): Promise<void>;
 
-  /** Published activities visible to a class ('' = student has no class). */
-  listPublishedForClass(classId: string): Promise<ActivityWithTargets[]>;
+  /** Published activities by these authors that are open to a class. */
+  listPublishedForClass(classId: string, authorIds: string[]): Promise<ActivityWithTargets[]>;
+  /** Teachers of a class ('' = student has no class, so no teachers). */
+  listClassTeacherIds(classId: string): Promise<string[]>;
   findStudentClassId(studentId: string): Promise<string | null>;
   /** Class ids a teacher owns or is assigned to. */
   listTeacherClassIds(teacherId: string): Promise<string[]>;
@@ -75,7 +78,7 @@ export function createPrismaPronunciationRepository(
   return {
     async listActivitiesByCreator(createdBy) {
       return getPrisma().lessonActivity.findMany({
-        where: { OR: [{ createdBy }, { isPublished: true }] },
+        where: { createdBy },
         include: { targets: targetOrder },
         orderBy: { updatedAt: 'desc' },
       });
@@ -123,18 +126,19 @@ export function createPrismaPronunciationRepository(
       await getPrisma().lessonActivity.update({ where: { id }, data: { updatedAt: new Date() } });
     },
 
-    async listPublishedForClass(classId) {
+    async listPublishedForClass(classId, authorIds) {
       return getPrisma().lessonActivity.findMany({
         where: {
           isPublished: true,
-          OR: [
-            { classIds: { isEmpty: true } },
-            ...(classId ? [{ classIds: { has: classId } }] : []),
-          ],
+          createdBy: { in: authorIds },
+          OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }],
         },
         include: { targets: targetOrder },
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       });
+    },
+    async listClassTeacherIds(classId) {
+      return listClassTeacherIds(getPrisma(), classId);
     },
     async findStudentClassId(studentId) {
       const stu = await getPrisma().student.findUnique({

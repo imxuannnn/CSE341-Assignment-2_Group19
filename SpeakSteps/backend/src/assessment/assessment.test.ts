@@ -786,6 +786,7 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
 
   const students = new Map<string, StudentProfile>();
   const activities = new Map<string, ActivityLookupRecord>();
+  const foreignActivityIds = new Set<string>();
   const localFiles = new Map<string, { filePath: string; mimeType: SupportedAudioMimeType }>();
 
   let providerCalls = 0;
@@ -810,6 +811,9 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
     },
     async findActivityById(activityId) {
       return activities.get(activityId) ?? null;
+    },
+    async isActivityForStudent(activityId) {
+      return !foreignActivityIds.has(activityId);
     },
     async awardStarsAndCompleteWord(studentId, starsEarned) {
       const existing = students.get(studentId);
@@ -972,6 +976,7 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
     repoBundle = createInMemoryAssessmentRepo();
     students.clear();
     activities.clear();
+    foreignActivityIds.clear();
     localFiles.clear();
 
     students.set(
@@ -1050,6 +1055,23 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
     assert.equal(students.get(STUDENT_1_ID)!.stars, expectedStars);
     assert.equal(providerCalls, 1); // speech provider NOT called a second time
     assert.equal(rewardsEvalCalls, 1); // rewards NOT re-synced
+  });
+
+  test("rejects a recording for another teacher's activity without storing or scoring it", async () => {
+    foreignActivityIds.add('act-apple');
+    const fd = new FormData();
+    const wav = buildPcm16MonoWav({ durationMs: 1000, amplitude: 0.4 });
+    fd.append('audio', new Blob([wav], { type: 'audio/wav' }), 'attempt.wav');
+    fd.append('activityId', 'act-apple');
+    const res = await fetch(`${baseUrl}/api/assessments/attempts`, {
+      method: 'POST',
+      headers: { 'x-test-auth': `${STUDENT_1_ID}:Student` },
+      body: fd,
+    });
+    assert.equal(res.status, 403);
+    assert.equal(((await res.json()) as { code: string }).code, 'ACTIVITY_NOT_ASSIGNED');
+    assert.equal(providerCalls, 0);
+    assert.equal(repoBundle.attemptsById.size, 0);
   });
 
   test('near-silent WAV returns Inconclusive with 0 stars and skips external speech provider', async () => {
@@ -1493,6 +1515,7 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
                 difficultyLevel: 'BEGINNER',
                 isPublished: true,
                 classIds: [CLASS_ID],
+                createdBy: TEACHER_ID,
                 createdAt: FIXED_TIME,
               },
             ],

@@ -6,7 +6,7 @@ import express from 'express';
 import type { RequestHandler } from 'express';
 import type { UserRole } from '../types.ts';
 import type { StudentScope } from '../shared/studentScope.ts';
-import type { ActivityCatalog } from './activityCatalog.ts';
+import type { ActivityCatalog, ActivitySummary } from './activityCatalog.ts';
 import { MOCK_ACTIVITIES } from './mockActivities.ts';
 import type { AssignmentRow, LessonRepository, PlanRow } from './repository.ts';
 import { createLessonRouter } from './routes.ts';
@@ -50,9 +50,15 @@ const repo: LessonRepository = {
   },
 };
 
+const T2_ACTIVITY: ActivitySummary = { id: crypto.randomUUID(), title: 'T2 word', description: '', targetWords: ['x'], source: 'm2' };
+
 const catalog: ActivityCatalog = {
   async listForTeacher() { return [...MOCK_ACTIVITIES]; },
-  async resolve(ids) { return MOCK_ACTIVITIES.filter((m) => ids.includes(m.id)); },
+  async resolve(ids, authorIds) {
+    return [...MOCK_ACTIVITIES, T2_ACTIVITY].filter(
+      (m) => ids.includes(m.id) && (m !== T2_ACTIVITY || !authorIds || authorIds.includes(T2)),
+    );
+  },
 };
 
 const teacherClasses: Record<string, string[]> = { [T1]: [C1], [T2]: [C2] };
@@ -62,6 +68,8 @@ const scope: StudentScope = {
   async findClass(id) { return id === C1 || id === C2 ? { id, name: id } : null; },
   async classExists(id) { return id === C1 || id === C2; },
   async teacherClassIds(t) { return teacherClasses[t] ?? []; },
+  async classTeacherIds(c) { return Object.keys(teacherClasses).filter((t) => teacherClasses[t].includes(c)); },
+  isOwnStudent: (a, id) => scope.canAccessStudent(a, id),
   async canAccessStudent(a, id) {
     if (a.role === 'Student') return a.sub === id;
     return (teacherClasses[a.sub] ?? []).includes(studentClass[id]);
@@ -114,6 +122,23 @@ describe('lesson routes', () => {
     assert.equal((await call(`/staff/lesson-plans/${plan.id}`, t2, 'PUT', { title: 'Hacked' })).status, 404);
     assert.equal((await call(`/staff/lesson-plans/${plan.id}`, t2, 'DELETE')).status, 404);
     assert.equal((await call(`/staff/lesson-plans/${plan.id}`, t1, 'PUT', { title: 'Renamed' })).status, 200);
+  });
+
+  test("teachers cannot use another teacher's activities, and old ones drop out of the plan", async () => {
+    const body = { title: 'Borrowed', activityIds: ['mock-cat', T2_ACTIVITY.id] };
+    assert.equal((await call('/staff/lesson-plans', t1, 'POST', body)).status, 400);
+    assert.equal((await call('/staff/lesson-plans', t2, 'POST', body)).status, 201);
+
+    const legacy = await repo.createPlan({ ...body, description: '', goals: '', createdBy: T1 });
+    const { plan } = (await (await call(`/staff/lesson-plans/${legacy.id}`, t1)).json()) as { plan: { activityIds: string[] } };
+    assert.deepEqual(plan.activityIds, ['mock-cat']);
+  });
+
+  test("students do not receive plans from a teacher who does not teach them", async () => {
+    const stale = await repo.createPlan({ title: 'Old teacher', description: '', goals: '', activityIds: [], createdBy: T1 });
+    await repo.createAssignment({ planId: stale.id, studentId: S_OUT, assignedBy: T1, dueDate: null });
+    const res = (await (await call('/student/lesson-plans', `Student:${S_OUT}`)).json()) as { assignments: unknown[] };
+    assert.equal(res.assignments.length, 0);
   });
 
   test('assignment is limited to own students/classes and de-duplicated', async () => {

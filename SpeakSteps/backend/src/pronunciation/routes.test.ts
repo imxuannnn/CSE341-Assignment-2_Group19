@@ -39,7 +39,7 @@ function withTargets(a: LessonActivityRow): ActivityWithTargets {
 
 const repo: PronunciationRepository = {
   async listActivitiesByCreator(createdBy) {
-    return [...db.activities.values()].filter((a) => a.createdBy === createdBy || a.isPublished).map(withTargets);
+    return [...db.activities.values()].filter((a) => a.createdBy === createdBy).map(withTargets);
   },
   async findActivity(id) {
     const a = db.activities.get(id);
@@ -101,6 +101,10 @@ const repo: PronunciationRepository = {
   async touchActivity(id) {
     db.activities.set(id, { ...db.activities.get(id)!, updatedAt: new Date() });
   },
+  async listClassTeacherIds(classId) {
+    return [...db.teacherClasses].filter(([, ids]) => ids.includes(classId)).map(([id]) => id);
+  },
+  // Ignores authorIds on purpose: the route must enforce authorship itself.
   async listPublishedForClass(classId) {
     return [...db.activities.values()]
       .filter((a) => a.isPublished && (a.classIds.length === 0 || a.classIds.includes(classId)))
@@ -315,6 +319,12 @@ describe('teacher activity CRUD', () => {
     );
     assert.equal((await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherB)).status, 404);
     assert.equal((await uploadImage(target.id, teacherB)).status, 404);
+    assert.equal((await call('GET', '/staff/pronunciation/activities', teacherB)).body.activities.length, 0);
+  });
+
+  test("another teacher's published activity stays private too", async () => {
+    const { activity } = await publishedActivityWithOneTarget();
+    assert.equal((await call('GET', `/staff/pronunciation/activities/${activity.id}`, teacherB)).status, 404);
     assert.equal((await call('GET', '/staff/pronunciation/activities', teacherB)).body.activities.length, 0);
   });
 
@@ -569,6 +579,16 @@ describe('student access', () => {
     const inClass = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
     assert.equal(inClass.status, 200);
 
+    for (const other of [STUDENT_OTHER_CLASS, STUDENT_NO_CLASS]) {
+      const who = as('Student', other);
+      assert.deepEqual((await call('GET', '/student/pronunciation/activities', who)).body.activities, []);
+      assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, who)).status, 404);
+    }
+  });
+
+  test('an activity open to all classes only reaches the students of its author', async () => {
+    const { activity } = await publishedActivityWithOneTarget();
+    assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 200);
     for (const other of [STUDENT_OTHER_CLASS, STUDENT_NO_CLASS]) {
       const who = as('Student', other);
       assert.deepEqual((await call('GET', '/student/pronunciation/activities', who)).body.activities, []);

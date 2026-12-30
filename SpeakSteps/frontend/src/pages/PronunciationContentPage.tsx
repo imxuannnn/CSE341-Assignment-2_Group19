@@ -228,7 +228,7 @@ function ActivityList({
               <p className="text-xs text-on-surface-variant">
                 For:{' '}
                 {a.classIds.length === 0
-                  ? 'All students'
+                  ? 'All my classes'
                   : a.classIds.map((id) => classNames.get(id) ?? id).join(', ')}
               </p>
               <div className="pt-2 border-t border-outline-variant flex items-center justify-end gap-2">
@@ -454,7 +454,7 @@ function ActivityEditor({
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold text-on-surface mb-1">Assign to classes</legend>
           {classes.length === 0 ? (
-            <p className="text-xs text-on-surface-variant">You have no classes yet.</p>
+            <p className="text-xs text-on-surface-variant">You have no classes yet, so no students will see this activity until you have one.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {classes.map((c) => (
@@ -473,7 +473,7 @@ function ActivityEditor({
             </div>
           )}
           <span className="text-xs text-on-surface-variant">
-            Leave every class unticked to share this activity with all students.
+            Leave every class unticked to share this activity with all of your classes.
           </span>
           {fieldErrors.classIds ? (
             <span className="text-xs font-semibold text-error">{fieldErrors.classIds}</span>

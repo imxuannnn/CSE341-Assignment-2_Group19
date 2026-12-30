@@ -374,7 +374,7 @@ export default function App() {
         {staffRoute === 'teacher-lessons' && session.role === 'Teacher' ? (
           <LessonPlannerPage
             token={session.token}
-            students={workspace.students}
+            students={workspace.students.filter((s) => s.classId)}
             classes={workspace.classes}
           />
         ) : null}

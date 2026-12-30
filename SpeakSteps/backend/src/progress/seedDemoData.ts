@@ -482,6 +482,7 @@ export async function runDemoSeed(): Promise<void> {
     const rows = await prisma.lessonActivity.findMany({
       where: {
         isPublished: true,
+        createdBy: DEMO_TEACHER_UUID,
         OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }],
       },
       orderBy: { createdAt: 'asc' },

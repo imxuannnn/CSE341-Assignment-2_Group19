@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { isActivityForClass } from '../shared/classTeachers.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import type { AudioSpeedPref, AvatarKey, TextSizePref, UserRole } from '../types.ts';
 import type {
@@ -688,20 +689,29 @@ export function createPrismaProgressRepository(
             difficultyLevel: string;
             isPublished: boolean;
             classIds: string[];
+            createdBy: string;
             createdAt: Date;
           }>(
-            `SELECT "id"::text AS id, "title", "activityType", "difficultyLevel", "isPublished", "classIds", "createdAt"
+            `SELECT "id"::text AS id, "title", "activityType", "difficultyLevel", "isPublished", "classIds", "createdBy"::text AS "createdBy", "createdAt"
              FROM "lesson_activities"
              WHERE "isPublished" = true
              ORDER BY "createdAt" DESC`,
           );
 
+          // Same rule as the student portal: only activities by teachers of the student's class.
+          const classTeacherIds = student.classId
+            ? allTeachers
+                .filter(
+                  (t) =>
+                    t.id === classroomRow?.teacherId || t.assignedClassIds.includes(student.classId),
+                )
+                .map((t) => t.id)
+            : [];
           const matchingLessons = laRes.rows.filter((la) => {
-            const clsIds = Array.isArray(la.classIds) ? la.classIds : [];
+            const classIds = Array.isArray(la.classIds) ? la.classIds : [];
             return (
-              explicitlyAssignedIds.has(la.id) ||
-              clsIds.length === 0 ||
-              (Boolean(student.classId) && clsIds.includes(student.classId))
+              (explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy)) ||
+              isActivityForClass({ createdBy: la.createdBy, classIds }, student.classId, classTeacherIds)
             );
           });
 
@@ -1245,7 +1255,7 @@ export function createPrismaProgressRepository(
           );
 
           const visibleLessons = laRes.rows.filter(
-            (r) => Boolean(r.is_pub) || r.created_by === caller.userId || caller.role === 'Administrator',
+            (r) => r.created_by === caller.userId || caller.role === 'Administrator',
           );
 
           const targetsByLesson = new Map<

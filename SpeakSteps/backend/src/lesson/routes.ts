@@ -4,7 +4,8 @@
  *   Teacher / Admin  /api/staff/lesson-plans ...
  *   Student          /api/student/lesson-plans
  *
- * Teachers only see/edit their own plans and only assign to their own students/classes.
+ * Teachers only see/edit their own plans, fill them with their own activities, and only assign
+ * to their own students/classes. Students only receive plans from teachers of their class.
  * Activity lookups go exclusively through the injected ActivityCatalog.
  */
 import express from 'express';
@@ -81,9 +82,18 @@ export function createLessonRouter(deps: LessonRouterDeps) {
     return plan;
   }
 
-  async function assertKnownActivities(ids: string[]) {
+  /** Whose activities a staff member may use: teachers their own, admins anyone's. */
+  const authorsFor = (auth: AuthInfo) => (auth.role === 'Teacher' ? [auth.sub] : undefined);
+
+  /** Plan plus its usable activities; ids the caller may not use are left out so re-saving works. */
+  async function planWithActivities(auth: AuthInfo, plan: PlanRow, extra: Partial<LessonPlanDto> = {}) {
+    const activities = await catalog.resolve(plan.activityIds, authorsFor(auth));
+    return planDto(plan, { activityIds: activities.map((a) => a.id), activities, ...extra });
+  }
+
+  async function assertKnownActivities(auth: AuthInfo, ids: string[]) {
     if (ids.length === 0) return;
-    const known = new Set((await catalog.resolve(ids)).map((a) => a.id));
+    const known = new Set((await catalog.resolve(ids, authorsFor(auth))).map((a) => a.id));
     const unknown = ids.filter((id) => !known.has(id));
     if (unknown.length > 0) {
       throw invalid({ activityIds: 'One or more selected activities no longer exist.' });
@@ -113,7 +123,8 @@ export function createLessonRouter(deps: LessonRouterDeps) {
   staff.get(
     '/activities',
     handle(async (req, res) => {
-      res.json({ activities: await catalog.listForTeacher(authOf(req).sub) });
+      const auth = authOf(req);
+      res.json({ activities: await catalog.listForTeacher(auth.role === 'Teacher' ? auth.sub : undefined) });
     }),
   );
 
@@ -126,7 +137,7 @@ export function createLessonRouter(deps: LessonRouterDeps) {
         plans.map(async (p) => {
           const rows = await repo.listAssignments(p.id);
           const assignments = await Promise.all(rows.map(assignmentDto));
-          return planDto(p, {
+          return planWithActivities(auth, p, {
             assignmentCount: assignments.length,
             assignments,
           });
@@ -141,10 +152,10 @@ export function createLessonRouter(deps: LessonRouterDeps) {
     handle(async (req, res) => {
       const auth = authOf(req);
       const input = parsePlan(req.body) as Required<ReturnType<typeof parsePlan>>;
-      await assertKnownActivities(input.activityIds);
+      await assertKnownActivities(auth, input.activityIds);
       const plan = await repo.createPlan({ ...input, createdBy: auth.sub });
       log(auth, `Created lesson plan "${plan.title}"`);
-      res.status(201).json({ plan: planDto(plan, { activities: await catalog.resolve(plan.activityIds), assignmentCount: 0 }) });
+      res.status(201).json({ plan: await planWithActivities(auth, plan, { assignmentCount: 0 }) });
     }),
   );
 
@@ -154,8 +165,7 @@ export function createLessonRouter(deps: LessonRouterDeps) {
       const plan = await accessiblePlan(req, req.params.id);
       const assignments = await repo.listAssignments(plan.id);
       res.json({
-        plan: planDto(plan, {
-          activities: await catalog.resolve(plan.activityIds),
+        plan: await planWithActivities(authOf(req), plan, {
           assignmentCount: assignments.length,
         }),
         assignments: await Promise.all(assignments.map(assignmentDto)),
@@ -166,10 +176,10 @@ export function createLessonRouter(deps: LessonRouterDeps) {
   const update = handle(async (req, res) => {
     const plan = await accessiblePlan(req, req.params.id);
     const patch = parsePlan(req.body, true);
-    if (patch.activityIds) await assertKnownActivities(patch.activityIds);
+    if (patch.activityIds) await assertKnownActivities(authOf(req), patch.activityIds);
     const saved = await repo.updatePlan(plan.id, patch);
     log(authOf(req), `Updated lesson plan "${saved.title}"`);
-    res.json({ plan: planDto(saved, { activities: await catalog.resolve(saved.activityIds) }) });
+    res.json({ plan: await planWithActivities(authOf(req), saved) });
   });
   staff.put('/:id', update);
   staff.patch('/:id', update);
@@ -201,7 +211,7 @@ export function createLessonRouter(deps: LessonRouterDeps) {
       const input = parseAssignment(req.body);
 
       if (input.studentId) {
-        if (!(await scope.canAccessStudent(auth, input.studentId))) {
+        if (!(await scope.isOwnStudent(auth, input.studentId))) {
           throw invalid({ studentId: 'You can only assign plans to your own students.' });
         }
       } else if (!(await scope.canManageClass(auth, input.classId!))) {
@@ -244,7 +254,10 @@ export function createLessonRouter(deps: LessonRouterDeps) {
     handle(async (req, res) => {
       const me = await scope.findStudent(authOf(req).sub);
       if (!me) throw new HttpError(404, 'Student not found.');
-      const rows = await repo.listAssignmentsForStudent(me.id, me.classId);
+      const teacherIds = await scope.classTeacherIds(me.classId);
+      const rows = (await repo.listAssignmentsForStudent(me.id, me.classId)).filter((row) =>
+        teacherIds.includes(row.plan.createdBy),
+      );
 
       // One entry per plan; a direct assignment wins over a class one.
       const byPlan = new Map<string, (typeof rows)[number]>();
@@ -258,7 +271,7 @@ export function createLessonRouter(deps: LessonRouterDeps) {
           assignedVia: row.studentId ? ('student' as const) : ('class' as const),
           dueDate: row.dueDate ? row.dueDate.toISOString() : null,
           status: row.status,
-          plan: planDto(row.plan, { activities: await catalog.resolve(row.plan.activityIds) }),
+          plan: planDto(row.plan, { activities: await catalog.resolve(row.plan.activityIds, teacherIds) }),
         })),
       );
       res.json({ assignments: assigned });

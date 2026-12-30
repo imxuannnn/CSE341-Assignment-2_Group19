@@ -34,7 +34,7 @@ export function createRewardsRouter(deps: RewardsRouterDeps) {
       throw invalid({ studentId: 'Please choose a student.' });
     }
     if (!isUuid(id)) throw new HttpError(404, 'Student not found.');
-    if (!(await deps.scope.canAccessStudent(caller, id))) {
+    if (!(await deps.scope.isOwnStudent(caller, id))) {
       if (caller.role === 'Student') throw forbidden();
       throw new HttpError(404, 'Student not found.');
     }

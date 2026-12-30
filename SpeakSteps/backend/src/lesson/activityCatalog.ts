@@ -1,8 +1,8 @@
 /**
  * The ONLY place M3 looks up pronunciation activities.
  *
- * Today it reads M2's LessonActivity table (published activities, plus the teacher's own drafts)
- * and falls back to the placeholder list when M2 has nothing yet. To swap the source later,
+ * Today it reads M2's LessonActivity table (a teacher's own activities,
+ * drafts included) and falls back to the placeholder list when they have none yet. To swap the source later,
  * provide another `ActivityCatalog` implementation to the lesson router; nothing else changes.
  */
 import type { PrismaClient } from '../generated/prisma/client.ts';
@@ -12,10 +12,13 @@ import { MOCK_ACTIVITIES, MOCK_ACTIVITY_PREFIX, type ActivitySummary } from './m
 export type { ActivitySummary };
 
 export interface ActivityCatalog {
-  /** Activities a teacher may put into a plan. */
-  listForTeacher(teacherId: string): Promise<ActivitySummary[]>;
-  /** Known activities among `ids`, in the order given. Unknown ids are dropped. */
-  resolve(ids: string[]): Promise<ActivitySummary[]>;
+  /** Activities a teacher may put into a plan: their own. `undefined` = everyone's (administrators). */
+  listForTeacher(teacherId?: string): Promise<ActivitySummary[]>;
+  /**
+   * Known activities among `ids`, in the order given. Unknown ids are dropped,
+   * and so are activities by anyone outside `authorIds` when it is given.
+   */
+  resolve(ids: string[], authorIds?: string[]): Promise<ActivitySummary[]>;
 }
 
 type M2Row = {
@@ -42,16 +45,19 @@ export function createActivityCatalog(getPrisma: () => PrismaClient): ActivityCa
   return {
     async listForTeacher(teacherId) {
       const rows = await getPrisma().lessonActivity.findMany({
-        where: { OR: [{ isPublished: true }, { createdBy: teacherId }] },
+        where: teacherId ? { createdBy: teacherId } : undefined,
         include,
         orderBy: { createdAt: 'desc' },
       });
       return rows.length > 0 ? rows.map(fromM2) : [...MOCK_ACTIVITIES];
     },
-    async resolve(ids) {
+    async resolve(ids, authorIds) {
       const realIds = ids.filter(isUuid);
       const rows = realIds.length
-        ? await getPrisma().lessonActivity.findMany({ where: { id: { in: realIds } }, include })
+        ? await getPrisma().lessonActivity.findMany({
+            where: { id: { in: realIds }, ...(authorIds ? { createdBy: { in: authorIds } } : {}) },
+            include,
+          })
         : [];
       const real = new Map(rows.map((r) => [r.id, fromM2(r)]));
       return ids

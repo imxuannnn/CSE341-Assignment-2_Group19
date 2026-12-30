@@ -18,6 +18,7 @@ import type {
   StudentLessonActivity,
   UserRole,
 } from '../types.ts';
+import { isActivityForClass } from '../shared/classTeachers.ts';
 import { checkUpload, MEDIA_LABELS, MEDIA_LIMITS, type MediaKind, type MediaStorage } from './media.ts';
 import type {
   ActivityWithTargets,
@@ -211,12 +212,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
   teacher.get(
     '/activities/:id',
     handle(async (req, res) => {
-      const id = String(req.params.id);
-      if (!isUuid(id)) throw notFound('Activity');
-      const activity = await repo.findActivity(id);
-      if (!activity || (!activity.isPublished && activity.createdBy !== authOf(req).sub)) {
-        throw notFound('Activity');
-      }
+      const activity = await ownedActivity(req, String(req.params.id));
       res.json({ activity: toTeacherActivityDto(activity, activity.targets, true) });
     }),
   );
@@ -433,11 +429,11 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
     const classId = await repo.findStudentClassId(authOf(req).sub);
     if (classId === null) throw new HttpError(403, 'Student profile not found.');
     // TODO(LessonAssignment): when per-student assignments exist, filter by them here.
-    // Until then: published + (no classes set, or the student's class is listed).
-    const rows = await repo.listPublishedForClass(classId);
-    return rows.filter(
-      (a) => a.isPublished && (a.classIds.length === 0 || (classId !== '' && a.classIds.includes(classId))),
-    );
+    // Until then: published by a teacher of the student's class, for that class or all their classes.
+    const teacherIds = await repo.listClassTeacherIds(classId);
+    if (teacherIds.length === 0) return [];
+    const rows = await repo.listPublishedForClass(classId, teacherIds);
+    return rows.filter((a) => a.isPublished && isActivityForClass(a, classId, teacherIds));
   }
 
   student.get(
