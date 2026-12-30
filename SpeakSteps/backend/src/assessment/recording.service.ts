@@ -366,6 +366,18 @@ export function normalizeSupabaseUrl(rawUrl: string): {
   };
 }
 
+export const DEFAULT_RECORDINGS_BUCKET = 'pronunciation-recordings';
+
+export function resolveRecordingsBucketName(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const configured = cleanEnvValue(env.SUPABASE_RECORDINGS_BUCKET).replace(
+    /^\/+|\/+$/g,
+    '',
+  );
+  return configured || DEFAULT_RECORDINGS_BUCKET;
+}
+
 function getSupabaseStorageConfig(): {
   url: string;
   host: string;
@@ -374,7 +386,9 @@ function getSupabaseStorageConfig(): {
 } | null {
   const rawUrl = cleanEnvValue(process.env.SUPABASE_URL);
   const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
-  const bucket = cleanEnvValue(process.env.SUPABASE_STORAGE_BUCKET).replace(/^\/+|\/+$/g, '');
+  // Deliberately reads SUPABASE_RECORDINGS_BUCKET (never SUPABASE_STORAGE_BUCKET)
+  // so private student recordings are never sent to the public pronunciation-media bucket.
+  const bucket = resolveRecordingsBucketName(process.env);
   if (!rawUrl || !serviceRoleKey || !bucket) {
     return null;
   }

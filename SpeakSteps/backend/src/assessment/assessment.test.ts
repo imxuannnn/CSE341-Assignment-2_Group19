@@ -17,7 +17,6 @@ import type {
   StudentProgressResponseDto,
 } from '../progress/types.ts';
 import { STREAK_LEVELS } from '../rewards/catalogue.ts';
-import type { StudentRewardsOverviewDto } from '../rewards/service.ts';
 import type { StudentProfile, UserRole } from '../types.ts';
 import { createAssessmentRouter } from './assessment.controller.ts';
 import type {
@@ -32,6 +31,7 @@ import {
   toTeacherDetail,
   type ActivityLookupRecord,
   type AssessmentDomainStore,
+  type AssessmentRewardsPayload,
   type SubmitAudioAttemptResult,
 } from './assessment.service.ts';
 import type {
@@ -48,9 +48,11 @@ import type {
 import {
   AudioValidationError,
   buildSupabaseObjectPath,
+  DEFAULT_RECORDINGS_BUCKET,
   isPublishableOrAnonSupabaseKey,
   MAX_AUDIO_BYTES,
   normalizeSupabaseUrl,
+  resolveRecordingsBucketName,
   validateAudioBuffer,
 } from './recording.service.ts';
 import {
@@ -430,6 +432,21 @@ describe('Phase 2 Audio Validation (validateAudioBuffer)', () => {
     const serviceJwt = `hdr.${Buffer.from(JSON.stringify({ role: 'service_role' })).toString('base64url')}.sig`;
     assert.equal(isPublishableOrAnonSupabaseKey(anonJwt), true);
     assert.equal(isPublishableOrAnonSupabaseKey(serviceJwt), false);
+
+    // Ensure private student recordings bucket never falls back to public SUPABASE_STORAGE_BUCKET
+    assert.equal(
+      resolveRecordingsBucketName({
+        SUPABASE_STORAGE_BUCKET: 'pronunciation-media',
+      }),
+      DEFAULT_RECORDINGS_BUCKET,
+    );
+    assert.equal(
+      resolveRecordingsBucketName({
+        SUPABASE_STORAGE_BUCKET: 'pronunciation-media',
+        SUPABASE_RECORDINGS_BUCKET: ' "/custom-private-recordings/" ',
+      }),
+      'custom-private-recordings',
+    );
   });
 });
 
@@ -881,7 +898,7 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
       provider: mockProvider,
       store: domainStore,
       storeRecordingFn: fakeStoreRecording,
-      evaluateRewardsFn: async (studentId): Promise<StudentRewardsOverviewDto> => {
+      evaluateRewardsFn: async (studentId): Promise<AssessmentRewardsPayload> => {
         rewardsEvalCalls += 1;
         const stu = students.get(studentId)!;
         return {

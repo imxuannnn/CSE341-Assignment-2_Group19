@@ -36,6 +36,7 @@ export interface SubmitAudioPronunciationParams {
   studentId: string;
   activityId: string;
   word: string;
+  phonetic?: string;
   locale?: string;
   audioBlob: Blob;
   mimeType?: string;
@@ -161,6 +162,8 @@ function buildAudioAttemptFormData(params: {
   recordedAt: string;
   durationMs: number;
   locale: string;
+  targetText?: string;
+  targetPhoneme?: string;
 }): FormData {
   const formData = new FormData();
   formData.append(
@@ -173,6 +176,12 @@ function buildAudioAttemptFormData(params: {
   formData.append('recordedAt', params.recordedAt);
   formData.append('durationMs', String(params.durationMs));
   formData.append('locale', params.locale);
+  if (params.targetText) {
+    formData.append('targetText', params.targetText);
+  }
+  if (params.targetPhoneme) {
+    formData.append('targetPhoneme', params.targetPhoneme);
+  }
   return formData;
 }
 
@@ -224,6 +233,8 @@ export async function submitAudioPronunciationAttempt(
       recordedAt: params.recordedAt,
       durationMs: params.durationMs,
       locale,
+      targetText: params.word,
+      targetPhoneme: params.phonetic,
     });
 
     const response = await submitAudioAttempt(params.token, formData);
@@ -314,6 +325,7 @@ export async function syncPendingAudioAttempts(
           recordedAt: item.recordedAt,
           durationMs: item.durationMs,
           locale: item.locale,
+          targetText: item.word,
         });
 
         const res = await submitAudioAttempt(token, formData);

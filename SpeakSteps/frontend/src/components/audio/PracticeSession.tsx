@@ -53,6 +53,8 @@ export interface PracticeSessionProps {
   student: StudentProfile;
   isOffline?: boolean;
   hasNextWord?: boolean;
+  hideWordCard?: boolean;
+  filterHistoryByWord?: boolean;
   onBack?: () => void;
   onNextWord?: () => void;
   onAttemptCompleted?: (
@@ -181,6 +183,8 @@ export function PracticeSession({
   student,
   isOffline = false,
   hasNextWord = false,
+  hideWordCard = false,
+  filterHistoryByWord = false,
   onBack,
   onNextWord,
   onAttemptCompleted,
@@ -312,6 +316,7 @@ export function PracticeSession({
     void refreshAllHistory();
   }, [
     activity.id,
+    activity.word,
     refreshAllHistory,
     revokeAllHistoryBlobUrls,
     stopHistoryPlayback,
@@ -340,25 +345,32 @@ export function PracticeSession({
 
   // Merge local Pending Sync items above server history (deduplicated by clientAttemptId)
   const mergedHistoryItems: DisplayHistoryItem[] = useMemo(() => {
+    const normalizedWord = activity.word.trim().toLowerCase();
+    const matchesTargetWord = (wordValue: string) =>
+      !filterHistoryByWord || wordValue.trim().toLowerCase() === normalizedWord;
+
+    const filteredServer = historyItems.filter((item) =>
+      matchesTargetWord(item.targetText),
+    );
     const syncedClientIds = new Set(
-      historyItems
+      filteredServer
         .map((item) => item.clientAttemptId)
         .filter((id): id is string => Boolean(id)),
     );
 
     const localEntries: DisplayHistoryItem[] = pendingLocalItems
-      .filter((local) => !syncedClientIds.has(local.id))
+      .filter((local) => !syncedClientIds.has(local.id) && matchesTargetWord(local.word))
       .map((local) => ({
         attempt: buildLocalPendingAttemptDto(local),
         localAudioBlob: local.audioBlob,
       }));
 
-    const serverEntries: DisplayHistoryItem[] = historyItems.map((attempt) => ({
+    const serverEntries: DisplayHistoryItem[] = filteredServer.map((attempt) => ({
       attempt,
     }));
 
     return [...localEntries, ...serverEntries];
-  }, [historyItems, pendingLocalItems]);
+  }, [activity.word, filterHistoryByWord, historyItems, pendingLocalItems]);
 
   const handleListenReference = useCallback(() => {
     if (isPlayingReference) {
@@ -450,6 +462,7 @@ export function PracticeSession({
         studentId: student.id,
         activityId: activity.id,
         word: activity.word,
+        phonetic: activity.phonetic || undefined,
         locale: 'en-US',
         audioBlob: recording.blob,
         mimeType: recording.blob.type || 'audio/wav',
@@ -635,81 +648,83 @@ export function PracticeSession({
         </div>
       ) : null}
 
-      {/* 1. Target Word Card + Listen to Reference */}
-      <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 md:p-8 shadow-sm flex flex-col gap-5">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-          <div className="flex flex-col gap-2">
-            <span className="font-headline font-bold text-xs uppercase tracking-wider text-primary">
-              Word to Practise
-            </span>
-            <h2 className="font-headline font-bold text-4xl md:text-5xl text-on-surface tracking-tight">
-              {activity.word}
-            </h2>
-            {activity.phonetic ? (
-              <p className="font-mono font-semibold text-lg md:text-xl text-primary">
-                {activity.phonetic}
-              </p>
-            ) : null}
+      {/* 1. Target Word Card + Listen to Reference (hidden when embedded in StudentLessonPlayer) */}
+      {!hideWordCard ? (
+        <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 md:p-8 shadow-sm flex flex-col gap-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            <div className="flex flex-col gap-2">
+              <span className="font-headline font-bold text-xs uppercase tracking-wider text-primary">
+                Word to Practise
+              </span>
+              <h2 className="font-headline font-bold text-4xl md:text-5xl text-on-surface tracking-tight">
+                {activity.word}
+              </h2>
+              {activity.phonetic ? (
+                <p className="font-mono font-semibold text-lg md:text-xl text-primary">
+                  {activity.phonetic}
+                </p>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleListenReference}
+              aria-label={
+                isPlayingReference
+                  ? `Stop listening to ${activity.word}`
+                  : `Listen to reference pronunciation for ${activity.word}`
+              }
+              className="inline-flex items-center justify-center gap-3 min-h-[60px] px-7 py-3.5 rounded-2xl bg-tertiary-container text-on-tertiary-container border-2 border-tertiary font-headline font-bold text-base md:text-lg shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tertiary/30 shrink-0 cursor-pointer"
+            >
+              {isPlayingReference ? (
+                <>
+                  <Square
+                    className="w-5 h-5 fill-current shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>Stop Listening</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-6 h-6 shrink-0" aria-hidden="true" />
+                  <span>Listen to Reference</span>
+                </>
+              )}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleListenReference}
-            aria-label={
-              isPlayingReference
-                ? `Stop listening to ${activity.word}`
-                : `Listen to reference pronunciation for ${activity.word}`
-            }
-            className="inline-flex items-center justify-center gap-3 min-h-[60px] px-7 py-3.5 rounded-2xl bg-tertiary-container text-on-tertiary-container border-2 border-tertiary font-headline font-bold text-base md:text-lg shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-tertiary/30 shrink-0 cursor-pointer"
-          >
-            {isPlayingReference ? (
-              <>
-                <Square
-                  className="w-5 h-5 fill-current shrink-0"
-                  aria-hidden="true"
-                />
-                <span>Stop Listening</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-6 h-6 shrink-0" aria-hidden="true" />
-                <span>Listen to Reference</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Example Sentence & Articulation Tip */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activity.exampleSentence ? (
-            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-1">
-              <span className="font-headline font-bold text-xs uppercase tracking-wide text-on-surface-variant">
-                Example Sentence
-              </span>
-              <p className="font-body text-base text-on-surface leading-relaxed">
-                &ldquo;{activity.exampleSentence}&rdquo;
-              </p>
-            </div>
-          ) : null}
-
-          {activity.articulationTip ? (
-            <div className="rounded-2xl bg-primary-container/50 border border-primary/30 p-4 flex items-start gap-3">
-              <Lightbulb
-                className="w-5 h-5 text-primary shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div className="flex flex-col gap-1">
-                <span className="font-headline font-bold text-xs uppercase tracking-wide text-primary">
-                  Speaking Tip
+          {/* Example Sentence & Articulation Tip */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activity.exampleSentence ? (
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-1">
+                <span className="font-headline font-bold text-xs uppercase tracking-wide text-on-surface-variant">
+                  Example Sentence
                 </span>
-                <p className="font-body text-sm md:text-base text-on-surface leading-relaxed">
-                  {activity.articulationTip}
+                <p className="font-body text-base text-on-surface leading-relaxed">
+                  &ldquo;{activity.exampleSentence}&rdquo;
                 </p>
               </div>
-            </div>
-          ) : null}
-        </div>
-      </section>
+            ) : null}
+
+            {activity.articulationTip ? (
+              <div className="rounded-2xl bg-primary-container/50 border border-primary/30 p-4 flex items-start gap-3">
+                <Lightbulb
+                  className="w-5 h-5 text-primary shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div className="flex flex-col gap-1">
+                  <span className="font-headline font-bold text-xs uppercase tracking-wide text-primary">
+                    Speaking Tip
+                  </span>
+                  <p className="font-body text-sm md:text-base text-on-surface leading-relaxed">
+                    {activity.articulationTip}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {/* 2. Audio Recording -> Playback -> Assessment Feedback Loop */}
       {stage === 'record' ? (

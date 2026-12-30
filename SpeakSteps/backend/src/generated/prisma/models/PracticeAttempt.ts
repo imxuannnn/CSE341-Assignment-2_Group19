@@ -1059,10 +1059,6 @@ export type NullableFloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type PracticeAttemptCreateNestedOneWithoutAssessmentResultInput = {
   create?: Prisma.XOR<Prisma.PracticeAttemptCreateWithoutAssessmentResultInput, Prisma.PracticeAttemptUncheckedCreateWithoutAssessmentResultInput>
   connectOrCreate?: Prisma.PracticeAttemptCreateOrConnectWithoutAssessmentResultInput
