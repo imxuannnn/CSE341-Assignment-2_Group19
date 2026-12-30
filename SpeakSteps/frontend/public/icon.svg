@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SpeakSteps icon">
+  <rect width="512" height="512" rx="112" fill="#53338B" />
+  <circle cx="256" cy="256" r="196" fill="#EBDCFF" fill-opacity="0.16" />
+  <rect x="212" y="112" width="88" height="164" rx="44" fill="#FFFFFF" />
+  <path
+    d="M156 244c0 55.2 44.8 100 100 100s100-44.8 100-100"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+  <line x1="256" y1="344" x2="256" y2="396" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" />
+  <line x1="198" y1="396" x2="314" y2="396" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" />
+  <path
+    d="M388 192c22 24 22 76 0 100"
+    fill="none"
+    stroke="#FFD8E5"
+    stroke-width="20"
+    stroke-linecap="round"
+  />
+  <path
+    d="M124 192c-22 24-22 76 0 100"
+    fill="none"
+    stroke="#CBE6FF"
+    stroke-width="20"
+    stroke-linecap="round"
+  />
+</svg>

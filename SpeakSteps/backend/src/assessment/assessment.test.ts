@@ -25,8 +25,11 @@ import type {
   PracticeAttemptWithResult,
 } from './assessment.repository.ts';
 import {
+  AssessmentServiceError,
   createAssessmentService,
+  handleFailedAssessment,
   toStudentFeedback,
+  toTeacherDetail,
   type ActivityLookupRecord,
   type AssessmentDomainStore,
   type SubmitAudioAttemptResult,
@@ -694,6 +697,62 @@ describe('Child-Friendly Feedback Rules (toStudentFeedback)', () => {
     );
     assert.equal(inconclusive.feedbackCode, 'NO_SPEECH_DETECTED');
     assert.equal(inconclusive.canRetry, true);
+  });
+
+  test('toTeacherDetail formats numeric/word/phoneme breakdown and handleFailedAssessment marks attempt Failed with recoverable 502 error', async () => {
+    const repoBundle = createInMemoryAssessmentRepo();
+    const stu = makeStudentProfile({
+      id: crypto.randomUUID(),
+      studentId: 'STU-HELPER-1',
+      name: 'Farhan',
+      classId: 'cls-alpha',
+    });
+
+    const pending = await repoBundle.repo.createPendingAttempt({
+      studentId: stu.id,
+      activityId: 'act-apple',
+      word: 'Apple',
+      targetText: 'Apple',
+      audioUrl: '/api/assessments/recordings/att-helper-1',
+      durationMs: 1100,
+    });
+
+    const err = await handleFailedAssessment({
+      repo: repoBundle.repo,
+      attemptId: pending.id,
+      student: stu,
+      error: new Error('Azure timeout'),
+    });
+
+    assert.ok(err instanceof AssessmentServiceError);
+    assert.equal(err.statusCode, 502);
+    assert.equal(err.recoverable, true);
+    assert.equal(err.attempt?.assessmentStatus, 'Failed');
+    assert.equal(err.attempt?.attemptStatus, 'Failed');
+    assert.equal(err.feedback?.starsEarned, 0);
+
+    const detail = toTeacherDetail({
+      ...err.attempt!,
+      assessmentStatus: 'Assessed',
+      accuracyScore: 91,
+      pronunciationScore: 92,
+      fluencyScore: 90,
+      completenessScore: 100,
+      wordScores: [{ word: 'Apple', accuracyScore: 91, errorType: 'None' }],
+      phonemeScores: [{ phoneme: 'ae', accuracyScore: 94 }],
+      aiProvider: 'azure-speech',
+      providerVersion: 'v1',
+    });
+
+    assert.equal(detail.attemptId, pending.id);
+    assert.equal(detail.overallAccuracy, 91);
+    assert.equal(detail.pronunciationScore, 92);
+    assert.equal(detail.fluencyScore, 90);
+    assert.equal(detail.completenessScore, 100);
+    assert.equal(detail.wordScores.length, 1);
+    assert.equal(detail.phonemeScores.length, 1);
+    assert.equal(detail.aiProvider, 'azure-speech');
+    assert.equal(detail.audioUrl, '/api/assessments/recordings/att-helper-1');
   });
 });
 

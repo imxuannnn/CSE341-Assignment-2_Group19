@@ -175,6 +175,101 @@ function getChildFriendlyAudioValidationMessage(code: AudioValidationErrorCode):
   }
 }
 
+export interface TeacherDetailDto {
+  attemptId: string;
+  studentId: string;
+  activityId: string;
+  targetText: string;
+  recognizedText: string;
+  attemptStatus: AssessmentAttemptResponseDto['attemptStatus'];
+  assessmentStatus: AssessmentAttemptResponseDto['assessmentStatus'];
+  overallAccuracy: number | null;
+  pronunciationScore: number | null;
+  fluencyScore: number | null;
+  completenessScore: number | null;
+  wordScores: WordScoreDto[];
+  phonemeScores: PhonemeScoreDto[];
+  aiProvider: string | null;
+  providerVersion: string | null;
+  audioUrl: string | null;
+  durationMs: number | null;
+  recordedAt: string;
+  assessedAt: string | null;
+}
+
+export function toTeacherDetail(
+  attempt: AssessmentAttemptResponseDto,
+): TeacherDetailDto {
+  return {
+    attemptId: attempt.attemptId,
+    studentId: attempt.studentId,
+    activityId: attempt.activityId,
+    targetText: attempt.targetText,
+    recognizedText: attempt.spokenText,
+    attemptStatus: attempt.attemptStatus,
+    assessmentStatus: attempt.assessmentStatus,
+    overallAccuracy: attempt.accuracyScore,
+    pronunciationScore: attempt.pronunciationScore,
+    fluencyScore: attempt.fluencyScore,
+    completenessScore: attempt.completenessScore,
+    wordScores: attempt.wordScores,
+    phonemeScores: attempt.phonemeScores,
+    aiProvider: attempt.aiProvider,
+    providerVersion: attempt.providerVersion,
+    audioUrl: attempt.audioUrl,
+    durationMs: attempt.durationMs,
+    recordedAt: attempt.recordedAt,
+    assessedAt: attempt.assessedAt,
+  };
+}
+
+export async function handleFailedAssessment(params: {
+  repo: AssessmentRepository;
+  attemptId: string;
+  student: StudentProfile;
+  error: unknown;
+}): Promise<AssessmentServiceError> {
+  const errorMessage =
+    params.error instanceof Error
+      ? params.error.message
+      : 'Speech assessment service unavailable.';
+  const failedFeedback: StudentFeedbackDto = {
+    clarityLabel: 'Could Not Check Right Now',
+    feedbackMessage:
+      'We saved your voice recording safely, but our listening helper could not check it right now. Let’s try again in a moment!',
+    encouragementTip:
+      'Your recording is safe — tap Try Again whenever you are ready!',
+    feedbackCode: 'ASSESSMENT_UNAVAILABLE',
+    starsEarned: 0,
+    canRetry: true,
+  };
+
+  const failedRecord = await params.repo.markFailed(params.attemptId, {
+    attemptStatus: 'Failed',
+    syncStatus: 'SYNCED',
+    clarityLabel: failedFeedback.clarityLabel,
+    feedbackMessage: failedFeedback.feedbackMessage,
+    encouragementTip: failedFeedback.encouragementTip,
+    feedbackCode: failedFeedback.feedbackCode,
+    errorMessage,
+  });
+
+  const failedDto = toAssessmentAttemptResponseDto(failedRecord, {
+    idempotentReplay: false,
+    student: params.student,
+  });
+
+  return new AssessmentServiceError({
+    statusCode: 502,
+    code: 'SPEECH_PROVIDER_UNAVAILABLE',
+    message: errorMessage,
+    childMessage: failedFeedback.feedbackMessage,
+    recoverable: true,
+    attempt: failedDto,
+    feedback: failedFeedback,
+  });
+}
+
 export function toStudentFeedback(params: {
   status: 'Assessed' | 'Inconclusive';
   accuracyScore: number | null;
@@ -678,41 +773,11 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
           locale,
         });
       } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : 'Speech assessment service unavailable.';
-        const failedFeedback: StudentFeedbackDto = {
-          clarityLabel: 'Could Not Check Right Now',
-          feedbackMessage:
-            'We saved your voice recording safely, but our listening helper could not check it right now. Let’s try again in a moment!',
-          encouragementTip: 'Your recording is safe — tap Try Again whenever you are ready!',
-          feedbackCode: 'ASSESSMENT_UNAVAILABLE',
-          starsEarned: 0,
-          canRetry: true,
-        };
-
-        const failedRecord = await repo.markFailed(attemptId, {
-          attemptStatus: 'Failed',
-          syncStatus: 'SYNCED',
-          clarityLabel: failedFeedback.clarityLabel,
-          feedbackMessage: failedFeedback.feedbackMessage,
-          encouragementTip: failedFeedback.encouragementTip,
-          feedbackCode: failedFeedback.feedbackCode,
-          errorMessage,
-        });
-
-        const failedDto = toAssessmentAttemptResponseDto(failedRecord, {
-          idempotentReplay: false,
+        throw await handleFailedAssessment({
+          repo,
+          attemptId,
           student,
-        });
-
-        throw new AssessmentServiceError({
-          statusCode: 502,
-          code: 'SPEECH_PROVIDER_UNAVAILABLE',
-          message: errorMessage,
-          childMessage: failedFeedback.feedbackMessage,
-          recoverable: true,
-          attempt: failedDto,
-          feedback: failedFeedback,
+          error: err,
         });
       }
 
