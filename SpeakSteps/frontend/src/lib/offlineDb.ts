@@ -30,7 +30,7 @@ export interface LessonCacheEntry {
   updatedAt: string;
 }
 
-/** Downloaded reference audio / articulation image, keyed by its remote URL. */
+/** Downloaded articulation image / reference video, keyed by its remote URL. */
 export interface MediaBlobEntry {
   url: string;
   blob: Blob;

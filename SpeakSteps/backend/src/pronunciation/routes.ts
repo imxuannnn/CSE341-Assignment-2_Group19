@@ -88,7 +88,6 @@ export function toTargetDto(t: TargetRow): PronunciationTarget {
     lessonActivityId: t.lessonActivityId,
     targetText: t.targetText,
     phonemes: t.phonemes,
-    referenceAudioUrl: t.referenceAudioUrl,
     articulationGuidance: t.articulationGuidance,
     articulationImageUrl: t.articulationImageUrl,
     referenceVideoUrl: t.referenceVideoUrl,
@@ -115,11 +114,7 @@ function toTeacherActivityDto(a: LessonActivityRow, targets: TargetRow[], withTa
   };
 }
 
-/** A target is only shown to students once it has reference audio. */
-const isPlayable = (t: TargetRow) => t.referenceAudioUrl !== '';
-
 function toStudentActivityDto(a: ActivityWithTargets, withTargets: boolean): StudentLessonActivity {
-  const playable = a.targets.filter(isPlayable);
   return {
     id: a.id,
     title: a.title,
@@ -127,18 +122,14 @@ function toStudentActivityDto(a: ActivityWithTargets, withTargets: boolean): Stu
     activityType: a.activityType as LessonActivityType,
     difficultyLevel: a.difficultyLevel as DifficultyLevel,
     updatedAt: a.updatedAt.toISOString(),
-    targetCount: playable.length,
-    ...(withTargets ? { targets: playable.map(toTargetDto) } : {}),
+    targetCount: a.targets.length,
+    ...(withTargets ? { targets: a.targets.map(toTargetDto) } : {}),
   };
 }
 
 /** Reasons an activity cannot be published yet ([] = ready). */
 export function publishProblems(targets: TargetRow[]): string[] {
-  if (targets.length === 0) return ['Add at least one target word before publishing.'];
-  const missingAudio = targets.filter((t) => !isPlayable(t)).map((t) => `"${t.targetText}"`);
-  return missingAudio.length > 0
-    ? [`Upload reference audio for: ${missingAudio.join(', ')}.`]
-    : [];
+  return targets.length === 0 ? ['Add at least one target word before publishing.'] : [];
 }
 
 // --- Router ---
@@ -250,7 +241,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       const activity = await ownedActivity(req, String(req.params.id));
       await repo.deleteActivity(activity.id); // targets cascade
       for (const t of activity.targets) {
-        removeMedia(t.referenceAudioPath);
+        removeMedia(t.referenceAudioPath); // recordings from before audio uploads were removed
         removeMedia(t.articulationImagePath);
         removeMedia(t.referenceVideoPath);
       }
@@ -374,7 +365,6 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
     };
 
   const mediaFields = {
-    audio: { url: 'referenceAudioUrl', path: 'referenceAudioPath' },
     image: { url: 'articulationImageUrl', path: 'articulationImagePath' },
     video: { url: 'referenceVideoUrl', path: 'referenceVideoPath' },
   } as const;
@@ -395,7 +385,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       .catch(next);
   };
 
-  for (const kind of ['audio', 'image', 'video'] as const) {
+  for (const kind of ['image', 'video'] as const) {
     const fields = mediaFields[kind];
 
     teacher.put(
@@ -453,7 +443,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
   student.get(
     '/activities',
     handle(async (req, res) => {
-      const rows = (await visibleActivities(req)).filter((a) => a.targets.some(isPlayable));
+      const rows = (await visibleActivities(req)).filter((a) => a.targets.length > 0);
       res.json({ activities: rows.map((a) => toStudentActivityDto(a, false)) });
     }),
   );
@@ -464,7 +454,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       const id = String(req.params.id);
       if (!isUuid(id)) throw notFound('Activity');
       const match = (await visibleActivities(req)).find((a) => a.id === id);
-      if (!match || !match.targets.some(isPlayable)) throw notFound('Activity');
+      if (!match || match.targets.length === 0) throw notFound('Activity');
       res.json({ activity: toStudentActivityDto(match, true) });
     }),
   );

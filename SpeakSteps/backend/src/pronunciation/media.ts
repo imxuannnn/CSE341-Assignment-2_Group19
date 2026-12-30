@@ -1,16 +1,14 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-export type MediaKind = 'audio' | 'image' | 'video';
+export type MediaKind = 'image' | 'video';
 
 export const MEDIA_LABELS: Record<MediaKind, string> = {
-  audio: 'Audio',
   image: 'Image',
   video: 'Video',
 };
 
 export const MEDIA_LIMITS: Record<MediaKind, number> = {
-  audio: 10 * 1024 * 1024,
   image: 5 * 1024 * 1024,
   // Short mouth-movement clips only: students' devices download these for offline use.
   video: 20 * 1024 * 1024,
@@ -25,29 +23,12 @@ interface MediaFormat {
 const ascii = (b: Buffer, start: number, text: string) =>
   b.length >= start + text.length && b.toString('latin1', start, start + text.length) === text;
 
-const isMp3 = (b: Buffer) =>
-  ascii(b, 0, 'ID3') || (b.length > 1 && b[0] === 0xff && (b[1]! & 0xe0) === 0xe0);
-const isAdts = (b: Buffer) => b.length > 1 && b[0] === 0xff && (b[1]! & 0xf6) === 0xf0;
 const isIsoMedia = (b: Buffer) => ascii(b, 4, 'ftyp');
-const isWav = (b: Buffer) => ascii(b, 0, 'RIFF') && ascii(b, 8, 'WAVE');
-const isOgg = (b: Buffer) => ascii(b, 0, 'OggS');
 const isWebm = (b: Buffer) =>
   b.length > 3 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
 
 // SVG is deliberately not accepted: it can carry script.
 export const ALLOWED_MEDIA: Record<MediaKind, Record<string, MediaFormat>> = {
-  audio: {
-    'audio/mpeg': { ext: 'mp3', sniff: isMp3 },
-    'audio/mp3': { ext: 'mp3', sniff: isMp3 },
-    'audio/mp4': { ext: 'm4a', sniff: isIsoMedia },
-    'audio/x-m4a': { ext: 'm4a', sniff: isIsoMedia },
-    'audio/aac': { ext: 'aac', sniff: (b) => isAdts(b) || isIsoMedia(b) },
-    'audio/wav': { ext: 'wav', sniff: isWav },
-    'audio/x-wav': { ext: 'wav', sniff: isWav },
-    'audio/wave': { ext: 'wav', sniff: isWav },
-    'audio/ogg': { ext: 'ogg', sniff: isOgg },
-    'audio/webm': { ext: 'webm', sniff: isWebm },
-  },
   image: {
     'image/png': {
       ext: 'png',
