@@ -75,7 +75,7 @@ export function createPrismaPronunciationRepository(
   return {
     async listActivitiesByCreator(createdBy) {
       return getPrisma().lessonActivity.findMany({
-        where: { createdBy },
+        where: { OR: [{ createdBy }, { isPublished: true }] },
         include: { targets: targetOrder },
         orderBy: { updatedAt: 'desc' },
       });

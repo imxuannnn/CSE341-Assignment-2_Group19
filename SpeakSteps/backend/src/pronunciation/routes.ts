@@ -220,7 +220,12 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
   teacher.get(
     '/activities/:id',
     handle(async (req, res) => {
-      const activity = await ownedActivity(req, String(req.params.id));
+      const id = String(req.params.id);
+      if (!isUuid(id)) throw notFound('Activity');
+      const activity = await repo.findActivity(id);
+      if (!activity || (!activity.isPublished && activity.createdBy !== authOf(req).sub)) {
+        throw notFound('Activity');
+      }
       res.json({ activity: toTeacherActivityDto(activity, activity.targets, true) });
     }),
   );
