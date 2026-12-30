@@ -1420,21 +1420,6 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
         findFirst: async () => null,
         findMany: async () => [],
       },
-      learningActivity: {
-        findMany: async () => [
-          {
-            id: ACTIVITY_ID,
-            word: 'Apple',
-            category: 'Everyday Foods',
-            phonetic: '/æ/ /p/ /əl/',
-            articulationTip: 'Open wide for /æ/.',
-            exampleSentence: 'I eat a red apple.',
-            classIds: [CLASS_ID],
-            createdBy: 'Cikgu Hana',
-            createdAt: FIXED_TIME,
-          },
-        ],
-      },
       practiceAttempt: {
         findMany: async () => allAttemptRows(),
       },
@@ -1477,7 +1462,54 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
             table_name: 'pronunciation_assessments',
             column_name,
           }));
-          return { rows: [...paCols, ...assessCols] };
+          const lessonCols = [
+            'id',
+            'title',
+            'activityType',
+            'difficultyLevel',
+            'isPublished',
+            'classIds',
+            'createdAt',
+          ].map((column_name) => ({
+            table_name: 'lesson_activities',
+            column_name,
+          }));
+          const targetCols = ['lessonActivityId', 'targetText', 'phonemes', 'orderIndex'].map(
+            (column_name) => ({
+              table_name: 'pronunciation_targets',
+              column_name,
+            }),
+          );
+          return { rows: [...paCols, ...assessCols, ...lessonCols, ...targetCols] };
+        }
+
+        if (sql.includes('FROM "lesson_activities"')) {
+          return {
+            rows: [
+              {
+                id: ACTIVITY_ID,
+                title: 'Apple',
+                activityType: 'WORD',
+                difficultyLevel: 'BEGINNER',
+                isPublished: true,
+                classIds: [CLASS_ID],
+                createdAt: FIXED_TIME,
+              },
+            ],
+          };
+        }
+
+        if (sql.includes('FROM "pronunciation_targets"')) {
+          return {
+            rows: [
+              {
+                lessonActivityId: ACTIVITY_ID,
+                targetText: 'Apple',
+                phonemes: ['/æ/', '/p/', '/əl/'],
+                orderIndex: 0,
+              },
+            ],
+          };
         }
 
         if (sql.includes('FROM "practice_attempts"')) {

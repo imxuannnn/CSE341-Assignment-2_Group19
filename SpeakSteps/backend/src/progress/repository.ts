@@ -602,12 +602,11 @@ export function createPrismaProgressRepository(
       const schema = await getSchemaMap();
       const pool = getPool();
 
-      const [classroomRow, allTeachers, legacyActivities, legacyAttempts] = await Promise.all([
+      const [classroomRow, allTeachers, legacyAttempts] = await Promise.all([
         student.classId
           ? prisma.classroom.findUnique({ where: { id: student.classId } })
           : Promise.resolve(null),
         prisma.staffUser.findMany({ where: { role: 'Teacher' } }),
-        prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
         prisma.practiceAttempt.findMany({
           where: { studentId: student.id },
           orderBy: { createdAt: 'desc' },
@@ -640,7 +639,7 @@ export function createPrismaProgressRepository(
         }
       }
 
-      // 1. Gather Assigned Activities (legacy LearningActivity + LessonActivity / explicit assignments if present)
+      // 1. Gather Assigned Activities from lesson_activities & pronunciation_targets (single source of truth)
       const assignedActivitiesMap = new Map<string, RawAssignedActivity>();
 
       // Explicit student/class assignment IDs if a lesson_assignments or activity_assignments table exists
@@ -677,30 +676,6 @@ export function createPrismaProgressRepository(
         } catch {
           // Ignore optional assignment table error
         }
-      }
-
-      for (const act of legacyActivities) {
-        const assignedToClass =
-          act.classIds.length === 0 ||
-          (Boolean(student.classId) && act.classIds.includes(student.classId)) ||
-          explicitlyAssignedIds.has(act.id);
-
-        if (!assignedToClass) continue;
-
-        assignedActivitiesMap.set(act.id, {
-          id: act.id,
-          title: act.word,
-          category: act.category,
-          activityType: 'WORD',
-          difficultyLevel: null,
-          targetWords: [
-            {
-              word: act.word,
-              phonemes: parsePhonemesText(act.phonetic),
-            },
-          ],
-          createdAt: act.createdAt,
-        });
       }
 
       // Check Module 2: lesson_activities & pronunciation_targets
@@ -1016,7 +991,6 @@ export function createPrismaProgressRepository(
       }
 
       // Build unified RawAttemptRecord list from practice_attempts (+ linked assessments) and standalone assessment attempts
-      const allLegacyActivitiesById = new Map(legacyActivities.map((a) => [a.id, a]));
       const attempts: RawAttemptRecord[] = [];
 
       for (const pa of legacyAttempts) {
@@ -1057,8 +1031,7 @@ export function createPrismaProgressRepository(
         );
 
         const assignedAct = assignedActivitiesMap.get(pa.activityId);
-        const legacyAct = allLegacyActivitiesById.get(pa.activityId);
-        const activityName = assignedAct?.title ?? legacyAct?.word ?? null;
+        const activityName = assignedAct?.title ?? null;
 
         const targetPhonemes =
           parsePhonemesText(extra.targetPhonemes ?? extra.phonemes) ||
@@ -1068,7 +1041,7 @@ export function createPrismaProgressRepository(
             ? targetPhonemes
             : assignedAct?.targetWords.find(
                 (tw) => tw.word.toLowerCase() === pa.word.toLowerCase(),
-              )?.phonemes ?? parsePhonemesText(legacyAct?.phonetic);
+              )?.phonemes ?? [];
 
         const audioVal =
           linked.audio_val ??
@@ -1204,11 +1177,10 @@ export function createPrismaProgressRepository(
       const pool = getPool();
       const schema = await getSchemaMap();
 
-      const [allClasses, allStudents, allTeachers, legacyActivities] = await Promise.all([
+      const [allClasses, allStudents, allTeachers] = await Promise.all([
         prisma.classroom.findMany({ orderBy: { createdAt: 'asc' } }),
         prisma.student.findMany({ orderBy: { studentId: 'asc' } }),
         prisma.staffUser.findMany({ where: { role: 'Teacher' } }),
-        prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
       ]);
 
       const allowedClassIds =
@@ -1348,37 +1320,6 @@ export function createPrismaProgressRepository(
           }
         } catch {
           // Gracefully degrade if M2 tables are missing or differ in live database
-        }
-      }
-
-      // Legacy LearningActivity records
-      for (const act of legacyActivities) {
-        if (
-          allowedClassIds &&
-          act.classIds.length > 0 &&
-          !act.classIds.some((cid) => allowedClassIds.has(cid))
-        ) {
-          continue;
-        }
-        const phonemes = parsePhonemesText(act.phonetic);
-        availableActivities.push({
-          id: act.id,
-          title: act.word,
-          source: 'learning_activity',
-          activityType: 'WORD',
-          category: act.category || 'Word Practice',
-          targetWords: [act.word],
-          targetPhonemes: phonemes,
-        });
-
-        const key = act.word.trim().toLowerCase().replace(/\s+/g, ' ');
-        if (key && !referenceMediaByWord[key]) {
-          referenceMediaByWord[key] = {
-            targetWord: act.word.trim(),
-            phonemes,
-            referenceAudioUrl: null,
-            activityType: 'WORD',
-          };
         }
       }
 
