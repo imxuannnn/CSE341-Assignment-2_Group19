@@ -52,7 +52,8 @@ export function createPrismaStudentScope(getPrisma: () => PrismaClient): Student
       const student = await scope.findStudent(studentId);
       if (!student) return false;
       if (auth.role === 'Administrator') return true;
-      if (!student.classId) return false;
+      // Match M1 (/api/workspace & PUT /api/staff/students/:id): teachers can access unassigned students.
+      if (!student.classId) return true;
       return (await scope.teacherClassIds(auth.sub)).includes(student.classId);
     },
     async canManageClass(auth, classId) {

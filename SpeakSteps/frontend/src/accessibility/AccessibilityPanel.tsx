@@ -183,17 +183,36 @@ function StaffPanel({ token, students }: { token: string; students: { id: string
   const { settings, update, lastApplyMs } = useAccessibility();
   const [studentId, setStudentId] = useState(students[0]?.id ?? '');
   const [studentSettings, setStudentSettings] = useState<AccessibilitySettings | null>(null);
+  const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<Status>(IDLE);
+
+  useEffect(() => {
+    if (students.length === 0) {
+      setStudentId('');
+    } else if (!students.some((s) => s.id === studentId)) {
+      setStudentId(students[0].id);
+    }
+  }, [students, studentId]);
 
   useEffect(() => {
     if (!studentId) return;
     let active = true;
     setStudentSettings(null);
+    setLoading(true);
     setStatus(IDLE);
     staffAccessibilityApi
       .get(studentId, token)
-      .then((s) => active && setStudentSettings(s))
-      .catch((e: Error) => active && setStatus({ kind: 'error', message: e.message }));
+      .then((s) => {
+        if (!active) return;
+        setStudentSettings(s);
+      })
+      .catch((e: Error) => {
+        if (!active) return;
+        setStatus({ kind: 'error', message: e.message });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -233,9 +252,9 @@ function StaffPanel({ token, students }: { token: string; students: { id: string
             </label>
             {studentSettings ? (
               <SettingsControls value={studentSettings} onChange={onStudentChange} />
-            ) : (
+            ) : loading ? (
               <p className="font-body text-on-surface-variant">Loading…</p>
-            )}
+            ) : null}
             <StatusLine status={status} />
           </>
         )}
