@@ -1,0 +1,19 @@
+{
+  "name": "SpeakSteps — English Pronunciation Learning",
+  "short_name": "SpeakSteps",
+  "description": "A calm, encouraging English pronunciation learning platform for children at PPDK USM.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#53338B",
+  "background_color": "#FEF7FF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

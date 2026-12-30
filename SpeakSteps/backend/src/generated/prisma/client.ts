@@ -77,6 +77,11 @@ export type PronunciationTarget = Prisma.PronunciationTargetModel
  */
 export type PracticeAttempt = Prisma.PracticeAttemptModel
 /**
+ * Model AssessmentResult
+ * 
+ */
+export type AssessmentResult = Prisma.AssessmentResultModel
+/**
  * Model ActivityLog
  * 
  */
@@ -91,3 +96,18 @@ export type RolePermission = Prisma.RolePermissionModel
  * 
  */
 export type PortalSettings = Prisma.PortalSettingsModel
+/**
+ * Model LessonPlan
+ * 
+ */
+export type LessonPlan = Prisma.LessonPlanModel
+/**
+ * Model LessonAssignment
+ * 
+ */
+export type LessonAssignment = Prisma.LessonAssignmentModel
+/**
+ * Model RewardTransaction
+ * 
+ */
+export type RewardTransaction = Prisma.RewardTransactionModel

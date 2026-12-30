@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import {
+  Accessibility,
   Activity,
   AudioLines,
+  ClipboardList,
   AudioWaveform,
   BookOpenCheck,
   GraduationCap,
@@ -30,6 +32,8 @@ export type StaffRoute =
   | 'teacher-activities'
   | 'teacher-pronunciation'
   | 'teacher-progress'
+  | 'teacher-lessons'
+  | 'staff-accessibility'
   | 'staff-settings';
 
 interface StaffLayoutProps {
@@ -65,7 +69,9 @@ export function StaffLayout({
     { route: 'admin-teachers', label: 'Teacher Management', icon: GraduationCap },
     { route: 'staff-students', label: 'Student Management', icon: Smile },
     { route: 'staff-classes', label: 'Class Management', icon: Users },
+    { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
     { route: 'admin-roles', label: 'Role & Permissions', icon: ShieldCheck },
+    { route: 'staff-accessibility', label: 'Accessibility', icon: Accessibility },
     { route: 'staff-settings', label: 'Settings', icon: Settings },
   ];
 
@@ -75,7 +81,9 @@ export function StaffLayout({
     { route: 'staff-classes', label: 'My Classes', icon: Users },
     { route: 'teacher-activities', label: 'Learning Activities', icon: BookOpenCheck },
     { route: 'teacher-pronunciation', label: 'Pronunciation Content', icon: AudioLines },
+    { route: 'teacher-lessons', label: 'Lesson Plans', icon: ClipboardList },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
+    { route: 'staff-accessibility', label: 'Accessibility', icon: Accessibility },
     { route: 'staff-settings', label: 'Settings', icon: Settings },
   ];
 
@@ -223,9 +231,11 @@ export function StaffLayout({
               <h1 className="font-headline font-bold text-2xl text-on-surface truncate">
                 {title}
               </h1>
-              <p className="font-body text-sm text-on-surface-variant truncate">
-                {subtitle}
-              </p>
+              {subtitle ? (
+                <p className="font-body text-sm text-on-surface-variant truncate">
+                  {subtitle}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex items-center gap-3 shrink-0">
