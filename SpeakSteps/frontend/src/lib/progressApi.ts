@@ -467,3 +467,370 @@ export function formatShortDate(iso: string | null): string {
     month: 'short',
   });
 }
+
+// ============================================================
+// REPORT GENERATION & PDF EXPORT DTOs + API HELPERS
+// ============================================================
+
+export type ReportPronunciationStatus =
+  | 'Consistent'
+  | 'Practising'
+  | 'Needs Focus'
+  | 'Not Yet Assessed';
+
+export type ReportTrendLabel =
+  | 'Improving'
+  | 'Steady'
+  | 'Needs Review'
+  | 'Not Enough Assessment Data';
+
+export interface ReportClassOptionDto {
+  classId: string;
+  classCode: string;
+  name: string;
+  teacherName: string | null;
+  studentCount: number;
+}
+
+export interface RecommendedActivityRefDto {
+  id: string;
+  title: string;
+  source: 'lesson_activity' | 'learning_activity';
+  activityType: string;
+  category: string;
+  targetWords: string[];
+  targetPhonemes: string[];
+}
+
+export interface ReportCapabilitiesDto {
+  lessonPlansAvailable: boolean;
+  lessonActivitiesAvailable: boolean;
+}
+
+export interface ClassReportSummaryDto {
+  classId: string;
+  classCode: string;
+  className: string;
+  teacherName: string;
+  reportingPeriodLabel: string;
+  totalStudents: number;
+  studentsWithRecordedPractice: number;
+  studentsWithValidAssessments: number;
+  totalPracticeAttempts: number;
+  validAssessmentCount: number;
+  unassessedOrInconclusiveAttempts: number;
+  averagePronunciationAccuracy: number | null;
+  assignedActivitiesTotal: number;
+  completedActivitiesTotal: number;
+  activityCompletionAvailable: boolean;
+  completionRatePct: number | null;
+  practiceDurationSeconds: number | null;
+  practiceDurationAvailable: boolean;
+}
+
+export interface ClassSoundPatternSummaryDto {
+  patternKey: string;
+  patternLabel: string;
+  description: string;
+  consistentCount: number;
+  practisingCount: number;
+  needsFocusCount: number;
+  notYetAssessedCount: number;
+  totalStudents: number;
+  classAverageAccuracy: number | null;
+  sampleTargetWords: string[];
+}
+
+export interface ClassStrengthPatternItemDto {
+  subject: string;
+  averageAccuracy: number;
+  studentCount: number;
+  sampleWords: string[];
+}
+
+export interface ClassImprovingPatternItemDto {
+  subject: string;
+  averageGainPct: number;
+  earlierAverage: number;
+  recentAverage: number;
+  studentCount: number;
+}
+
+export interface ClassDifficultyItemDto {
+  soundOrPattern: string;
+  affectedStudentCount: number;
+  averageAccuracy: number;
+  targetWords: string[];
+  difficultyNote: string;
+}
+
+export interface ClassAttentionStudentRowDto {
+  studentUuid: string;
+  studentCode: string;
+  studentName: string;
+  areaRequiringAttention: string;
+  currentStatus: ReportPronunciationStatus;
+  suggestedFocus: string;
+  practiceContextNote: string | null;
+}
+
+export interface ClassTeachingRecommendationDto {
+  id: string;
+  priorityArea: string;
+  recommendation: string;
+  rationale: string;
+  suggestedTargetWords: string[];
+  recommendedActivity: RecommendedActivityRefDto | null;
+  suggestedObjective: string;
+}
+
+export interface ClassProgressReportDto {
+  reportType: 'class';
+  generatedAt: string;
+  institutionName: string;
+  dateRange: DateRangeEcho;
+  capabilities: ReportCapabilitiesDto;
+  classSummary: ClassReportSummaryDto;
+  pronunciationOverview: ClassSoundPatternSummaryDto[];
+  strengthsAndImprovements: {
+    strongPatterns: ClassStrengthPatternItemDto[];
+    improvingPatterns: ClassImprovingPatternItemDto[];
+    progressHighlights: string[];
+    hasHistoricalComparisonData: boolean;
+  };
+  commonDifficulties: ClassDifficultyItemDto[];
+  studentsRequiringAttention: ClassAttentionStudentRowDto[];
+  teachingRecommendations: {
+    items: ClassTeachingRecommendationDto[];
+    existingClassPlanGoals: string[];
+    teacherRemarks: string;
+    plannedActions: string;
+  };
+}
+
+export interface IndividualReportSummaryDto {
+  studentUuid: string;
+  studentCode: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  classCode: string;
+  teacherName: string | null;
+  learningLevel: string | null;
+  reportingPeriodLabel: string;
+  totalPracticeAttempts: number;
+  validAssessmentCount: number;
+  unassessedOrInconclusiveAttempts: number;
+  assignedActivities: number;
+  completedActivities: number;
+  activitiesInProgress: number;
+  completionRatePct: number | null;
+  activePracticeDays: number;
+  practiceDurationSeconds: number | null;
+  practiceDurationAvailable: boolean;
+  overallAccuracy: number | null;
+  overallStatus: ReportPronunciationStatus;
+  developmentSummary: string;
+  existingLearningGoals: string[];
+}
+
+export interface StudentSoundSkillRowDto {
+  soundOrPattern: string;
+  categoryLabel: string;
+  currentStatus: ReportPronunciationStatus;
+  currentAccuracy: number | null;
+  previousAccuracy: number | null;
+  trend: ReportTrendLabel;
+  validAssessmentCount: number;
+  unassessedAttemptCount: number;
+  targetWords: string[];
+}
+
+export interface StudentWordExampleDto {
+  targetWord: string;
+  targetSoundOrPhoneme: string;
+  status: ReportPronunciationStatus;
+  latestAccuracy: number | null;
+  bestAccuracy: number | null;
+  totalAttempts: number;
+  validAssessmentCount: number;
+  observation: string;
+  referenceAudioUrl: string | null;
+  studentAudioUrl: string | null;
+  recordedAttemptId: string | null;
+}
+
+export interface PositionOrContextRowDto {
+  label: string;
+  status: ReportPronunciationStatus;
+  averageAccuracy: number | null;
+  validAssessmentCount: number;
+  recordedAttemptCount: number;
+  exampleTargets: string[];
+}
+
+export interface StudentNextStepRecommendationDto {
+  id: string;
+  prioritySoundOrPattern: string;
+  reason: string;
+  suggestedTargetWords: string[];
+  recommendedActivity: RecommendedActivityRefDto | null;
+  suggestedLearningObjective: string;
+  expectedProgressIndicator: string;
+}
+
+export interface IndividualStudentReportDto {
+  reportType: 'individual';
+  generatedAt: string;
+  institutionName: string;
+  dateRange: DateRangeEcho;
+  capabilities: ReportCapabilitiesDto;
+  studentSummary: IndividualReportSummaryDto;
+  skillAnalysis: {
+    patternGroups: StudentSoundSkillRowDto[];
+    phonemeSkills: StudentSoundSkillRowDto[];
+  };
+  wordExamples: StudentWordExampleDto[];
+  positionAndContext: {
+    wordPositions: PositionOrContextRowDto[];
+    pronunciationContexts: PositionOrContextRowDto[];
+  };
+  improvementTrend: {
+    points: AccuracyTrendPointDto[];
+    hasEnoughDataForComparison: boolean;
+    earlierPeriodAverage: number | null;
+    recentPeriodAverage: number | null;
+    overallTrend: ReportTrendLabel;
+    improvingPatterns: string[];
+    consistentPatterns: string[];
+    limitedImprovementAreas: string[];
+    insufficientDataAreas: string[];
+  };
+  recommendedNextSteps: StudentNextStepRecommendationDto[];
+  teacherRemarks: {
+    savedTeacherNotes: string;
+    remarks: string;
+  };
+}
+
+export async function fetchAuthorizedReportClasses(
+  token: string,
+): Promise<{ classes: ReportClassOptionDto[]; capabilities: ReportCapabilitiesDto }> {
+  return apiFetch<{ classes: ReportClassOptionDto[]; capabilities: ReportCapabilitiesDto }>(
+    '/api/progress/reports/classes',
+    {},
+    token,
+  );
+}
+
+export async function fetchClassProgressReport(
+  classId: string,
+  dateQuery: DateRangeQuery,
+  token: string,
+): Promise<ClassProgressReportDto> {
+  const qs = buildDateParams(dateQuery).toString();
+  return apiFetch<ClassProgressReportDto>(
+    `/api/progress/reports/class/${encodeURIComponent(classId)}?${qs}`,
+    {},
+    token,
+  );
+}
+
+export async function fetchIndividualStudentReport(
+  studentId: string,
+  dateQuery: DateRangeQuery,
+  token: string,
+): Promise<IndividualStudentReportDto> {
+  const qs = buildDateParams(dateQuery).toString();
+  return apiFetch<IndividualStudentReportDto>(
+    `/api/progress/reports/student/${encodeURIComponent(studentId)}?${qs}`,
+    {},
+    token,
+  );
+}
+
+function extractDownloadFilename(contentDisposition: string | null, fallback: string): string {
+  if (!contentDisposition) return fallback;
+  const match = /filename="?([^";]+)"?/i.exec(contentDisposition);
+  return match?.[1]?.trim() || fallback;
+}
+
+async function postReportPdfDownload(
+  url: string,
+  body: Record<string, unknown>,
+  fallbackFilename: string,
+  token: string,
+): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(errData?.error || `PDF export failed (HTTP ${res.status}).`);
+  }
+
+  const blob = await res.blob();
+  const filename = extractDownloadFilename(
+    res.headers.get('content-disposition'),
+    fallbackFilename,
+  );
+  return { blob, filename };
+}
+
+export async function downloadClassProgressReportPdf(
+  classId: string,
+  params: DateRangeQuery & { teacherRemarks?: string; plannedActions?: string },
+  token: string,
+): Promise<{ blob: Blob; filename: string }> {
+  return postReportPdfDownload(
+    `/api/progress/reports/class/${encodeURIComponent(classId)}/pdf`,
+    {
+      range: params.range,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      teacherRemarks: params.teacherRemarks ?? '',
+      plannedActions: params.plannedActions ?? '',
+    },
+    `speaksteps-class-report-${classId}.pdf`,
+    token,
+  );
+}
+
+export async function downloadIndividualStudentReportPdf(
+  studentId: string,
+  params: DateRangeQuery & { teacherRemarks?: string },
+  token: string,
+): Promise<{ blob: Blob; filename: string }> {
+  return postReportPdfDownload(
+    `/api/progress/reports/student/${encodeURIComponent(studentId)}/pdf`,
+    {
+      range: params.range,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      teacherRemarks: params.teacherRemarks ?? '',
+    },
+    `speaksteps-student-report-${studentId}.pdf`,
+    token,
+  );
+}
+
+export async function saveStudentTeacherRemarks(
+  studentUuid: string,
+  teacherNotes: string,
+  token: string,
+): Promise<void> {
+  await apiFetch<unknown>(
+    `/api/staff/students/${encodeURIComponent(studentUuid)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ teacherNotes }),
+    },
+    token,
+  );
+}

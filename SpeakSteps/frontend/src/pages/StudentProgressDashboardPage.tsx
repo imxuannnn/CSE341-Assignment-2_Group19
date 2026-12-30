@@ -8,6 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  FileText,
   GraduationCap,
   RefreshCw,
   Search,
@@ -29,6 +30,10 @@ import {
   ProgressDetailHeader,
 } from '../components/progress/ProgressDetailHeader.tsx';
 import { PronunciationAnalysisView } from '../components/progress/PronunciationAnalysisView.tsx';
+import {
+  ReportGeneratorView,
+  type ReportKind,
+} from '../components/progress/ReportGeneratorView.tsx';
 import { RewardsDetailView } from '../components/progress/RewardsDetailView.tsx';
 import {
   fetchAllProgressOverview,
@@ -109,6 +114,19 @@ export function StudentProgressDashboardPage({
   // --- Assessment Details Modal State (shared with Attempts & Pronunciation views) ---
   const [selectedAttemptDetail, setSelectedAttemptDetail] =
     useState<PracticeAttemptDto | null>(null);
+
+  // --- Printable Report Generator Mode ---
+  const [reportViewConfig, setReportViewConfig] = useState<{
+    open: boolean;
+    reportType: ReportKind;
+    classId: string | null;
+    studentId: string | null;
+  }>({
+    open: false,
+    reportType: 'class',
+    classId: null,
+    studentId: null,
+  });
 
   // Close student dropdown when clicking outside
   useEffect(() => {
@@ -314,6 +332,25 @@ export function StudentProgressDashboardPage({
     );
   }
 
+  // --- Printable Report Generator View ---
+  if (reportViewConfig.open) {
+    return (
+      <ReportGeneratorView
+        token={token}
+        students={studentDirectory}
+        initialReportType={reportViewConfig.reportType}
+        initialClassId={reportViewConfig.classId}
+        initialStudentId={reportViewConfig.studentId || selectedStudentId}
+        initialRangePreset={rangePreset}
+        initialCustomStartDate={customStartDate}
+        initialCustomEndDate={customEndDate}
+        onBackToDashboard={() =>
+          setReportViewConfig((prev) => ({ ...prev, open: false }))
+        }
+      />
+    );
+  }
+
   // --- Level 1 & Level 2: All Students & Progress by Class ---
   if (dashboardScope === 'all' || dashboardScope === 'class') {
     return (
@@ -348,6 +385,15 @@ export function StudentProgressDashboardPage({
           setSelectedClassId(clsId);
           setActiveView('overview');
           setDashboardScope('student');
+          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onGenerateReport={({ reportType, classId }) => {
+          setReportViewConfig({
+            open: true,
+            reportType,
+            classId: classId ?? selectedClassId,
+            studentId: selectedStudentId,
+          });
           if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
@@ -624,19 +670,41 @@ export function StudentProgressDashboardPage({
             ) : null}
           </div>
 
-          {/* Refresh Button */}
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={loadingOverview || Boolean(customRangeError)}
-            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary self-start sm:self-end cursor-pointer"
-          >
-            <RefreshCw
-              className={`w-4 h-4 ${loadingOverview ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{loadingOverview ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
+          {/* Generate Report & Refresh Buttons */}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setReportViewConfig({
+                  open: true,
+                  reportType: 'individual',
+                  classId: selectedDirectoryEntry?.classId ?? selectedClassId,
+                  studentId: selectedStudentId,
+                });
+                if (typeof window !== 'undefined') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              disabled={Boolean(customRangeError)}
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-full bg-primary text-on-primary font-headline font-bold text-xs hover:opacity-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+            >
+              <FileText className="w-4 h-4" aria-hidden="true" />
+              <span>Generate Report</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              disabled={loadingOverview || Boolean(customRangeError)}
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${loadingOverview ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{loadingOverview ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Small Filter Bar for Reporting Period below Select Student */}

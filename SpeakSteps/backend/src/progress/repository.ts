@@ -2,6 +2,13 @@ import type pg from 'pg';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import type { AudioSpeedPref, AvatarKey, TextSizePref, UserRole } from '../types.ts';
 import type {
+  RecommendedActivityRefDto,
+  ReportClassOptionDto,
+  ReportExistingPlanGoal,
+  ReportReferenceMediaItem,
+  ReportSupplementalData,
+} from './reportTypes.ts';
+import type {
   ActivityCompletionStatus,
   AssessmentStatus,
   AttemptSubmissionStatus,
@@ -38,6 +45,10 @@ export interface ProgressRepository {
     student: RawStudentRecord,
     dateRange: DateRangeFilter,
   ): Promise<StudentProgressDataset>;
+  loadReportSupplementalData?(caller: {
+    userId: string;
+    role: UserRole;
+  }): Promise<ReportSupplementalData>;
 }
 
 const VALID_AVATARS: AvatarKey[] = ['amina', 'daniel', 'mei', 'farhan'];
@@ -1184,6 +1195,281 @@ export function createPrismaProgressRepository(
           badges: student.badges,
           transactionsInRangeStars,
           transactionsCount,
+        },
+      };
+    },
+
+    async loadReportSupplementalData(caller) {
+      const prisma = getPrisma();
+      const pool = getPool();
+      const schema = await getSchemaMap();
+
+      const [allClasses, allStudents, allTeachers, legacyActivities] = await Promise.all([
+        prisma.classroom.findMany({ orderBy: { createdAt: 'asc' } }),
+        prisma.student.findMany({ orderBy: { studentId: 'asc' } }),
+        prisma.staffUser.findMany({ where: { role: 'Teacher' } }),
+        prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
+      ]);
+
+      const allowedClassIds =
+        caller.role === 'Teacher'
+          ? await this.getTeacherAllowedClassIds(caller.userId)
+          : null;
+
+      const teacherById = new Map(allTeachers.map((t) => [t.id, t]));
+      const resolveTeacherName = (cls: { id: string; teacherId: string }): string | null => {
+        if (cls.teacherId && teacherById.has(cls.teacherId)) {
+          return teacherById.get(cls.teacherId)!.name;
+        }
+        const assigned = allTeachers.find((t) => t.assignedClassIds.includes(cls.id));
+        return assigned ? assigned.name : null;
+      };
+
+      const studentCountByClass = new Map<string, number>();
+      for (const stu of allStudents) {
+        if (!stu.classId) continue;
+        studentCountByClass.set(stu.classId, (studentCountByClass.get(stu.classId) ?? 0) + 1);
+      }
+
+      const authorizedClasses: ReportClassOptionDto[] = allClasses
+        .filter((cls) => (allowedClassIds ? allowedClassIds.has(cls.id) : true))
+        .map((cls) => ({
+          classId: cls.id,
+          classCode: cls.classCode,
+          name: cls.name,
+          teacherName: resolveTeacherName(cls),
+          studentCount: studentCountByClass.get(cls.id) ?? 0,
+        }));
+
+      const availableActivities: RecommendedActivityRefDto[] = [];
+      const referenceMediaByWord: Record<string, ReportReferenceMediaItem> = {};
+
+      const lessonActivitiesAvailable = schema.has('lesson_activities');
+      const lessonPlansAvailable =
+        schema.has('lesson_plans') && schema.has('lesson_assignments');
+
+      // Guarded M2 LessonActivity + PronunciationTarget read (Refinement #3)
+      if (lessonActivitiesAvailable) {
+        try {
+          const laCols = schema.get('lesson_activities')!;
+          const createdByCol = pickCol(laCols, ['createdBy', 'created_by']);
+          const activityTypeCol = pickCol(laCols, ['activityType', 'activity_type']);
+          const isPublishedCol = pickCol(laCols, ['isPublished', 'is_published']);
+
+          const laRes = await pool.query<{
+            id: string;
+            title: string;
+            act_type: string | null;
+            is_pub: boolean | null;
+            created_by: string | null;
+          }>(
+            `SELECT "id"::text AS id,
+                    "title",
+                    ${activityTypeCol ? `${quoteIdent(activityTypeCol)}::text` : `'WORD'`} AS act_type,
+                    ${isPublishedCol ? quoteIdent(isPublishedCol) : 'true'} AS is_pub,
+                    ${createdByCol ? `${quoteIdent(createdByCol)}::text` : 'NULL'} AS created_by
+             FROM "lesson_activities"
+             ORDER BY "createdAt" DESC`,
+          );
+
+          const visibleLessons = laRes.rows.filter(
+            (r) => Boolean(r.is_pub) || r.created_by === caller.userId || caller.role === 'Administrator',
+          );
+
+          const targetsByLesson = new Map<
+            string,
+            Array<{ word: string; phonemes: string[]; refAudio: string | null }>
+          >();
+
+          if (visibleLessons.length > 0 && schema.has('pronunciation_targets')) {
+            const ptCols = schema.get('pronunciation_targets')!;
+            const refAudioCol = pickCol(ptCols, [
+              'referenceAudioUrl',
+              'reference_audio_url',
+              'audioUrl',
+              'audio_url',
+            ]);
+            const ids = visibleLessons.map((l) => l.id);
+            const ptRes = await pool.query<{
+              lesson_id: string;
+              target_text: string;
+              phonemes: unknown;
+              ref_audio: string | null;
+            }>(
+              `SELECT "lessonActivityId"::text AS lesson_id,
+                      "targetText" AS target_text,
+                      "phonemes",
+                      ${refAudioCol ? `${quoteIdent(refAudioCol)}::text` : 'NULL'} AS ref_audio
+               FROM "pronunciation_targets"
+               WHERE "lessonActivityId"::text = ANY($1::text[])
+               ORDER BY "orderIndex" ASC`,
+              [ids],
+            );
+
+            for (const row of ptRes.rows) {
+              const word = (row.target_text ?? '').trim();
+              if (!word) continue;
+              const phonemes = parsePhonemesText(row.phonemes);
+              const refAudio =
+                typeof row.ref_audio === 'string' && row.ref_audio.trim()
+                  ? row.ref_audio.trim()
+                  : null;
+              const list = targetsByLesson.get(row.lesson_id) ?? [];
+              list.push({ word, phonemes, refAudio });
+              targetsByLesson.set(row.lesson_id, list);
+            }
+          }
+
+          for (const la of visibleLessons) {
+            const targets = targetsByLesson.get(la.id) ?? [];
+            const actType = (la.act_type ?? 'WORD').toUpperCase();
+            availableActivities.push({
+              id: la.id,
+              title: la.title,
+              source: 'lesson_activity',
+              activityType: actType,
+              category: actType,
+              targetWords: targets.map((t) => t.word),
+              targetPhonemes: Array.from(new Set(targets.flatMap((t) => t.phonemes))),
+            });
+
+            for (const t of targets) {
+              const key = t.word.toLowerCase().replace(/\s+/g, ' ');
+              const existing = referenceMediaByWord[key];
+              if (!existing || (!existing.referenceAudioUrl && t.refAudio)) {
+                referenceMediaByWord[key] = {
+                  targetWord: t.word,
+                  phonemes: t.phonemes,
+                  referenceAudioUrl: t.refAudio,
+                  activityType: actType,
+                };
+              }
+            }
+          }
+        } catch {
+          // Gracefully degrade if M2 tables are missing or differ in live database
+        }
+      }
+
+      // Legacy LearningActivity records
+      for (const act of legacyActivities) {
+        if (
+          allowedClassIds &&
+          act.classIds.length > 0 &&
+          !act.classIds.some((cid) => allowedClassIds.has(cid))
+        ) {
+          continue;
+        }
+        const phonemes = parsePhonemesText(act.phonetic);
+        availableActivities.push({
+          id: act.id,
+          title: act.word,
+          source: 'learning_activity',
+          activityType: 'WORD',
+          category: act.category || 'Word Practice',
+          targetWords: [act.word],
+          targetPhonemes: phonemes,
+        });
+
+        const key = act.word.trim().toLowerCase().replace(/\s+/g, ' ');
+        if (key && !referenceMediaByWord[key]) {
+          referenceMediaByWord[key] = {
+            targetWord: act.word.trim(),
+            phonemes,
+            referenceAudioUrl: null,
+            activityType: 'WORD',
+          };
+        }
+      }
+
+      // Guarded M3 LessonPlan + LessonAssignment read (Refinement #3)
+      const existingPlanGoals: ReportExistingPlanGoal[] = [];
+      if (schema.has('lesson_plans')) {
+        try {
+          const lpCols = schema.get('lesson_plans')!;
+          const createdByCol = pickCol(lpCols, ['createdBy', 'created_by']);
+          const goalsCol = pickCol(lpCols, ['goals', 'goal']);
+          const activityIdsCol = pickCol(lpCols, ['activityIds', 'activity_ids']);
+
+          const params: unknown[] = [];
+          let whereSql = '';
+          if (caller.role === 'Teacher' && createdByCol) {
+            params.push(caller.userId);
+            whereSql = `WHERE ${quoteIdent(createdByCol)}::text = $1`;
+          }
+
+          const lpRes = await pool.query<{
+            id: string;
+            title: string;
+            goals: string | null;
+            act_ids: string[] | null;
+          }>(
+            `SELECT "id"::text AS id,
+                    "title",
+                    ${goalsCol ? `${quoteIdent(goalsCol)}::text` : `''`} AS goals,
+                    ${activityIdsCol ? quoteIdent(activityIdsCol) : `'{}'::text[]`} AS act_ids
+             FROM "lesson_plans"
+             ${whereSql}
+             ORDER BY "updatedAt" DESC`,
+            params,
+          );
+
+          const assignMap = new Map<string, { students: Set<string>; classes: Set<string> }>();
+          if (lpRes.rows.length > 0 && schema.has('lesson_assignments')) {
+            const laCols = schema.get('lesson_assignments')!;
+            const planIdCol = pickCol(laCols, ['planId', 'plan_id']);
+            const stuCol = pickCol(laCols, ['studentId', 'student_id']);
+            const clsCol = pickCol(laCols, ['classId', 'class_id']);
+            if (planIdCol && (stuCol || clsCol)) {
+              const planIds = lpRes.rows.map((r) => r.id);
+              const asgRes = await pool.query<{
+                plan_id: string;
+                stu_id: string | null;
+                cls_id: string | null;
+              }>(
+                `SELECT ${quoteIdent(planIdCol)}::text AS plan_id,
+                        ${stuCol ? `${quoteIdent(stuCol)}::text` : 'NULL'} AS stu_id,
+                        ${clsCol ? `${quoteIdent(clsCol)}::text` : 'NULL'} AS cls_id
+                 FROM "lesson_assignments"
+                 WHERE ${quoteIdent(planIdCol)}::text = ANY($1::text[])`,
+                [planIds],
+              );
+              for (const row of asgRes.rows) {
+                let entry = assignMap.get(row.plan_id);
+                if (!entry) {
+                  entry = { students: new Set(), classes: new Set() };
+                  assignMap.set(row.plan_id, entry);
+                }
+                if (row.stu_id) entry.students.add(row.stu_id);
+                if (row.cls_id) entry.classes.add(row.cls_id);
+              }
+            }
+          }
+
+          for (const plan of lpRes.rows) {
+            const targets = assignMap.get(plan.id);
+            existingPlanGoals.push({
+              planId: plan.id,
+              title: plan.title,
+              goals: (plan.goals ?? '').trim(),
+              activityIds: Array.isArray(plan.act_ids) ? plan.act_ids : [],
+              targetStudentIds: targets ? Array.from(targets.students) : [],
+              targetClassIds: targets ? Array.from(targets.classes) : [],
+            });
+          }
+        } catch {
+          // Gracefully degrade if M3 lesson_plans / lesson_assignments are not yet pushed
+        }
+      }
+
+      return {
+        authorizedClasses,
+        availableActivities,
+        referenceMediaByWord,
+        existingPlanGoals,
+        capabilities: {
+          lessonPlansAvailable,
+          lessonActivitiesAvailable,
         },
       };
     },
