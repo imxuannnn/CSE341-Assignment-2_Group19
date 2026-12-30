@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { BookOpenCheck, CheckCircle2, Star } from 'lucide-react';
+import { CheckCircle2, Star } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type {
@@ -7,21 +7,6 @@ import type {
   StaffUser,
   StudentProfile,
 } from '../types.ts';
-
-export function LearningActivitiesPage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-sm">
-        <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface-container-low text-on-surface-variant">
-          <BookOpenCheck className="w-7 h-7" aria-hidden="true" />
-        </span>
-        <p className="font-headline font-semibold text-lg text-on-surface">
-          No learning activities yet
-        </p>
-      </div>
-    </div>
-  );
-}
 
 interface StudentProgressPageProps {
   students: StudentProfile[];

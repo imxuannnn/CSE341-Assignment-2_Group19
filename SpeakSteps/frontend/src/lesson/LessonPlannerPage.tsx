@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeft, ChevronRight, FolderOpen, Pencil, Plus, Trash2, User, Users } from 'lucide-react';
 import {
   lessonApi,
   type ActivitySummary,
@@ -13,15 +13,29 @@ interface Props {
   classes: { id: string; name: string }[];
 }
 
-type View = { kind: 'list' } | { kind: 'edit'; planId: string | null };
+type View =
+  | { kind: 'list' }
+  | { kind: 'student'; studentId: string }
+  | { kind: 'edit'; planId: string | null; defaultStudentId?: string; returnStudentId?: string };
 
 const btn =
   'a11y-target inline-flex items-center justify-center gap-2 rounded-full px-6 font-headline font-bold text-sm cursor-pointer disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-primary';
 const field =
   'a11y-target w-full rounded-2xl border-2 border-outline-variant bg-surface-container-lowest px-4 py-2 font-body text-base';
 
+function plansForStudent(plans: LessonPlan[], student: { id: string; classId: string }): LessonPlan[] {
+  return plans.filter((p) =>
+    (p.assignments ?? []).some(
+      (a) =>
+        (a.targetType === 'student' && a.studentId === student.id) ||
+        (a.targetType === 'class' && Boolean(student.classId) && a.classId === student.classId),
+    ),
+  );
+}
+
 export function LessonPlannerPage({ token, students, classes }: Props) {
   const [view, setView] = useState<View>({ kind: 'list' });
+  const [tab, setTab] = useState<'by-student' | 'all'>('by-student');
   const [plans, setPlans] = useState<LessonPlan[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,19 +55,37 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
     void reload();
   }, [reload]);
 
+  const classMap = useMemo(() => new Map(classes.map((c) => [c.id, c.name])), [classes]);
+
+  const unassignedPlans = useMemo(
+    () => plans.filter((p) => (p.assignments?.length ?? p.assignmentCount ?? 0) === 0),
+    [plans],
+  );
+
   if (view.kind === 'edit') {
+    const returnView: View = view.returnStudentId
+      ? { kind: 'student', studentId: view.returnStudentId }
+      : { kind: 'list' };
     return (
       <PlanEditor
-        key={view.planId ?? 'new'}
+        key={`${view.planId ?? 'new'}-${view.defaultStudentId ?? ''}`}
         token={token}
         planId={view.planId}
+        defaultStudentId={view.defaultStudentId}
         students={students}
         classes={classes}
         onBack={() => {
-          setView({ kind: 'list' });
+          setView(returnView);
           void reload();
         }}
-        onCreated={(id) => setView({ kind: 'edit', planId: id })}
+        onCreated={(id) =>
+          setView({
+            kind: 'edit',
+            planId: id,
+            defaultStudentId: view.defaultStudentId,
+            returnStudentId: view.returnStudentId,
+          })
+        }
       />
     );
   }
@@ -68,42 +100,228 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
     }
   };
 
+  const renderPlanCard = (p: LessonPlan, returnStudentId?: string) => {
+    const targetLabels = (p.assignments ?? []).map((a) => a.targetName);
+    return (
+      <li key={p.id} className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-headline font-bold text-xl">{p.title}</h3>
+            {p.description ? <p className="font-body text-sm text-on-surface-variant">{p.description}</p> : null}
+          </div>
+          {targetLabels.length > 0 ? (
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
+              For: {targetLabels.join(', ')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-headline font-bold text-xs">
+              Unassigned
+            </span>
+          )}
+        </div>
+        {p.goals ? (
+          <p className="font-body text-sm text-on-surface-variant">
+            <strong className="font-headline text-on-surface">Goal:</strong> {p.goals}
+          </p>
+        ) : null}
+        <p className="font-body text-sm text-on-surface-variant">
+          {p.activityIds.length} activit{p.activityIds.length === 1 ? 'y' : 'ies'}
+          {(p.assignments ?? []).some((a) => a.dueDate)
+            ? ` · Due ${new Date(
+                (p.assignments ?? []).find((a) => a.dueDate)!.dueDate!,
+              ).toLocaleDateString()}`
+            : ''}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className={`${btn} bg-primary-container text-on-primary-container`}
+            onClick={() => setView({ kind: 'edit', planId: p.id, returnStudentId })}
+          >
+            <Pencil className="w-4 h-4" aria-hidden="true" /> Edit &amp; assign
+          </button>
+          <button
+            type="button"
+            className={`${btn} bg-error-container text-on-error-container`}
+            onClick={() => remove(p)}
+            aria-label={`Delete ${p.title}`}
+          >
+            <Trash2 className="w-4 h-4" aria-hidden="true" /> Delete
+          </button>
+        </div>
+      </li>
+    );
+  };
+
+  if (view.kind === 'student') {
+    const stu = students.find((s) => s.id === view.studentId);
+    if (!stu) {
+      setView({ kind: 'list' });
+      return null;
+    }
+    const stuPlans = plansForStudent(plans, stu);
+    const clsName = stu.classId ? classMap.get(stu.classId) : undefined;
+
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setView({ kind: 'list' })}
+            className={`${btn} bg-surface-container-low border border-outline-variant text-on-surface`}
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to students
+          </button>
+          <button
+            type="button"
+            className={`${btn} bg-primary text-on-primary`}
+            onClick={() =>
+              setView({
+                kind: 'edit',
+                planId: null,
+                defaultStudentId: stu.id,
+                returnStudentId: stu.id,
+              })
+            }
+          >
+            <Plus className="w-5 h-5" aria-hidden="true" /> New lesson plan for {stu.name}
+          </button>
+        </div>
+
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 flex items-center gap-4">
+          <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-container text-primary shrink-0">
+            <User className="w-6 h-6" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="font-headline font-bold text-2xl text-on-surface">
+              Lesson Plans for {stu.name}
+            </h2>
+            <p className="font-body text-sm text-on-surface-variant">
+              {clsName ? `${clsName} · ` : ''}
+              {stuPlans.length} assigned lesson plan{stuPlans.length === 1 ? '' : 's'}
+            </p>
+          </div>
+        </div>
+
+        {error ? <p role="alert" className="text-error font-body">{error}</p> : null}
+
+        {stuPlans.length === 0 ? (
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center">
+            <p className="font-headline font-semibold text-lg">No lesson plans for {stu.name} yet</p>
+            <p className="font-body text-on-surface-variant">
+              Click &ldquo;New lesson plan for {stu.name}&rdquo; to create and assign one.
+            </p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {stuPlans.map((p) => renderPlanCard(p, stu.id))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-full border border-outline-variant bg-surface-container-low p-1">
+          <button
+            type="button"
+            onClick={() => setTab('by-student')}
+            className={`px-5 py-2 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+              tab === 'by-student'
+                ? 'bg-primary text-on-primary'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            By Student ({students.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('all')}
+            className={`px-5 py-2 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+              tab === 'all'
+                ? 'bg-primary text-on-primary'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            All Plans ({plans.length})
+          </button>
+        </div>
+
         <button type="button" className={`${btn} bg-primary text-on-primary`} onClick={() => setView({ kind: 'edit', planId: null })}>
           <Plus className="w-5 h-5" aria-hidden="true" /> New lesson plan
         </button>
       </div>
+
       {error ? <p role="alert" className="text-error font-body">{error}</p> : null}
       {loading ? <p className="font-body text-on-surface-variant">Loading…</p> : null}
-      {!loading && plans.length === 0 ? (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center">
-          <p className="font-headline font-semibold text-lg">No lesson plans yet</p>
-          <p className="font-body text-on-surface-variant">Create one, pick activities, then assign it to a student or class.</p>
-        </div>
+
+      {!loading && tab === 'by-student' ? (
+        <>
+          {students.length === 0 ? (
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center">
+              <p className="font-headline font-semibold text-lg">No students assigned yet</p>
+              <p className="font-body text-on-surface-variant">Switch to &ldquo;All Plans&rdquo; or assign students to your class.</p>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {students.map((stu) => {
+                const stuPlans = plansForStudent(plans, stu);
+                const clsName = stu.classId ? classMap.get(stu.classId) : undefined;
+                return (
+                  <li key={stu.id}>
+                    <button
+                      type="button"
+                      onClick={() => setView({ kind: 'student', studentId: stu.id })}
+                      className="w-full text-left bg-surface-container-lowest border-2 border-outline-variant hover:border-primary rounded-3xl p-6 flex items-center justify-between gap-4 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-4 min-w-0">
+                        <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-container text-primary shrink-0">
+                          <FolderOpen className="w-6 h-6" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-headline font-bold text-lg text-on-surface truncate">
+                            {stu.name}
+                          </p>
+                          <p className="font-body text-sm text-on-surface-variant truncate">
+                            {clsName || 'No class'} · {stuPlans.length} plan{stuPlans.length === 1 ? '' : 's'}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-5 h-5 text-on-surface-variant shrink-0" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {unassignedPlans.length > 0 ? (
+            <section className="flex flex-col gap-3 pt-2">
+              <h2 className="font-headline font-bold text-lg text-on-surface">
+                Unassigned Lesson Plans ({unassignedPlans.length})
+              </h2>
+              <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {unassignedPlans.map((p) => renderPlanCard(p))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       ) : null}
-      <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {plans.map((p) => (
-          <li key={p.id} className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 flex flex-col gap-3">
-            <div>
-              <h3 className="font-headline font-bold text-xl">{p.title}</h3>
-              {p.description ? <p className="font-body text-sm text-on-surface-variant">{p.description}</p> : null}
-            </div>
-            <p className="font-body text-sm text-on-surface-variant">
-              {p.activityIds.length} activit{p.activityIds.length === 1 ? 'y' : 'ies'} · assigned {p.assignmentCount ?? 0}×
-            </p>
-            <div className="flex gap-3">
-              <button type="button" className={`${btn} bg-primary-container text-on-primary-container`} onClick={() => setView({ kind: 'edit', planId: p.id })}>
-                <Pencil className="w-4 h-4" aria-hidden="true" /> Edit &amp; assign
-              </button>
-              <button type="button" className={`${btn} bg-error-container text-on-error-container`} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}>
-                <Trash2 className="w-4 h-4" aria-hidden="true" /> Delete
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+
+      {!loading && tab === 'all' ? (
+        plans.length === 0 ? (
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center">
+            <p className="font-headline font-semibold text-lg">No lesson plans yet</p>
+            <p className="font-body text-on-surface-variant">Create one, pick activities, then assign it to a student or class.</p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {plans.map((p) => renderPlanCard(p))}
+          </ul>
+        )
+      ) : null}
     </div>
   );
 }
@@ -113,11 +331,17 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
 function PlanEditor({
   token,
   planId,
+  defaultStudentId,
   students,
   classes,
   onBack,
   onCreated,
-}: Props & { planId: string | null; onBack: () => void; onCreated: (id: string) => void }) {
+}: Props & {
+  planId: string | null;
+  defaultStudentId?: string;
+  onBack: () => void;
+  onCreated: (id: string) => void;
+}) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [goals, setGoals] = useState('');
@@ -129,8 +353,10 @@ function PlanEditor({
   const [saving, setSaving] = useState(false);
 
   // assignment form
-  const [targetType, setTargetType] = useState<'student' | 'class'>('class');
-  const [targetId, setTargetId] = useState('');
+  const [targetType, setTargetType] = useState<'student' | 'class'>(
+    defaultStudentId ? 'student' : 'class',
+  );
+  const [targetId, setTargetId] = useState(defaultStudentId ?? '');
   const [dueDate, setDueDate] = useState('');
 
   useEffect(() => {
@@ -158,8 +384,8 @@ function PlanEditor({
   }, [token, planId]);
 
   useEffect(() => {
-    setTargetId('');
-  }, [targetType]);
+    setTargetId(targetType === 'student' && defaultStudentId ? defaultStudentId : '');
+  }, [defaultStudentId, targetType]);
 
   const toggle = (id: string) =>
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));

@@ -16,6 +16,7 @@ export interface LessonPlan {
   goals: string;
   activityIds: string[];
   activities?: ActivitySummary[];
+  assignments?: PlanAssignment[];
   assignmentCount?: number;
   createdAt: string;
   updatedAt: string;

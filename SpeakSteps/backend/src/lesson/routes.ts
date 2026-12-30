@@ -39,6 +39,17 @@ export interface LessonPlanDto {
   goals: string;
   activityIds: string[];
   activities?: ActivitySummary[];
+  assignments?: Array<{
+    id: string;
+    planId: string;
+    targetType: 'student' | 'class';
+    studentId: string | null;
+    classId: string | null;
+    targetName: string;
+    dueDate: string | null;
+    status: string;
+    createdAt: string;
+  }>;
   assignmentCount?: number;
   createdAt: string;
   updatedAt: string;
@@ -111,8 +122,17 @@ export function createLessonRouter(deps: LessonRouterDeps) {
     handle(async (req, res) => {
       const auth = authOf(req);
       const plans = await repo.listPlans(auth.role === 'Teacher' ? auth.sub : undefined);
-      const counts = await repo.countAssignmentsByPlan(plans.map((p) => p.id));
-      res.json({ plans: plans.map((p) => planDto(p, { assignmentCount: counts[p.id] ?? 0 })) });
+      const enriched = await Promise.all(
+        plans.map(async (p) => {
+          const rows = await repo.listAssignments(p.id);
+          const assignments = await Promise.all(rows.map(assignmentDto));
+          return planDto(p, {
+            assignmentCount: assignments.length,
+            assignments,
+          });
+        }),
+      );
+      res.json({ plans: enriched });
     }),
   );
 

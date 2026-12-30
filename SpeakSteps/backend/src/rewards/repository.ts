@@ -4,10 +4,24 @@ import type { RewardRepository } from './service.ts';
 export function createPrismaRewardRepository(getPrisma: () => PrismaClient): RewardRepository {
   return {
     async getTotals(studentId) {
-      return getPrisma().student.findUnique({
-        where: { id: studentId },
-        select: { stars: true, badges: true },
-      });
+      const prisma = getPrisma();
+      const [student, attAgg] = await Promise.all([
+        prisma.student.findUnique({
+          where: { id: studentId },
+          select: { stars: true, badges: true },
+        }),
+        prisma.practiceAttempt.aggregate({
+          where: { studentId },
+          _sum: { starsEarned: true },
+        }),
+      ]);
+      if (!student) return null;
+      const attemptStars = attAgg._sum.starsEarned ?? 0;
+      const stars = Math.max(student.stars, attemptStars);
+      if (stars !== student.stars) {
+        await prisma.student.update({ where: { id: studentId }, data: { stars } });
+      }
+      return { stars, badges: student.badges };
     },
     countTransactions: (studentId) => getPrisma().rewardTransaction.count({ where: { studentId } }),
     listRecent: (studentId, limit) =>

@@ -11,7 +11,6 @@ import { LandingPage } from './pages/LandingPage.tsx';
 import { PronunciationContentPage } from './pages/PronunciationContentPage.tsx';
 import { RolePermissionsPage } from './pages/RolePermissionsPage.tsx';
 import {
-  LearningActivitiesPage,
   StaffSettingsPage,
 } from './pages/StaffExtrasPages.tsx';
 import { StudentProgressDashboardPage } from './pages/StudentProgressDashboardPage.tsx';
@@ -226,10 +225,6 @@ export default function App() {
             ? `Assigned Classes: ${workspace.classes.map((c) => c.name).join(', ')}`
             : 'Assigned Classes: None',
       },
-      'teacher-activities': {
-        title: 'Learning Activities',
-        subtitle: 'Manage English pronunciation words and articulation guidance',
-      },
       'teacher-pronunciation': {
         title: 'Pronunciation Content',
         subtitle: 'Create lessons with reference audio and mouth & tongue guidance, then publish them',
@@ -357,10 +352,6 @@ export default function App() {
               setStaffRoute('staff-student-profile');
             }}
           />
-        ) : null}
-
-        {staffRoute === 'teacher-activities' ? (
-          <LearningActivitiesPage />
         ) : null}
 
         {staffRoute === 'teacher-pronunciation' && session.role === 'Teacher' ? (

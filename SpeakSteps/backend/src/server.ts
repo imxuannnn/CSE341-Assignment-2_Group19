@@ -1635,22 +1635,34 @@ async function startServer() {
           res.status(404).json({ error: 'Student not found.' });
           return;
         }
-        const [cls, allActivities, attempts] = await Promise.all([
+        const [cls, allActivities, attempts, attAgg] = await Promise.all([
           stu.classId ? prisma.classroom.findUnique({ where: { id: stu.classId } }) : null,
           prisma.learningActivity.findMany({ orderBy: { createdAt: 'desc' } }),
           prisma.practiceAttempt.findMany({
             where: { studentId: stu.id },
             orderBy: { createdAt: 'desc' },
-            take: 20,
+          }),
+          prisma.practiceAttempt.aggregate({
+            where: { studentId: stu.id },
+            _sum: { starsEarned: true },
           }),
         ]);
 
+        const attemptStars = attAgg._sum.starsEarned ?? 0;
+        const syncedStu =
+          attemptStars > stu.stars
+            ? await prisma.student.update({
+                where: { id: stu.id },
+                data: { stars: attemptStars },
+              })
+            : stu;
+
         const activities = allActivities.filter(
-          (a) => a.classIds.length === 0 || (stu.classId && a.classIds.includes(stu.classId)),
+          (a) => a.classIds.length === 0 || (syncedStu.classId && a.classIds.includes(syncedStu.classId)),
         );
 
         res.json({
-          student: toStudentDto(stu),
+          student: toStudentDto(syncedStu),
           className: cls ? cls.name : 'No class assigned',
           activities: activities.map(toActivityDto),
           attempts: attempts.map(toAttemptDto),
