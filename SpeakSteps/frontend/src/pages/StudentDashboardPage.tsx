@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Accessibility as AccessibilityIcon,
   ArrowLeft,
@@ -88,6 +88,27 @@ const TAB_EMPTY_STATES: Record<
   },
 };
 
+function formatAttemptDisplay(clarityLabel: string, feedbackMessage: string) {
+  let badge = clarityLabel;
+  if (clarityLabel.startsWith('DEMO_ASSESSMENT:')) {
+    try {
+      const parsed = JSON.parse(clarityLabel.slice('DEMO_ASSESSMENT:'.length)) as {
+        assessmentStatus?: string;
+        accuracy?: number | null;
+      };
+      if (typeof parsed.accuracy === 'number') {
+        badge = `${parsed.accuracy}% · ${parsed.assessmentStatus ?? 'Assessed'}`;
+      } else {
+        badge = parsed.assessmentStatus ?? 'Practice';
+      }
+    } catch {
+      badge = 'Practice';
+    }
+  }
+  const message = feedbackMessage.replace(/^\[DEMO\]\s*/i, '');
+  return { badge, message };
+}
+
 export function StudentDashboardPage({
   token,
   initialStudent,
@@ -101,6 +122,7 @@ export function StudentDashboardPage({
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(
     null,
   );
+  const [assignedTab, setAssignedTab] = useState<'todo' | 'finished'>('todo');
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
@@ -304,16 +326,6 @@ export function StudentDashboardPage({
   // (see StudentAccessibilityBridge below), so no per-page classes are needed here.
   const reducedMotion = student.preferences.reducedMotion;
 
-  const goalPct =
-    student.dailyGoalWords > 0
-      ? Math.min(
-          100,
-          Math.round(
-            (student.wordsCompletedToday / student.dailyGoalWords) * 100,
-          ),
-        )
-      : 0;
-
   const selectedActivityIndex = selectedActivityId
     ? activities.findIndex((a) => a.id === selectedActivityId)
     : -1;
@@ -321,6 +333,32 @@ export function StudentDashboardPage({
     selectedActivityIndex >= 0 ? activities[selectedActivityIndex] : null;
   const hasNextWord =
     selectedActivityIndex >= 0 && selectedActivityIndex < activities.length - 1;
+
+  const { unsolvedLessons, solvedLessons } = useMemo(() => {
+    const practisedWords = new Set(
+      attempts.map((a) => a.word.trim().toLowerCase()),
+    );
+    const practisedActivityIds = new Set(attempts.map((a) => a.activityId));
+    const todo: StudentLessonActivity[] = [];
+    const finished: StudentLessonActivity[] = [];
+    for (const lesson of lessons) {
+      const isSolved =
+        practisedActivityIds.has(lesson.id) ||
+        practisedWords.has(lesson.title.trim().toLowerCase());
+      if (isSolved) finished.push(lesson);
+      else todo.push(lesson);
+    }
+    return { unsolvedLessons: todo, solvedLessons: finished };
+  }, [attempts, lessons]);
+
+  const completedWords =
+    lessons.length > 0 ? solvedLessons.length : student.wordsCompletedToday;
+  const totalGoalWords =
+    lessons.length > 0 ? lessons.length : student.dailyGoalWords;
+  const goalPct =
+    totalGoalWords > 0
+      ? Math.min(100, Math.round((completedWords / totalGoalWords) * 100))
+      : 0;
 
   const handleOpenActivity = useCallback((activityId: string) => {
     setSelectedActivityId(activityId);
@@ -349,9 +387,25 @@ export function StudentDashboardPage({
         attempts,
         updatedAt: new Date().toISOString(),
       }).catch(() => {});
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        void loadDashboard();
+      }
     },
-    [activities, attempts, className],
+    [activities, attempts, className, loadDashboard],
   );
+
+  const handleTotalsChange = useCallback((stars: number, badges: string[]) => {
+    setStudent((prev) => {
+      if (
+        prev.stars === stars &&
+        prev.badges.length === badges.length &&
+        prev.badges.every((b, i) => b === badges[i])
+      ) {
+        return prev;
+      }
+      return { ...prev, stars, badges };
+    });
+  }, []);
 
   const renderLessonPracticeSlot = useCallback(
     (slotProps: PracticeSlotProps) => (
@@ -578,7 +632,7 @@ export function StudentDashboardPage({
             <div className="flex justify-between font-headline font-bold text-sm text-on-surface">
               <span>Today&apos;s Goal</span>
               <span className="tabular-nums">
-                {student.wordsCompletedToday} / {student.dailyGoalWords} Words
+                {completedWords} / {totalGoalWords} Words
               </span>
             </div>
             <div className="w-full h-4 rounded-full bg-surface-container-high overflow-hidden">
@@ -620,11 +674,37 @@ export function StudentDashboardPage({
               </button>
             </div>
             <section className="flex flex-col gap-4">
-              <h2 className="font-headline font-bold text-2xl text-on-surface">
-                {TAB_EMPTY_STATES.activities.title}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-headline font-bold text-2xl text-on-surface">
+                  {TAB_EMPTY_STATES.activities.title}
+                </h2>
+                <div className="inline-flex rounded-full border border-outline-variant bg-surface-container-low p-1">
+                  <button
+                    type="button"
+                    onClick={() => setAssignedTab('todo')}
+                    className={`px-4 py-1.5 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+                      assignedTab === 'todo'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    To Do ({unsolvedLessons.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAssignedTab('finished')}
+                    className={`px-4 py-1.5 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+                      assignedTab === 'finished'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Finished ({solvedLessons.length})
+                  </button>
+                </div>
+              </div>
               <StudentLessonBrowser
-                lessons={lessons}
+                lessons={assignedTab === 'todo' ? unsolvedLessons : solvedLessons}
                 loading={lessonsLoading}
                 isOffline={isOffline}
                 onOpen={setOpenLesson}
@@ -653,14 +733,13 @@ export function StudentDashboardPage({
                 <StudentRewardsView
                   token={token}
                   studentId={initialStudent.id}
-                  onTotalsChange={(stars, badges) =>
-                    setStudent((prev) => ({ ...prev, stars, badges }))
-                  }
+                  onTotalsChange={handleTotalsChange}
                 />
               ) : activeTab === 'plan' ? (
                 <StudentLessonPlanView
                   token={token}
                   studentId={initialStudent.id}
+                  attempts={attempts}
                 />
               ) : (
                 <AccessibilityPanel
@@ -697,7 +776,7 @@ export function StudentDashboardPage({
               onAttemptCompleted={handleAttemptCompleted}
             />
           </>
-        ) : activeTab === 'practise' && activities.length > 0 ? (
+        ) : activeTab === 'practise' && lessons.length > 0 ? (
           <>
             <div>
               <button
@@ -715,43 +794,240 @@ export function StudentDashboardPage({
                   {TAB_EMPTY_STATES.practise.title}
                 </h2>
                 <p className="font-body text-base text-on-surface-variant">
-                  Tap any word card to listen and practise speaking out loud!
+                  Tap any word assigned by your teacher to listen and practise speaking out loud!
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {activities.map((activity) => (
-                  <button
-                    key={activity.id}
-                    type="button"
-                    onClick={() => handleOpenActivity(activity.id)}
-                    className="bg-surface-container-lowest border-2 border-outline-variant hover:border-primary rounded-3xl p-6 shadow-sm hover:shadow-md flex flex-col justify-between gap-4 text-left transition-all cursor-pointer"
-                  >
-                    <div className="flex flex-col gap-2">
-                      <span className="self-start inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
-                        {activity.category}
-                      </span>
-                      <h3 className="font-headline font-bold text-2xl text-on-surface">
-                        {activity.word}
-                      </h3>
-                      {activity.phonetic ? (
-                        <p className="font-mono text-sm font-semibold text-primary">
-                          {activity.phonetic}
-                        </p>
-                      ) : null}
-                      {activity.exampleSentence ? (
-                        <p className="font-body text-sm text-on-surface-variant line-clamp-2">
-                          &ldquo;{activity.exampleSentence}&rdquo;
-                        </p>
-                      ) : null}
-                    </div>
+                {lessons.map((lesson) => {
+                  const isSolved = solvedLessons.some((s) => s.id === lesson.id);
+                  return (
+                    <button
+                      key={lesson.id}
+                      type="button"
+                      onClick={() => setOpenLesson(lesson)}
+                      className={`border-2 rounded-3xl p-6 shadow-sm hover:shadow-md flex flex-col justify-between gap-4 text-left transition-all cursor-pointer ${
+                        isSolved
+                          ? 'bg-success-container/20 border-success'
+                          : 'bg-surface-container-lowest border-outline-variant hover:border-primary'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
+                            {lesson.activityType}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-headline font-bold text-xs ${
+                              isSolved
+                                ? 'bg-success-container text-on-success-container'
+                                : 'bg-warning-container text-on-warning-container'
+                            }`}
+                          >
+                            {isSolved ? 'Solved' : 'Not Solved'}
+                          </span>
+                        </div>
+                        <h3 className="font-headline font-bold text-2xl text-on-surface">
+                          {lesson.title}
+                        </h3>
+                        {lesson.description ? (
+                          <p className="font-body text-sm text-on-surface-variant line-clamp-2">
+                            {lesson.description}
+                          </p>
+                        ) : null}
+                      </div>
 
-                    <span className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-2xl bg-primary-container text-on-primary-container font-headline font-bold text-sm">
-                      <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>Practise Word</span>
-                    </span>
-                  </button>
-                ))}
+                      <span className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-2xl bg-primary-container text-on-primary-container font-headline font-bold text-sm">
+                        <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Practise Word</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        ) : activeTab === 'progress' ? (
+          <>
+            <div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Back to Student Menu</span>
+              </button>
+            </div>
+
+            <section className="flex flex-col gap-6">
+              <h2 className="font-headline font-bold text-2xl text-on-surface">
+                My Progress
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-5 flex items-center gap-4 shadow-sm">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary-container text-primary shrink-0">
+                    <Mic className="w-6 h-6" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-headline font-extrabold text-2xl text-on-surface tabular-nums">
+                      {attempts.length}
+                    </p>
+                    <p className="font-body text-sm text-on-surface-variant">
+                      Practice {attempts.length === 1 ? 'Try' : 'Tries'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-5 flex items-center gap-4 shadow-sm">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-tertiary-container text-tertiary shrink-0">
+                    <TrendingUp className="w-6 h-6" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-headline font-extrabold text-2xl text-on-surface tabular-nums">
+                      {lessons.length > 0
+                        ? `${solvedLessons.length} / ${lessons.length}`
+                        : new Set(attempts.map((a) => a.word.trim().toLowerCase())).size}
+                    </p>
+                    <p className="font-body text-sm text-on-surface-variant">
+                      Words Solved
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-5 flex items-center gap-4 shadow-sm">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-warning-container text-warning shrink-0">
+                    <Star className="w-6 h-6 fill-current" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-headline font-extrabold text-2xl text-on-surface tabular-nums">
+                      {student.stars}
+                    </p>
+                    <p className="font-body text-sm text-on-surface-variant">
+                      Total Stars
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {lessons.length > 0 ? (
+                <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 flex flex-col gap-4 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-headline font-bold text-lg text-on-surface">
+                      My Words ({lessons.length})
+                    </h3>
+                    <div className="flex items-center gap-3 text-xs font-headline font-bold">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-success-container text-on-success-container">
+                        Solved: {solvedLessons.length}
+                      </span>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-warning-container text-on-warning-container">
+                        Not Solved: {unsolvedLessons.length}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {lessons.map((lesson) => {
+                      const wordAttempts = attempts.filter(
+                        (a) =>
+                          a.activityId === lesson.id ||
+                          a.word.trim().toLowerCase() === lesson.title.trim().toLowerCase(),
+                      );
+                      const isSolved = wordAttempts.length > 0;
+                      const wordTotalStars = wordAttempts.reduce(
+                        (sum, a) => sum + a.starsEarned,
+                        0,
+                      );
+                      return (
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => setOpenLesson(lesson)}
+                          className={`text-left rounded-2xl border-2 p-4 flex flex-col gap-2 transition-colors cursor-pointer ${
+                            isSolved
+                              ? 'border-success bg-success-container/30 hover:bg-success-container/50'
+                              : 'border-warning bg-warning-container/30 hover:bg-warning-container/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-headline font-bold text-base text-on-surface truncate">
+                              {lesson.title}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full font-headline font-bold text-[11px] shrink-0 ${
+                                isSolved
+                                  ? 'bg-success-container text-on-success-container'
+                                  : 'bg-warning-container text-on-warning-container'
+                              }`}
+                            >
+                              {isSolved ? 'Solved' : 'Not Solved'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant font-body">
+                            <span>
+                              {isSolved
+                                ? `${wordAttempts.length} ${wordAttempts.length === 1 ? 'try' : 'tries'}`
+                                : 'Tap to practise'}
+                            </span>
+                            {wordTotalStars > 0 ? (
+                              <span className="inline-flex items-center gap-1 font-headline font-bold text-warning">
+                                {wordTotalStars} <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                              </span>
+                            ) : null}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 flex flex-col gap-4 shadow-sm">
+                <h3 className="font-headline font-bold text-lg text-on-surface">
+                  Recent Practice History
+                </h3>
+                {attempts.length === 0 ? (
+                  <p className="font-body text-base text-on-surface-variant">
+                    No practice tries yet — tap &ldquo;Practise Pronunciation&rdquo; to start!
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {attempts.map((att) => {
+                      const display = formatAttemptDisplay(att.clarityLabel, att.feedbackMessage);
+                      return (
+                        <li
+                          key={att.id}
+                          className="rounded-2xl border border-outline-variant bg-surface-container-low px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-headline font-bold text-base text-on-surface">
+                                {att.word}
+                              </span>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
+                                {display.badge}
+                              </span>
+                            </div>
+                            <p className="font-body text-sm text-on-surface-variant mt-1">
+                              {display.message}
+                            </p>
+                            <p className="font-body text-xs text-on-surface-variant mt-1">
+                              {new Date(att.createdAt).toLocaleString(undefined, {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 font-headline font-extrabold text-base text-warning tabular-nums shrink-0">
+                            +{att.starsEarned} <Star className="w-4 h-4 fill-current" aria-hidden="true" />
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
             </section>
           </>
@@ -780,9 +1056,6 @@ export function StudentDashboardPage({
                   {activeTab === 'practise' ? (
                     <Mic className="w-7 h-7" aria-hidden="true" />
                   ) : null}
-                  {activeTab === 'progress' ? (
-                    <TrendingUp className="w-7 h-7" aria-hidden="true" />
-                  ) : null}
                 </span>
                 <p className="font-headline font-semibold text-lg text-on-surface">
                   {TAB_EMPTY_STATES[activeTab].emptyLabel}
@@ -810,7 +1083,8 @@ export function StudentDashboardPage({
                     My Activities
                   </h2>
                   <p className="font-body text-base text-on-primary-container tabular-nums">
-                    {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'} waiting
+                    {unsolvedLessons.length}{' '}
+                    {unsolvedLessons.length === 1 ? 'lesson' : 'lessons'} waiting
                   </p>
                 </div>
               </button>
@@ -908,11 +1182,37 @@ export function StudentDashboardPage({
 
             {/* Assigned Activities */}
             <section id="assigned-activities" className="flex flex-col gap-4">
-              <h2 className="font-headline font-bold text-xl text-on-surface">
-                Assigned Activities
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-headline font-bold text-xl text-on-surface">
+                  Assigned Activities
+                </h2>
+                <div className="inline-flex rounded-full border border-outline-variant bg-surface-container-low p-1">
+                  <button
+                    type="button"
+                    onClick={() => setAssignedTab('todo')}
+                    className={`px-4 py-1.5 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+                      assignedTab === 'todo'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    To Do ({unsolvedLessons.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAssignedTab('finished')}
+                    className={`px-4 py-1.5 rounded-full font-headline font-bold text-sm cursor-pointer transition-colors ${
+                      assignedTab === 'finished'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Finished ({solvedLessons.length})
+                  </button>
+                </div>
+              </div>
               <StudentLessonBrowser
-                lessons={lessons}
+                lessons={assignedTab === 'todo' ? unsolvedLessons : solvedLessons}
                 loading={lessonsLoading}
                 isOffline={isOffline}
                 onOpen={setOpenLesson}

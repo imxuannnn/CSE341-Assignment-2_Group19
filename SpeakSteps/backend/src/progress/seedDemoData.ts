@@ -484,6 +484,104 @@ export async function runDemoSeed(): Promise<void> {
     });
   }
 
+  // Also upsert 3 Demo Lesson Plans & Assignments so Demo Teacher's Lesson Plans
+  // and Demo Students' Lesson Plan tabs match the assigned words in Student Progress & My Activities.
+  const getVisibleLessonActivityIds = async (classId: string, fallbackCount: number) => {
+    const rows = await prisma.lessonActivity.findMany({
+      where: {
+        isPublished: true,
+        OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }],
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    if (rows.length > 0) return rows.map((a) => a.id);
+    return Array.from(
+      { length: fallbackCount },
+      (_, idx) => `33333333-3333-4333-8333-0000000004${String(idx + 1).padStart(2, '0')}`,
+    );
+  };
+
+  const [aminaActivityIds, danielActivityIds, meiActivityIds] = await Promise.all([
+    getVisibleLessonActivityIds(DEMO_CLASS_A_ID, 8),
+    getVisibleLessonActivityIds(DEMO_CLASS_B_ID, 10),
+    getVisibleLessonActivityIds(DEMO_CLASS_C_ID, 5),
+  ]);
+
+  const demoPlanDefs = [
+    {
+      planId: '33333333-3333-4333-8333-000000000601',
+      assignmentId: '33333333-3333-4333-8333-000000000701',
+      studentId: DEMO_AMINA_UUID,
+      title: 'Demo Amina — Weekly Pronunciation Plan',
+      description: 'All assigned pronunciation words and sounds for Demo Amina.',
+      goals: 'Practise clear /k/, /f/, and /s/ sounds at a calm, comfortable pace.',
+      activityIds: aminaActivityIds,
+    },
+    {
+      planId: '33333333-3333-4333-8333-000000000602',
+      assignmentId: '33333333-3333-4333-8333-000000000702',
+      studentId: DEMO_DANIEL_UUID,
+      title: 'Demo Daniel — Guided Practice Plan',
+      description: 'All assigned pronunciation words and sounds for Demo Daniel.',
+      goals: 'Build steady pacing on /sp/, /sk/, and initial consonant sounds.',
+      activityIds: danielActivityIds,
+    },
+    {
+      planId: '33333333-3333-4333-8333-000000000603',
+      assignmentId: '33333333-3333-4333-8333-000000000703',
+      studentId: DEMO_MEI_UUID,
+      title: 'Demo Mei — Starter Orientation Plan',
+      description: 'All assigned starter pronunciation words and sounds for Demo Mei.',
+      goals: 'Complete first starter pronunciation words comfortably.',
+      activityIds: meiActivityIds,
+    },
+  ];
+
+  const demoDueDate = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
+
+  for (const def of demoPlanDefs) {
+    await prisma.lessonPlan.upsert({
+      where: { id: def.planId },
+      update: {
+        title: def.title,
+        description: def.description,
+        goals: def.goals,
+        activityIds: def.activityIds,
+        createdBy: DEMO_TEACHER_UUID,
+      },
+      create: {
+        id: def.planId,
+        title: def.title,
+        description: def.description,
+        goals: def.goals,
+        activityIds: def.activityIds,
+        createdBy: DEMO_TEACHER_UUID,
+      },
+    });
+
+    await prisma.lessonAssignment.upsert({
+      where: { id: def.assignmentId },
+      update: {
+        planId: def.planId,
+        studentId: def.studentId,
+        classId: null,
+        assignedBy: DEMO_TEACHER_UUID,
+        dueDate: demoDueDate,
+        status: 'ASSIGNED',
+      },
+      create: {
+        id: def.assignmentId,
+        planId: def.planId,
+        studentId: def.studentId,
+        classId: null,
+        assignedBy: DEMO_TEACHER_UUID,
+        dueDate: demoDueDate,
+        status: 'ASSIGNED',
+      },
+    });
+  }
+
   // 5. Upsert Demo Activity Completion Records (Section 6)
   // Clean up only prior demo-prog-* entries before upserting so counts stay exact across re-runs.
   await prisma.activityLog.deleteMany({
