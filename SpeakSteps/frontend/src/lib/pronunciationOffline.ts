@@ -23,11 +23,10 @@ function videoUrls(activities: StudentLessonActivity[]): string[] {
   return [...new Set(urls.filter(Boolean))];
 }
 
-function audioAndImageUrls(activities: StudentLessonActivity[]): string[] {
+function imageUrls(activities: StudentLessonActivity[]): string[] {
   const urls = new Set<string>();
   for (const a of activities) {
     for (const t of a.targets ?? []) {
-      if (t.referenceAudioUrl) urls.add(t.referenceAudioUrl);
       if (t.articulationImageUrl) urls.add(t.articulationImageUrl);
     }
   }
@@ -44,10 +43,10 @@ async function downloadMedia(url: string): Promise<void> {
   }
 }
 
-/** Downloads any sounds and pictures not yet stored. Media URLs are unique per upload, so stored ones never go stale. */
+/** Downloads any pictures not yet stored. Media URLs are unique per upload, so stored ones never go stale. */
 async function cacheMedia(activities: StudentLessonActivity[]): Promise<void> {
   const have = new Set(await listMediaUrls());
-  const missing = audioAndImageUrls(activities).filter((u) => !have.has(u));
+  const missing = imageUrls(activities).filter((u) => !have.has(u));
   await Promise.all(missing.map(downloadMedia));
 }
 
@@ -68,7 +67,7 @@ async function cacheVideos(activities: StudentLessonActivity[]): Promise<void> {
 async function pruneMedia(): Promise<void> {
   const caches = await getAllLessonCaches();
   const keep = new Set(
-    caches.flatMap((c) => [...audioAndImageUrls(c.activities), ...videoUrls(c.activities)]),
+    caches.flatMap((c) => [...imageUrls(c.activities), ...videoUrls(c.activities)]),
   );
   const stored = await listMediaUrls();
   await Promise.all(stored.filter((u) => !keep.has(u)).map((u) => deleteMediaBlob(u)));
@@ -76,7 +75,7 @@ async function pruneMedia(): Promise<void> {
 
 /**
  * Fetches the student's assigned lessons, reusing cached details whose `updatedAt` is unchanged,
- * and stores lessons + audio + images in IndexedDB for offline use. Videos follow in the background.
+ * and stores lessons + images in IndexedDB for offline use. Videos follow in the background.
  */
 export async function syncStudentLessons(
   studentId: string,
@@ -89,7 +88,14 @@ export async function syncStudentLessons(
   const activities = await Promise.all(
     summaries.map(async (summary) => {
       const prev = cachedById.get(summary.id);
-      if (prev?.targets && prev.updatedAt === summary.updatedAt) return prev;
+      // The count check refreshes lessons cached when words without audio were still hidden.
+      if (
+        prev?.targets &&
+        prev.updatedAt === summary.updatedAt &&
+        prev.targets.length === summary.targetCount
+      ) {
+        return prev;
+      }
       return studentPronunciationApi.get(token, summary.id);
     }),
   );

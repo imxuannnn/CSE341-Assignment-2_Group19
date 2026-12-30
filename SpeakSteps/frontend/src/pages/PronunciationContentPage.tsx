@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import {
   ACTIVITY_TYPE_LABELS,
-  AUDIO_ACCEPT,
   DIFFICULTY_LABELS,
   IMAGE_ACCEPT,
   isYouTubeLink,
@@ -505,7 +504,7 @@ function ActivityEditor({
               ) : (
                 <p className="text-sm text-on-surface-variant">
                   {activity.isPublished
-                    ? 'Changes you make are shown to students straight away. Words without audio stay hidden.'
+                    ? 'Changes you make are shown to students straight away.'
                     : 'Ready to publish.'}
                 </p>
               )}
@@ -622,7 +621,6 @@ function TargetFields({
 }
 
 const NEW_TARGET_FILES: { kind: MediaKind; label: string; accept: string; hint: string }[] = [
-  { kind: 'audio', label: 'Reference audio', accept: AUDIO_ACCEPT, hint: 'MP3, M4A, WAV, OGG or WEBM, up to 10 MB. Needed before you can publish.' },
   { kind: 'image', label: 'Mouth picture (optional)', accept: IMAGE_ACCEPT, hint: 'PNG, JPG, WEBP or GIF, up to 5 MB.' },
   { kind: 'video', label: 'Reference video (optional)', accept: VIDEO_ACCEPT, hint: 'MP4 or WEBM, up to 20 MB. 5–15 seconds works best.' },
 ];
@@ -742,9 +740,12 @@ function NewTargetForm({
       className="bg-surface-container-low border-2 border-dashed border-outline-variant rounded-3xl p-6 flex flex-col gap-4"
     >
       <h3 className="font-headline font-bold text-base text-on-surface">Add a target word</h3>
+      <p className="text-sm text-on-surface-variant">
+        Students hear each word in the device&rsquo;s built-in voice, so there is no audio to upload.
+      </p>
       <ErrorBanner message={error} />
       <TargetFields values={values} onChange={setValues} errors={errors} />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {NEW_TARGET_FILES.map(({ kind, label, accept, hint }) => (
           <FilePicker
             key={kind}
@@ -786,7 +787,6 @@ function TargetCard({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | 'save' | 'delete' | MediaKind>(null);
-  const audioInput = useRef<HTMLInputElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
 
@@ -829,11 +829,6 @@ function TargetCard({
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-headline font-bold text-base text-on-surface">
           <span className="tabular-nums text-on-surface-variant">{index + 1}.</span> {target.targetText}
-          {!target.referenceAudioUrl ? (
-            <span className="ml-2 inline-flex px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container text-xs font-bold align-middle">
-              Needs audio
-            </span>
-          ) : null}
         </h3>
         <div className="flex items-center gap-2">
           <button type="button" className={iconBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${target.targetText} up`}>
@@ -849,41 +844,8 @@ function TargetCard({
       <TargetFields values={values} onChange={setValues} errors={errors} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Reference audio */}
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-3">
-          <span className="text-sm font-semibold text-on-surface">Reference audio</span>
-          {target.referenceAudioUrl ? (
-            <audio controls preload="none" src={target.referenceAudioUrl} className="w-full">
-              Your browser cannot play this audio.
-            </audio>
-          ) : (
-            <p className="text-xs text-on-surface-variant">No recording yet. MP3, M4A, WAV, OGG or WEBM, up to 10 MB.</p>
-          )}
-          <input
-            ref={audioInput}
-            type="file"
-            accept={AUDIO_ACCEPT}
-            className="hidden"
-            onChange={(e) => {
-              upload('audio', e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={secondaryBtn} disabled={busy !== null} onClick={() => audioInput.current?.click()}>
-              {busy === 'audio' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4" aria-hidden="true" />}
-              {target.referenceAudioUrl ? 'Replace audio' : 'Upload audio'}
-            </button>
-            {target.referenceAudioUrl ? (
-              <button type="button" className={dangerBtn} disabled={busy !== null} onClick={() => void run('audio', () => api.removeMedia(token, target.id, 'audio'))}>
-                <X className="w-4 h-4" aria-hidden="true" /> Remove
-              </button>
-            ) : null}
-          </div>
-        </div>
-
         {/* Articulation image */}
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-3">
+        <div className="md:col-span-2 rounded-2xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-3">
           <span className="text-sm font-semibold text-on-surface">Mouth picture (optional)</span>
           {target.articulationImageUrl ? (
             <img

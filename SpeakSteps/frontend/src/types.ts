@@ -183,8 +183,6 @@ export interface PronunciationTarget {
   lessonActivityId: string;
   targetText: string;
   phonemes: string[];
-  /** Public URL of the teacher's reference recording ('' until uploaded). */
-  referenceAudioUrl: string;
   /** Mouth & tongue placement guidance shown to the student. */
   articulationGuidance: string;
   /** Optional picture of the mouth position ('' when none). */
