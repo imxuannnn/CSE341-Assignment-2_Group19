@@ -1508,6 +1508,8 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 export const StaffUserScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  displayName: 'displayName',
+  personalEmail: 'personalEmail',
   email: 'email',
   role: 'role',
   status: 'status',
@@ -1535,12 +1537,15 @@ export const StudentScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
   name: 'name',
+  fullName: 'fullName',
+  age: 'age',
   status: 'status',
   authReference: 'authReference',
   classId: 'classId',
   avatar: 'avatar',
   pinSet: 'pinSet',
   pinHash: 'pinHash',
+  personalEmail: 'personalEmail',
   guardianContact: 'guardianContact',
   teacherNotes: 'teacherNotes',
   stars: 'stars',
@@ -1825,13 +1830,6 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-    
-
-
-/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1842,6 +1840,13 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

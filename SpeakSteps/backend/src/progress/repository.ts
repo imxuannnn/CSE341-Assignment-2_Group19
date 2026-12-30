@@ -643,39 +643,33 @@ export function createPrismaProgressRepository(
       // 1. Gather Assigned Activities from lesson_activities & pronunciation_targets (single source of truth)
       const assignedActivitiesMap = new Map<string, RawAssignedActivity>();
 
-      // Explicit student/class assignment IDs if a lesson_assignments or activity_assignments table exists
+      // Explicit student/class assignment IDs from M3 lesson_plans + lesson_assignments
       const explicitlyAssignedIds = new Set<string>();
-      for (const assignTable of ['lesson_assignments', 'activity_assignments']) {
-        const cols = schema.get(assignTable);
-        if (!cols) continue;
-        const actCol = pickCol(cols, ['lessonActivityId', 'lesson_activity_id', 'activityId', 'activity_id']);
-        const stuCol = pickCol(cols, ['studentId', 'student_id']);
-        const clsCol = pickCol(cols, ['classId', 'class_id']);
-        if (!actCol || (!stuCol && !clsCol)) continue;
+      const hasLessonPlanTables = schema.has('lesson_plans') && schema.has('lesson_assignments');
+      if (hasLessonPlanTables) {
         try {
-          const conditions: string[] = [];
-          const values: unknown[] = [];
-          if (stuCol) {
-            values.push(student.id);
-            conditions.push(`${quoteIdent(stuCol)}::text = $${values.length}`);
-          }
-          if (clsCol && student.classId) {
+          const conditions: string[] = [`la."studentId"::text = $1`];
+          const values: unknown[] = [student.id];
+          if (student.classId) {
             values.push(student.classId);
-            conditions.push(`${quoteIdent(clsCol)}::text = $${values.length}`);
+            conditions.push(`la."classId"::text = $${values.length}`);
           }
-          if (conditions.length > 0) {
-            const res = await pool.query(
-              `SELECT ${quoteIdent(actCol)}::text AS act_id FROM ${quoteIdent(assignTable)} WHERE ${conditions.join(' OR ')}`,
-              values,
-            );
-            for (const row of res.rows) {
-              if (typeof row.act_id === 'string' && row.act_id) {
-                explicitlyAssignedIds.add(row.act_id);
+          const res = await pool.query<{ activityIds: string[] | null }>(
+            `SELECT lp."activityIds"
+             FROM "lesson_assignments" la
+             INNER JOIN "lesson_plans" lp ON lp."id" = la."planId"
+             WHERE ${conditions.join(' OR ')}`,
+            values,
+          );
+          for (const row of res.rows) {
+            if (Array.isArray(row.activityIds)) {
+              for (const actId of row.activityIds) {
+                if (typeof actId === 'string' && actId) explicitlyAssignedIds.add(actId);
               }
             }
           }
         } catch {
-          // Ignore optional assignment table error
+          // Ignore optional lesson plan join error
         }
       }
 
@@ -708,10 +702,14 @@ export function createPrismaProgressRepository(
                 .map((t) => t.id)
             : [];
           const matchingLessons = laRes.rows.filter((la) => {
+            if (hasLessonPlanTables) {
+              return explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy);
+            }
             const classIds = Array.isArray(la.classIds) ? la.classIds : [];
-            return (
-              (explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy)) ||
-              isActivityForClass({ createdBy: la.createdBy, classIds }, student.classId, classTeacherIds)
+            return isActivityForClass(
+              { createdBy: la.createdBy, classIds },
+              student.classId,
+              classTeacherIds,
             );
           });
 

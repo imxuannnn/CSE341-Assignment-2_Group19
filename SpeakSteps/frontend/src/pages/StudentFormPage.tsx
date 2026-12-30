@@ -30,8 +30,11 @@ export function StudentFormPage({
   const isEditing = Boolean(student);
 
   const [name, setName] = useState(student?.name || '');
+  const [fullName, setFullName] = useState(student?.fullName || '');
+  const [age, setAge] = useState(student?.age ? String(student.age) : '');
   const [studentId, setStudentId] = useState(student?.studentId || '');
   const [classId, setClassId] = useState(student?.classId || '');
+  const [personalEmail, setPersonalEmail] = useState(student?.personalEmail || '');
   const [pin, setPin] = useState('');
   const [avatar, setAvatar] = useState<AvatarKey>(student?.avatar || 'amina');
   const [textSize, setTextSize] = useState<TextSizePref>(
@@ -59,8 +62,8 @@ export function StudentFormPage({
     setError('');
     setSuccess(false);
 
-    if (!name.trim() || !studentId.trim()) {
-      setError('Please provide both Student Full Name and Student ID.');
+    if (!name.trim()) {
+      setError('Please provide the Student Full Name.');
       return;
     }
 
@@ -78,8 +81,11 @@ export function StudentFormPage({
     try {
       const payload = {
         name: name.trim(),
-        studentId: studentId.trim(),
+        fullName: fullName.trim(),
+        age: age.trim() ? Number.parseInt(age.trim(), 10) : null,
+        ...(isEditing ? { studentId: studentId.trim() } : {}),
         classId,
+        personalEmail: personalEmail.trim(),
         avatar,
         ...(pin.trim() ? { pin: pin.trim() } : {}),
         preferences: {
@@ -98,11 +104,14 @@ export function StudentFormPage({
           token,
         );
       } else {
-        await apiFetch(
+        const res = await apiFetch<{ student?: { studentId?: string } }>(
           '/api/staff/students',
           { method: 'POST', body: JSON.stringify(payload) },
           token,
         );
+        if (res.student?.studentId) {
+          setStudentId(res.student.studentId);
+        }
       }
 
       setSuccess(true);
@@ -189,16 +198,20 @@ export function StudentFormPage({
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="font-body font-semibold text-sm text-on-surface">
-                  Student ID *
+                  Student ID
                 </span>
                 <input
                   type="text"
-                  required
+                  readOnly
                   value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                  placeholder="e.g. STU-108"
-                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant font-mono focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+                  placeholder="Auto-generated on save (e.g. STU-110)"
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface-variant font-mono cursor-not-allowed"
                 />
+                <span className="font-body text-xs text-on-surface-variant">
+                  {isEditing
+                    ? 'Student ID is assigned automatically and cannot be changed here.'
+                    : 'Assigned automatically in sequence when you save.'}
+                </span>
               </label>
             </div>
 
@@ -240,6 +253,51 @@ export function StudentFormPage({
                 </span>
               </label>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  Full Name (Real Name)
+                </span>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter student full legal name"
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  Age
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="e.g. 7"
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-body font-semibold text-sm text-on-surface">
+                Personal Email (optional)
+              </span>
+              <input
+                type="email"
+                value={personalEmail}
+                onChange={(e) => setPersonalEmail(e.target.value)}
+                placeholder="e.g. parent.or.student@gmail.com"
+                className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+              />
+              <span className="font-body text-xs text-on-surface-variant">
+                Used by Admin to send a new PIN if the student forgets their PIN.
+              </span>
+            </label>
           </section>
 
           {/* Profile Badge Colour */}

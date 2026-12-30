@@ -7,6 +7,8 @@ export type AudioSpeedPref = 'Slow & Clear (0.85x)' | 'Normal Pace (1.0x)' | 'Ge
 export interface StaffUser {
   id: string;
   name: string;
+  displayName?: string;
+  personalEmail?: string;
   email: string;
   role: 'Administrator' | 'Teacher';
   status: AccountStatus;
@@ -26,9 +28,12 @@ export interface StudentProfile {
   id: string;
   studentId: string;
   name: string;
+  fullName?: string;
+  age?: number | null;
   classId: string;
   avatar: AvatarKey;
   pinSet: boolean;
+  personalEmail?: string;
   guardianContact: string;
   teacherNotes: string;
   stars: number;

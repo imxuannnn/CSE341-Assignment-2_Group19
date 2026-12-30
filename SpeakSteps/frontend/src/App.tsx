@@ -216,7 +216,11 @@ export default function App() {
       },
       'admin-roles': {
         title: 'Role & Permissions',
-        subtitle: 'Configure role-based access control across Administrator, Teacher, and Student roles',
+        subtitle: 'Overview of permissions granted to Administrator, Teacher, and Student roles',
+      },
+      'admin-activity': {
+        title: 'Recent Account Activity',
+        subtitle: 'Full log of recent account actions across PPDK USM',
       },
       'teacher-dashboard': {
         title: `Welcome back, ${workspace.currentUser.name}`,
@@ -252,7 +256,7 @@ export default function App() {
     return (
       <StaffLayout
         role={session.role}
-        userName={workspace.currentUser.name}
+        userName={workspace.currentUser.displayName || workspace.currentUser.name}
         activeRoute={staffRoute}
         title={meta.title}
         subtitle={meta.subtitle}
@@ -266,6 +270,7 @@ export default function App() {
       >
         {staffRoute === 'admin-dashboard' && session.role === 'Administrator' ? (
           <AdminDashboardPage
+            token={session.token}
             staffUsers={workspace.staffUsers}
             students={workspace.students}
             classes={workspace.allClasses}
@@ -275,6 +280,7 @@ export default function App() {
               setEditingStudent(null);
               setStaffRoute('staff-student-form');
             }}
+            onRefresh={() => refreshWorkspace(session.token)}
           />
         ) : null}
 
@@ -330,11 +336,61 @@ export default function App() {
         ) : null}
 
         {staffRoute === 'admin-roles' && session.role === 'Administrator' ? (
-          <RolePermissionsPage
-            token={session.token}
-            permissions={workspace.permissions}
-            onRefresh={() => refreshWorkspace(session.token)}
-          />
+          <RolePermissionsPage permissions={workspace.permissions} />
+        ) : null}
+
+        {staffRoute === 'admin-activity' && session.role === 'Administrator' ? (
+          <div className="flex flex-col gap-6">
+            <div>
+              <button
+                type="button"
+                onClick={() => setStaffRoute('admin-dashboard')}
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface hover:bg-primary-container hover:text-on-primary-container font-headline font-bold text-sm cursor-pointer"
+              >
+                ← Back to Dashboard
+              </button>
+            </div>
+            <div className="w-full bg-surface-container-lowest border border-outline-variant rounded-3xl overflow-x-auto shadow-sm">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-surface-container-low border-b border-outline-variant">
+                  <tr>
+                    <th scope="col" className="px-6 py-4 font-body font-semibold text-sm text-on-surface-variant">
+                      Account
+                    </th>
+                    <th scope="col" className="px-6 py-4 font-body font-semibold text-sm text-on-surface-variant">
+                      Action
+                    </th>
+                    <th scope="col" className="px-6 py-4 font-body font-semibold text-sm text-on-surface-variant text-right">
+                      Time
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {workspace.activityLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-10 text-center font-body text-base text-on-surface-variant">
+                        No recent account activity yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    workspace.activityLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-surface-container-low/60">
+                        <td className="px-6 py-4 font-headline font-semibold text-sm text-on-surface">
+                          {log.account}
+                        </td>
+                        <td className="px-6 py-4 font-body text-sm text-on-surface-variant">
+                          {log.action}
+                        </td>
+                        <td className="px-6 py-4 font-body text-xs text-on-surface-variant text-right whitespace-nowrap tabular-nums">
+                          {log.timestamp}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         ) : null}
 
         {staffRoute === 'teacher-dashboard' ? (
@@ -391,6 +447,7 @@ export default function App() {
           <StaffSettingsPage
             token={session.token}
             currentUser={workspace.currentUser}
+            classes={workspace.classes}
             institutionName={workspace.settings.institutionName}
             teacherInviteCode={workspace.settings.teacherInviteCode}
             onRefresh={() => refreshWorkspace(session.token)}
