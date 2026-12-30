@@ -9,6 +9,7 @@ export const LIMITS = {
   descriptionMax: 1000,
   targetTextMax: 80,
   guidanceMax: 1000,
+  videoLinkMax: 500,
   phonemeMax: 16,
   phonemesMaxCount: 30,
   classIdsMaxCount: 50,
@@ -37,6 +38,7 @@ export interface TargetInput {
   targetText: string;
   phonemes: string[];
   articulationGuidance: string;
+  referenceVideoLink: string;
 }
 
 type Body = Record<string, unknown>;
@@ -133,6 +135,55 @@ function readPhonemes(body: Body, fields: FieldErrors): string[] | undefined {
   return cleaned;
 }
 
+const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'];
+
+/**
+ * Turns a pasted link into one of the forms the student player can show, or null if unsupported.
+ * Only these are accepted, so students are never sent to an arbitrary web page.
+ */
+export function normalizeVideoLink(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return null;
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return null;
+  const host = url.hostname.toLowerCase();
+  const parts = url.pathname.split('/').filter(Boolean);
+
+  if (host === 'youtu.be' || YOUTUBE_HOSTS.includes(host)) {
+    const id =
+      host === 'youtu.be'
+        ? parts[0]
+        : ['embed', 'shorts', 'live'].includes(parts[0] ?? '')
+          ? parts[1]
+          : url.searchParams.get('v');
+    return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
+  }
+  if (host === 'drive.google.com') {
+    const id = parts[0] === 'file' && parts[1] === 'd' ? parts[2] : url.searchParams.get('id');
+    return id && /^[\w-]{10,}$/.test(id) ? `https://drive.google.com/file/d/${id}/view` : null;
+  }
+  return url.protocol === 'https:' && /\.(mp4|webm)$/i.test(url.pathname) ? url.href : null;
+}
+
+function readVideoLink(body: Body, fields: FieldErrors): string | undefined {
+  const raw = readText(body, 'referenceVideoLink', fields, {
+    required: false,
+    max: LIMITS.videoLinkMax,
+    label: 'Video link',
+  });
+  if (!raw) return raw;
+  const link = normalizeVideoLink(raw);
+  if (link === null) {
+    fields.referenceVideoLink =
+      'Use a link to a YouTube video, a Google Drive file, or an https link ending in .mp4 or .webm.';
+    return undefined;
+  }
+  return link;
+}
+
 function finish<T>(fields: FieldErrors, value: T): ParseResult<T> {
   return Object.keys(fields).length > 0 ? { ok: false, fields } : { ok: true, value };
 }
@@ -223,10 +274,12 @@ export function parseTargetCreate(raw: unknown): ParseResult<TargetInput> {
     label: 'Articulation guidance',
   });
   const phonemes = readPhonemes(body, fields);
+  const referenceVideoLink = readVideoLink(body, fields);
   return finish(fields, {
     targetText: targetText ?? '',
     articulationGuidance: articulationGuidance ?? '',
     phonemes: phonemes ?? [],
+    referenceVideoLink: referenceVideoLink ?? '',
   });
 }
 
@@ -253,6 +306,9 @@ export function parseTargetUpdate(raw: unknown): ParseResult<Partial<TargetInput
   if ('phonemes' in body) {
     const v = readPhonemes(body, fields);
     value.phonemes = v ?? [];
+  }
+  if ('referenceVideoLink' in body) {
+    value.referenceVideoLink = readVideoLink(body, fields) ?? '';
   }
   if (Object.keys(fields).length === 0 && Object.keys(value).length === 0) {
     return { ok: false, fields: { body: 'Nothing to update.' } };

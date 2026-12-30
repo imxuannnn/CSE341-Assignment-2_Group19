@@ -120,6 +120,10 @@ export interface PronunciationTarget {
   articulationGuidance: string;
   /** Optional picture of the mouth position ('' when none). */
   articulationImageUrl: string;
+  /** Optional short clip showing how to say the target ('' when none). */
+  referenceVideoUrl: string;
+  /** Backup video link (YouTube, Google Drive or direct file; online only), '' when none. */
+  referenceVideoLink: string;
   orderIndex: number;
 }
 

@@ -21,6 +21,7 @@ import {
   saveDashboardCache,
 } from '../lib/offlineDb.ts';
 import { syncPendingAttempts } from '../lib/offlineSync.ts';
+import { PronunciationApiError } from '../lib/pronunciationApi.ts';
 import { loadStudentLessons } from '../lib/pronunciationOffline.ts';
 import type {
   LearningActivity,
@@ -85,12 +86,16 @@ export function StudentDashboardPage({
       const result = await loadStudentLessons(initialStudent.id, token);
       setLessons(result.activities);
       if (result.source === 'cache') setIsOffline(true);
-    } catch {
-      // Keep whatever is already on screen.
+    } catch (err) {
+      // Session expired, or the profile was removed: back to sign-in.
+      if (err instanceof PronunciationApiError && (err.status === 401 || err.status === 403)) {
+        onLogout();
+      }
+      // Otherwise keep whatever is already on screen.
     } finally {
       setLessonsLoading(false);
     }
-  }, [initialStudent.id, token]);
+  }, [initialStudent.id, onLogout, token]);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -184,6 +189,15 @@ export function StudentDashboardPage({
       window.removeEventListener('offline', handleOffline);
     };
   }, [initialStudent.id, loadDashboard, loadLessons, token]);
+
+  // The server can come back without the browser firing 'online', so check again now and then.
+  useEffect(() => {
+    if (!isOffline) return;
+    const timer = window.setInterval(() => {
+      if (navigator.onLine) void Promise.all([loadDashboard(), loadLessons()]);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [isOffline, loadDashboard, loadLessons]);
 
   const prefs = student.preferences;
   const textScaleClass =

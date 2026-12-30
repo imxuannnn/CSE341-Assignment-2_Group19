@@ -18,7 +18,7 @@ import type {
   StudentLessonActivity,
   UserRole,
 } from '../types.ts';
-import { checkUpload, MEDIA_LIMITS, type MediaKind, type MediaStorage } from './media.ts';
+import { checkUpload, MEDIA_LABELS, MEDIA_LIMITS, type MediaKind, type MediaStorage } from './media.ts';
 import type {
   ActivityWithTargets,
   LessonActivityRow,
@@ -91,6 +91,8 @@ export function toTargetDto(t: TargetRow): PronunciationTarget {
     referenceAudioUrl: t.referenceAudioUrl,
     articulationGuidance: t.articulationGuidance,
     articulationImageUrl: t.articulationImageUrl,
+    referenceVideoUrl: t.referenceVideoUrl,
+    referenceVideoLink: t.referenceVideoLink,
     orderIndex: t.orderIndex,
   };
 }
@@ -245,6 +247,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       for (const t of activity.targets) {
         removeMedia(t.referenceAudioPath);
         removeMedia(t.articulationImagePath);
+        removeMedia(t.referenceVideoPath);
       }
       log(auth.name, `Deleted pronunciation lesson "${activity.title}"`);
       res.json({ ok: true });
@@ -337,6 +340,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       await repo.touchActivity(target.lessonActivityId);
       removeMedia(target.referenceAudioPath);
       removeMedia(target.articulationImagePath);
+      removeMedia(target.referenceVideoPath);
       res.json({ ok: true });
     }),
   );
@@ -352,7 +356,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
             next(
               new HttpError(
                 413,
-                `${kind === 'audio' ? 'Audio' : 'Image'} files must be ${MEDIA_LIMITS[kind] / (1024 * 1024)} MB or smaller.`,
+                `${MEDIA_LABELS[kind]} files must be ${MEDIA_LIMITS[kind] / (1024 * 1024)} MB or smaller.`,
               ),
             );
             return;
@@ -367,6 +371,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
   const mediaFields = {
     audio: { url: 'referenceAudioUrl', path: 'referenceAudioPath' },
     image: { url: 'articulationImageUrl', path: 'articulationImagePath' },
+    video: { url: 'referenceVideoUrl', path: 'referenceVideoPath' },
   } as const;
 
   /** Checks ownership and storage before the upload body is buffered. */
@@ -385,7 +390,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       .catch(next);
   };
 
-  for (const kind of ['audio', 'image'] as const) {
+  for (const kind of ['audio', 'image', 'video'] as const) {
     const fields = mediaFields[kind];
 
     teacher.put(
