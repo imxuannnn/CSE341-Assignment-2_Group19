@@ -9,14 +9,11 @@ createRoot(document.getElementById('root')!).render(
   </AccessibilityProvider>,
 );
 
-if (typeof window !== 'undefined') {
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        console.warn('[SpeakSteps] Service Worker registration skipped:', err);
-      });
+// Production only: in development it would serve stale files and fight hot reload.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('[SpeakSteps] Service Worker registration skipped:', err);
     });
-  } else {
-    console.info('[SpeakSteps] Service Workers are not supported in this browser.');
-  }
+  });
 }

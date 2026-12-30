@@ -8,16 +8,22 @@ import {
   putMediaBlob,
   saveLessonCache,
 } from './offlineDb.ts';
-import { studentPronunciationApi } from './pronunciationApi.ts';
+import { PronunciationApiError, studentPronunciationApi } from './pronunciationApi.ts';
 import type { StudentLessonActivity } from '../types.ts';
 
 export interface LessonLoadResult {
   activities: StudentLessonActivity[];
-  /** 'cache' = served from IndexedDB because the network was unavailable. */
+  /** 'cache' = served from IndexedDB because the network or server was unavailable. */
   source: 'network' | 'cache';
 }
 
-function mediaUrls(activities: StudentLessonActivity[]): string[] {
+function videoUrls(activities: StudentLessonActivity[]): string[] {
+  // `referenceVideoUrl` is missing from lessons cached before videos existed.
+  const urls = activities.flatMap((a) => (a.targets ?? []).map((t) => t.referenceVideoUrl));
+  return [...new Set(urls.filter(Boolean))];
+}
+
+function audioAndImageUrls(activities: StudentLessonActivity[]): string[] {
   const urls = new Set<string>();
   for (const a of activities) {
     for (const t of a.targets ?? []) {
@@ -28,34 +34,49 @@ function mediaUrls(activities: StudentLessonActivity[]): string[] {
   return [...urls];
 }
 
-/** Downloads any media not yet stored. Media URLs are unique per upload, so stored ones never go stale. */
+async function downloadMedia(url: string): Promise<void> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    await putMediaBlob(url, await res.blob());
+  } catch {
+    // Keep going; the file is retried on the next sync.
+  }
+}
+
+/** Downloads any sounds and pictures not yet stored. Media URLs are unique per upload, so stored ones never go stale. */
 async function cacheMedia(activities: StudentLessonActivity[]): Promise<void> {
   const have = new Set(await listMediaUrls());
-  const missing = mediaUrls(activities).filter((u) => !have.has(u));
-  await Promise.all(
-    missing.map(async (url) => {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) return;
-        await putMediaBlob(url, await res.blob());
-      } catch {
-        // Keep going; the file is retried on the next sync.
-      }
-    }),
-  );
+  const missing = audioAndImageUrls(activities).filter((u) => !have.has(u));
+  await Promise.all(missing.map(downloadMedia));
+}
+
+const videosInProgress = new Set<string>();
+
+/** Videos are large, so they download one at a time and never hold up showing the lessons. */
+async function cacheVideos(activities: StudentLessonActivity[]): Promise<void> {
+  const have = new Set(await listMediaUrls());
+  for (const url of videoUrls(activities)) {
+    if (have.has(url) || videosInProgress.has(url)) continue;
+    videosInProgress.add(url);
+    await downloadMedia(url);
+    videosInProgress.delete(url);
+  }
 }
 
 /** Removes media no cached lesson (for any student on this device) refers to. */
 async function pruneMedia(): Promise<void> {
   const caches = await getAllLessonCaches();
-  const keep = new Set(caches.flatMap((c) => mediaUrls(c.activities)));
+  const keep = new Set(
+    caches.flatMap((c) => [...audioAndImageUrls(c.activities), ...videoUrls(c.activities)]),
+  );
   const stored = await listMediaUrls();
   await Promise.all(stored.filter((u) => !keep.has(u)).map((u) => deleteMediaBlob(u)));
 }
 
 /**
  * Fetches the student's assigned lessons, reusing cached details whose `updatedAt` is unchanged,
- * and stores lessons + audio + images in IndexedDB for offline use.
+ * and stores lessons + audio + images in IndexedDB for offline use. Videos follow in the background.
  */
 export async function syncStudentLessons(
   studentId: string,
@@ -78,14 +99,20 @@ export async function syncStudentLessons(
   );
   await cacheMedia(activities).catch(() => {});
   await pruneMedia().catch(() => {});
+  void cacheVideos(activities).catch(() => {});
   return activities;
 }
 
-function isNetworkFailure(err: unknown): boolean {
-  return (typeof navigator !== 'undefined' && !navigator.onLine) || err instanceof TypeError;
+/** No connection, or the server/database is down (5xx). Not 4xx: e.g. an expired session must not show lessons. */
+function isUnavailable(err: unknown): boolean {
+  return (
+    (typeof navigator !== 'undefined' && !navigator.onLine) ||
+    err instanceof TypeError ||
+    (err instanceof PronunciationApiError && err.status >= 500)
+  );
 }
 
-/** Online: sync and return fresh lessons. Offline (or network failure): return cached lessons. */
+/** Online: sync and return fresh lessons. Offline (or server unavailable): return cached lessons. */
 export async function loadStudentLessons(
   studentId: string,
   token: string,
@@ -94,7 +121,7 @@ export async function loadStudentLessons(
     try {
       return { activities: await syncStudentLessons(studentId, token), source: 'network' };
     } catch (err) {
-      if (!isNetworkFailure(err)) throw err;
+      if (!isUnavailable(err)) throw err;
     }
   }
   const cached = await getLessonCache(studentId).catch(() => null);

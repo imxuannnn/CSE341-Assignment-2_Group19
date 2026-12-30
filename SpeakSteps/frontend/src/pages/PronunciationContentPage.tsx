@@ -14,6 +14,7 @@ import {
   Save,
   Trash2,
   Upload,
+  Video,
   X,
 } from 'lucide-react';
 import {
@@ -21,12 +22,14 @@ import {
   AUDIO_ACCEPT,
   DIFFICULTY_LABELS,
   IMAGE_ACCEPT,
-  MAX_AUDIO_BYTES,
-  MAX_IMAGE_BYTES,
+  MAX_MEDIA_BYTES,
+  MEDIA_LABELS,
   PronunciationApiError,
   publishBlockers,
   teacherPronunciationApi as api,
+  VIDEO_ACCEPT,
   type ActivityFormValues,
+  type MediaKind,
   type TargetFormValues,
 } from '../lib/pronunciationApi.ts';
 import type {
@@ -554,6 +557,7 @@ function targetToForm(t: PronunciationTarget): TargetFormValues {
     targetText: t.targetText,
     phonemes: t.phonemes.join(' '),
     articulationGuidance: t.articulationGuidance,
+    referenceVideoLink: t.referenceVideoLink ?? '',
   };
 }
 
@@ -598,6 +602,20 @@ function TargetFields({
           placeholder="e.g. Put your teeth close together. Your tongue stays behind your top teeth. Blow air out like a snake."
         />
       </Field>
+      <Field
+        label="Video link (optional)"
+        error={errors.referenceVideoLink}
+        hint="Backup for when you can't upload a video. YouTube, Google Drive (shared with anyone who has the link) or a direct .mp4/.webm link. Needs the internet, so it won't work offline."
+      >
+        <input
+          className={inputClass}
+          inputMode="url"
+          value={values.referenceVideoLink}
+          maxLength={500}
+          onChange={(e) => onChange({ ...values, referenceVideoLink: e.target.value })}
+          placeholder="https://www.youtube.com/watch?v=..."
+        />
+      </Field>
     </>
   );
 }
@@ -611,7 +629,7 @@ function NewTargetForm({
   activityId: string;
   onAdded: () => void;
 }) {
-  const empty: TargetFormValues = { targetText: '', phonemes: '', articulationGuidance: '' };
+  const empty: TargetFormValues = { targetText: '', phonemes: '', articulationGuidance: '', referenceVideoLink: '' };
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -642,7 +660,7 @@ function NewTargetForm({
       <h3 className="font-headline font-bold text-base text-on-surface">Add a target word</h3>
       <ErrorBanner message={error} />
       <TargetFields values={values} onChange={setValues} errors={errors} />
-      <p className="text-xs text-on-surface-variant">You can upload the reference audio and picture after adding the word.</p>
+      <p className="text-xs text-on-surface-variant">You can upload the reference audio, picture and video after adding the word.</p>
       <div className="flex justify-end">
         <button type="submit" disabled={saving} className={primaryBtn}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
@@ -671,9 +689,10 @@ function TargetCard({
   const [values, setValues] = useState(() => targetToForm(target));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<null | 'save' | 'audio' | 'image' | 'delete'>(null);
+  const [busy, setBusy] = useState<null | 'save' | 'delete' | MediaKind>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
 
   // Reset only when this target's saved text changes, so reloads caused by other cards
   // (uploads, reorders) don't wipe unsaved typing here.
@@ -699,11 +718,11 @@ function TargetCard({
     }
   };
 
-  const upload = (kind: 'audio' | 'image', file: File | undefined) => {
+  const upload = (kind: MediaKind, file: File | undefined) => {
     if (!file) return;
-    const max = kind === 'audio' ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES;
+    const max = MAX_MEDIA_BYTES[kind];
     if (file.size > max) {
-      setError(`${kind === 'audio' ? 'Audio' : 'Image'} files must be ${max / (1024 * 1024)} MB or smaller.`);
+      setError(`${MEDIA_LABELS[kind]} files must be ${max / (1024 * 1024)} MB or smaller.`);
       return;
     }
     void run(kind, () => api.uploadMedia(token, target.id, kind, file));
@@ -796,6 +815,58 @@ function TargetCard({
             </button>
             {target.articulationImageUrl ? (
               <button type="button" className={dangerBtn} disabled={busy !== null} onClick={() => void run('image', () => api.removeMedia(token, target.id, 'image'))}>
+                <X className="w-4 h-4" aria-hidden="true" /> Remove
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Reference video */}
+        <div className="md:col-span-2 rounded-2xl border border-outline-variant bg-surface-container-low p-4 flex flex-col gap-3">
+          <span className="text-sm font-semibold text-on-surface">Reference video (optional)</span>
+          {target.referenceVideoUrl ? (
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              src={target.referenceVideoUrl}
+              aria-label={`Reference video for ${target.targetText}`}
+              className="max-h-64 w-full rounded-xl border border-outline-variant bg-surface-container-lowest"
+            >
+              Your browser cannot play this video.
+            </video>
+          ) : (
+            <p className="text-xs text-on-surface-variant">
+              MP4 or WEBM, up to 20 MB. A 5–15 second clip of the mouth works best, and is saved on students&rsquo; devices for offline use.
+            </p>
+          )}
+          {target.referenceVideoLink ? (
+            <p className="text-xs text-on-surface-variant">
+              {target.referenceVideoUrl
+                ? 'Students see the uploaded video. The link is used only if it will not play.'
+                : 'No upload, so students see the linked video.'}{' '}
+              <a href={target.referenceVideoLink} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
+                Check the link
+              </a>
+            </p>
+          ) : null}
+          <input
+            ref={videoInput}
+            type="file"
+            accept={VIDEO_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              upload('video', e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={secondaryBtn} disabled={busy !== null} onClick={() => videoInput.current?.click()}>
+              {busy === 'video' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Video className="w-4 h-4" aria-hidden="true" />}
+              {target.referenceVideoUrl ? 'Replace video' : 'Upload video'}
+            </button>
+            {target.referenceVideoUrl ? (
+              <button type="button" className={dangerBtn} disabled={busy !== null} onClick={() => void run('video', () => api.removeMedia(token, target.id, 'video'))}>
                 <X className="w-4 h-4" aria-hidden="true" /> Remove
               </button>
             ) : null}

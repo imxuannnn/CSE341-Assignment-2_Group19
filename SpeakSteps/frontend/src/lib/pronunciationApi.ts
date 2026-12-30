@@ -52,11 +52,22 @@ export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   ADVANCED: 'Advanced',
 };
 
+export type MediaKind = 'audio' | 'image' | 'video';
+
 /** Mirrors backend/src/pronunciation/media.ts. */
 export const AUDIO_ACCEPT = 'audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm';
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
-export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const VIDEO_ACCEPT = 'video/mp4,video/webm';
+export const MAX_MEDIA_BYTES: Record<MediaKind, number> = {
+  audio: 10 * 1024 * 1024,
+  image: 5 * 1024 * 1024,
+  video: 20 * 1024 * 1024,
+};
+export const MEDIA_LABELS: Record<MediaKind, string> = {
+  audio: 'Audio',
+  image: 'Image',
+  video: 'Video',
+};
 
 export interface ActivityFormValues {
   title: string;
@@ -70,6 +81,7 @@ export interface TargetFormValues {
   targetText: string;
   phonemes: string;
   articulationGuidance: string;
+  referenceVideoLink: string;
 }
 
 export const teacherPronunciationApi = {
@@ -113,13 +125,13 @@ export const teacherPronunciationApi = {
       method: 'PUT',
       body: JSON.stringify({ targetIds }),
     }).then((r) => r.activity),
-  uploadMedia: (token: string, targetId: string, kind: 'audio' | 'image', file: File) =>
+  uploadMedia: (token: string, targetId: string, kind: MediaKind, file: File) =>
     request<{ target: PronunciationTarget }>(`${STAFF}/targets/${targetId}/${kind}`, token, {
       method: 'PUT',
       headers: { 'Content-Type': file.type || 'application/octet-stream' },
       body: file,
     }).then((r) => r.target),
-  removeMedia: (token: string, targetId: string, kind: 'audio' | 'image') =>
+  removeMedia: (token: string, targetId: string, kind: MediaKind) =>
     request<{ target: PronunciationTarget }>(`${STAFF}/targets/${targetId}/${kind}`, token, {
       method: 'DELETE',
     }).then((r) => r.target),
@@ -135,6 +147,17 @@ export const studentPronunciationApi = {
       (r) => r.activity,
     ),
 };
+
+/** How to show a saved video link. The server stores only these forms (see normalizeVideoLink). */
+export function videoLinkPlayer(link: string): { kind: 'embed' | 'file'; src: string } {
+  const youtube = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(link);
+  if (youtube) {
+    return { kind: 'embed', src: `https://www.youtube-nocookie.com/embed/${youtube[1]}?rel=0&playsinline=1` };
+  }
+  const drive = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/view$/.exec(link);
+  if (drive) return { kind: 'embed', src: `https://drive.google.com/file/d/${drive[1]}/preview` };
+  return { kind: 'file', src: link };
+}
 
 /** Same rules the server applies on publish. */
 export function publishBlockers(activity: LessonActivity): string[] {

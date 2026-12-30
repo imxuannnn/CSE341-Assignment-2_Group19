@@ -110,6 +110,10 @@ model PronunciationTarget {
   articulationGuidance  String
   articulationImageUrl  String         @default("")
   articulationImagePath String         @default("")
+  referenceVideoUrl     String         @default("")
+  referenceVideoPath    String         @default("")
+  // Backup for referenceVideoUrl: a YouTube, Google Drive or direct video link (online only).
+  referenceVideoLink    String         @default("")
   orderIndex            Int            @default(0)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @default(now()) @updatedAt
