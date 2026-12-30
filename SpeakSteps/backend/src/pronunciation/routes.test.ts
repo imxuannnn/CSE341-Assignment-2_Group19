@@ -39,7 +39,7 @@ function withTargets(a: LessonActivityRow): ActivityWithTargets {
 
 const repo: PronunciationRepository = {
   async listActivitiesByCreator(createdBy) {
-    return [...db.activities.values()].filter((a) => a.createdBy === createdBy).map(withTargets);
+    return [...db.activities.values()].filter((a) => a.createdBy === createdBy || a.isPublished).map(withTargets);
   },
   async findActivity(id) {
     const a = db.activities.get(id);

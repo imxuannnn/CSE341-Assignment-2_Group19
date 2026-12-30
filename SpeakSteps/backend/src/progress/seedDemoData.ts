@@ -429,6 +429,61 @@ export async function runDemoSeed(): Promise<void> {
     });
   }
 
+  // Also upsert the same 10 words into LessonActivity + PronunciationTarget so
+  // Pronunciation Content (teacher) and My Activities (student) stay consistent with Student Progress.
+  for (let i = 0; i < demoActivities.length; i += 1) {
+    const act = demoActivities[i];
+    const suffix = String(i + 1).padStart(2, '0');
+    const lessonActivityId = `33333333-3333-4333-8333-0000000004${suffix}`;
+    const targetId = `33333333-3333-4333-8333-0000000005${suffix}`;
+    const phonemes = act.phonetic.split(' ').filter(Boolean);
+
+    await prisma.lessonActivity.upsert({
+      where: { id: lessonActivityId },
+      update: {
+        title: act.word,
+        description: `${act.category} · ${act.exampleSentence}`,
+        activityType: 'WORD',
+        difficultyLevel: 'BEGINNER',
+        isPublished: true,
+        publishedAt: act.createdAt,
+        classIds: act.classIds,
+        createdBy: DEMO_TEACHER_UUID,
+      },
+      create: {
+        id: lessonActivityId,
+        title: act.word,
+        description: `${act.category} · ${act.exampleSentence}`,
+        activityType: 'WORD',
+        difficultyLevel: 'BEGINNER',
+        isPublished: true,
+        publishedAt: act.createdAt,
+        classIds: act.classIds,
+        createdBy: DEMO_TEACHER_UUID,
+        createdAt: act.createdAt,
+      },
+    });
+
+    await prisma.pronunciationTarget.upsert({
+      where: { id: targetId },
+      update: {
+        lessonActivityId,
+        targetText: act.word,
+        phonemes,
+        articulationGuidance: act.articulationTip,
+        orderIndex: 0,
+      },
+      create: {
+        id: targetId,
+        lessonActivityId,
+        targetText: act.word,
+        phonemes,
+        articulationGuidance: act.articulationTip,
+        orderIndex: 0,
+      },
+    });
+  }
+
   // 5. Upsert Demo Activity Completion Records (Section 6)
   // Clean up only prior demo-prog-* entries before upserting so counts stay exact across re-runs.
   await prisma.activityLog.deleteMany({
