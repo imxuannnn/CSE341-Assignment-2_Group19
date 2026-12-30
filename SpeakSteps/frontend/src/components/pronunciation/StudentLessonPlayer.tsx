@@ -7,14 +7,16 @@ import {
   LayoutGrid,
   Lightbulb,
   PartyPopper,
+  SquarePlay,
   Video,
   Volume2,
   X,
 } from 'lucide-react';
+import { isYouTubeLink } from '../../lib/pronunciationApi.ts';
 import { useOfflineMediaUrl } from '../../lib/pronunciationOffline.ts';
 import type { AudioSpeedPref, StudentLessonActivity, StudentProfile } from '../../types.ts';
 import { DefaultPracticeSlot, type PracticeSlotRenderer } from './PracticeSlot.tsx';
-import { ReferenceVideo } from './ReferenceVideo.tsx';
+import { ReferenceVideo, type VideoSource } from './ReferenceVideo.tsx';
 
 interface StudentLessonPlayerProps {
   token: string;
@@ -51,7 +53,7 @@ export function StudentLessonPlayer({
   const [showGuide, setShowGuide] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
-  const [showVideo, setShowVideo] = useState(false);
+  const [openVideo, setOpenVideo] = useState<VideoSource | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -65,7 +67,7 @@ export function StudentLessonPlayer({
     setPlaying(false);
     setAudioError(false);
     setShowGuide(false);
-    setShowVideo(false);
+    setOpenVideo(null);
   }, [index]);
 
   const play = () => {
@@ -73,7 +75,7 @@ export function StudentLessonPlayer({
     if (!el || !audio.src) return;
     // An embedded video can't be paused from here, so close it instead.
     if (videoRef.current) videoRef.current.pause();
-    else setShowVideo(false);
+    else setOpenVideo(null);
     setAudioError(false);
     el.currentTime = 0;
     el.playbackRate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
@@ -91,7 +93,17 @@ export function StudentLessonPlayer({
     );
   }
 
-  const hasVideo = Boolean(target.referenceVideoUrl || target.referenceVideoLink);
+  const hasYouTube = isYouTubeLink(target.referenceVideoLink);
+  // With only a YouTube link, "Watch on YouTube" is enough; a second button would play the same video.
+  const hasMainVideo = Boolean(target.referenceVideoUrl || (target.referenceVideoLink && !hasYouTube));
+  const videoButtons: { source: VideoSource; label: string; hideLabel: string; Icon: typeof Video }[] = [
+    ...(hasMainVideo
+      ? [{ source: 'main' as const, label: 'Watch video', hideLabel: 'Hide video', Icon: Video }]
+      : []),
+    ...(hasYouTube
+      ? [{ source: 'youtube' as const, label: 'Watch on YouTube', hideLabel: 'Hide YouTube', Icon: SquarePlay }]
+      : []),
+  ];
   const isLast = index === targets.length - 1;
 
   if (finished) {
@@ -186,26 +198,36 @@ export function StudentLessonPlayer({
           </p>
         ) : null}
 
-        {hasVideo ? (
-          <button
-            type="button"
-            onClick={() => {
-              audioRef.current?.pause();
-              setShowVideo((v) => !v);
-            }}
-            aria-expanded={showVideo}
-            aria-controls="reference-video"
-            className={`${bigNavBtn} bg-secondary-container text-on-secondary-container`}
-          >
-            {showVideo ? <X className="w-6 h-6" aria-hidden="true" /> : <Video className="w-6 h-6" aria-hidden="true" />}
-            {showVideo ? 'Hide video' : 'Watch video'}
-          </button>
+        {videoButtons.length > 0 ? (
+          <div className="flex flex-wrap justify-center gap-4">
+            {videoButtons.map(({ source, label, hideLabel, Icon }) => {
+              const open = openVideo === source;
+              return (
+                <button
+                  key={source}
+                  type="button"
+                  onClick={() => {
+                    audioRef.current?.pause();
+                    setOpenVideo(open ? null : source);
+                  }}
+                  aria-expanded={open}
+                  aria-controls="reference-video"
+                  className={`${bigNavBtn} bg-secondary-container text-on-secondary-container`}
+                >
+                  {open ? <X className="w-6 h-6" aria-hidden="true" /> : <Icon className="w-6 h-6" aria-hidden="true" />}
+                  {open ? hideLabel : label}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
 
-        {showVideo && hasVideo ? (
+        {openVideo ? (
           <div id="reference-video" className="w-full flex flex-col items-center gap-3">
             <ReferenceVideo
+              key={openVideo}
               target={target}
+              source={openVideo}
               isOffline={isOffline}
               videoRef={videoRef}
               onPlay={() => audioRef.current?.pause()}
