@@ -35,6 +35,7 @@ function plansForStudent(plans: LessonPlan[], student: { id: string; classId: st
 
 export function LessonPlannerPage({ token, students, classes }: Props) {
   const [view, setView] = useState<View>({ kind: 'list' });
+  const [editorNotice, setEditorNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<'by-student' | 'all'>('by-student');
   const [plans, setPlans] = useState<LessonPlan[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -75,17 +76,20 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
         students={students}
         classes={classes}
         onBack={() => {
+          setEditorNotice(null);
           setView(returnView);
           void reload();
         }}
-        onCreated={(id) =>
+        initialMessage={editorNotice}
+        onCreated={(id, notice) => {
+          setEditorNotice(notice ?? null);
           setView({
             kind: 'edit',
             planId: id,
             defaultStudentId: view.defaultStudentId,
             returnStudentId: view.returnStudentId,
-          })
-        }
+          });
+        }}
       />
     );
   }
@@ -332,6 +336,7 @@ function PlanEditor({
   token,
   planId,
   defaultStudentId,
+  initialMessage,
   students,
   classes,
   onBack,
@@ -339,8 +344,9 @@ function PlanEditor({
 }: Props & {
   planId: string | null;
   defaultStudentId?: string;
+  initialMessage?: string | null;
   onBack: () => void;
-  onCreated: (id: string) => void;
+  onCreated: (id: string, notice?: string) => void;
 }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -349,13 +355,11 @@ function PlanEditor({
   const [catalog, setCatalog] = useState<ActivitySummary[]>([]);
   const [assignments, setAssignments] = useState<PlanAssignment[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(initialMessage ?? null);
   const [saving, setSaving] = useState(false);
 
   // assignment form
-  const [targetType, setTargetType] = useState<'student' | 'class'>(
-    defaultStudentId ? 'student' : 'class',
-  );
+  const [targetType, setTargetType] = useState<'student' | 'class'>('student');
   const [targetId, setTargetId] = useState(defaultStudentId ?? '');
   const [dueDate, setDueDate] = useState('');
 
@@ -402,7 +406,22 @@ function PlanEditor({
         setMessage('Plan saved.');
       } else {
         const created = await lessonApi.create(token, input);
-        onCreated(created.id);
+        if (targetId) {
+          try {
+            const a = await lessonApi.assign(token, created.id, {
+              ...(targetType === 'student' ? { studentId: targetId } : { classId: targetId }),
+              ...(dueDate ? { dueDate } : {}),
+            });
+            onCreated(created.id, `Plan created and assigned to ${a.targetName}.`);
+          } catch (assignErr) {
+            onCreated(
+              created.id,
+              `Plan created, but could not assign: ${assignErr instanceof Error ? assignErr.message : 'Try again below.'}`,
+            );
+          }
+        } else {
+          onCreated(created.id, 'Plan created.');
+        }
       }
     } catch (err) {
       const fields = (err as { fields?: Record<string, string> }).fields;
@@ -492,6 +511,34 @@ function PlanEditor({
           {fieldErrors.activityIds ? <span className="text-error font-body text-sm">{fieldErrors.activityIds}</span> : null}
         </fieldset>
 
+        {!planId ? (
+          <fieldset className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+            <legend className="font-headline font-bold text-sm px-1 flex items-center gap-2">
+              <Users className="w-4 h-4" aria-hidden="true" /> Assign to (optional)
+            </legend>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+              <label className="flex flex-col gap-1 font-headline font-bold text-sm">
+                Assign to
+                <select className={field} value={targetType} onChange={(e) => setTargetType(e.target.value as 'student' | 'class')}>
+                  <option value="student">A student</option>
+                  <option value="class">A class</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-headline font-bold text-sm">
+                {targetType === 'student' ? 'Student' : 'Class'}
+                <select className={field} value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+                  <option value="">Leave unassigned</option>
+                  {options.map((o) => (<option key={o.id} value={o.id}>{o.name}</option>))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-headline font-bold text-sm">
+                Due date (optional)
+                <input type="date" className={field} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              </label>
+            </div>
+          </fieldset>
+        ) : null}
+
         <div className="flex items-center gap-4">
           <button type="submit" disabled={saving} className={`${btn} bg-primary text-on-primary`}>{saving ? 'Saving…' : planId ? 'Save changes' : 'Create plan'}</button>
           {message ? <p role="status" className="font-body text-sm text-on-surface-variant">{message}</p> : null}
@@ -505,8 +552,8 @@ function PlanEditor({
             <label className="flex flex-col gap-1 font-headline font-bold text-sm">
               Assign to
               <select className={field} value={targetType} onChange={(e) => setTargetType(e.target.value as 'student' | 'class')}>
-                <option value="class">A class</option>
                 <option value="student">A student</option>
+                <option value="class">A class</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 font-headline font-bold text-sm">
@@ -541,9 +588,7 @@ function PlanEditor({
             </ul>
           )}
         </section>
-      ) : (
-        <p className="font-body text-sm text-on-surface-variant">Save the plan first, then you can assign it to a student or class.</p>
-      )}
+      ) : null}
     </div>
   );
 }
