@@ -6,6 +6,7 @@ import {
   Award,
   BookOpenCheck,
   Calendar,
+  FileText,
   GraduationCap,
   Mic,
   RefreshCw,
@@ -39,6 +40,7 @@ interface AllStudentsAndClassesViewProps {
   onSelectClass: (classId: string) => void;
   onBackToAllClasses: () => void;
   onSelectStudent: (studentId: string, classId: string) => void;
+  onGenerateReport: (params: { reportType: 'class' | 'individual'; classId?: string | null }) => void;
 }
 
 export function AllStudentsAndClassesView({
@@ -58,6 +60,7 @@ export function AllStudentsAndClassesView({
   onSelectClass,
   onBackToAllClasses,
   onSelectStudent,
+  onGenerateReport,
 }: AllStudentsAndClassesViewProps) {
   const [studentSearch, setStudentSearch] = useState('');
 
@@ -118,18 +121,35 @@ export function AllStudentsAndClassesView({
             </h2>
           )}
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading || Boolean(customRangeError)}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs hover:opacity-90 disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                onGenerateReport({
+                  reportType: 'class',
+                  classId: selectedClass ? selectedClass.classId : null,
+                })
+              }
+              disabled={Boolean(customRangeError)}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-primary text-on-primary font-headline font-bold text-xs hover:opacity-95 disabled:opacity-50 cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{selectedClass ? 'Generate Class Report' : 'Generate Report'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading || Boolean(customRangeError)}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Reporting Period Bar */}

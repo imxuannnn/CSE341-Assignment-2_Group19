@@ -151,3 +151,54 @@ html[data-motion='reduced'] *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* ============================================================
+   Printable A4 Educational Progress Report Styles (@media print)
+   ============================================================ */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  body > div > div > aside,
+  body > div > div > div > header,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .report-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .print-only-block {
+    display: block !important;
+  }
+
+  .report-avoid-break,
+  .report-print-sheet tr,
+  .report-print-sheet svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

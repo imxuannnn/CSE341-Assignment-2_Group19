@@ -19,7 +19,19 @@ import {
   roundOneDecimal,
   toPracticeAttemptDto,
 } from './analytics.ts';
-import type { ProgressRepository } from './repository.ts';
+import {
+  buildClassProgressReport,
+  buildIndividualStudentReport,
+} from './reportBuilder.ts';
+import {
+  renderClassProgressReportPdf,
+  renderIndividualStudentReportPdf,
+} from './reportPdf.ts';
+import type {
+  ReportClassOptionDto,
+  ReportSupplementalData,
+} from './reportTypes.ts';
+import type { ProgressRepository, StudentProgressDataset } from './repository.ts';
 import type {
   AllProgressOverviewResponseDto,
   AssessmentStatus,
@@ -686,6 +698,346 @@ export function createProgressRouter(deps: ProgressRouterDeps): Router {
       }
     },
   );
+
+  // ============================================================
+  // REPORT GENERATION & PDF EXPORT ENDPOINTS
+  // ============================================================
+
+  function sanitizeFilenameSlug(value: string): string {
+    const slug = value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return slug || 'report';
+  }
+
+  async function loadSupplementalWithFallback(caller: {
+    userId: string;
+    role: UserRole;
+  }): Promise<ReportSupplementalData> {
+    if (deps.repo.loadReportSupplementalData) {
+      return deps.repo.loadReportSupplementalData(caller);
+    }
+
+    // Fallback when running against minimal unit-test repository mocks
+    const students = await deps.repo.listAuthorizedStudents(caller);
+    const classMap = new Map<string, ReportClassOptionDto>();
+    for (const stu of students) {
+      if (!stu.classId) continue;
+      const existing = classMap.get(stu.classId);
+      if (existing) {
+        existing.studentCount += 1;
+      } else {
+        classMap.set(stu.classId, {
+          classId: stu.classId,
+          classCode: stu.classCode,
+          name: stu.className,
+          teacherName: stu.teacherName,
+          studentCount: 1,
+        });
+      }
+    }
+
+    return {
+      authorizedClasses: Array.from(classMap.values()),
+      availableActivities: [],
+      referenceMediaByWord: {},
+      existingPlanGoals: [],
+      capabilities: {
+        lessonPlansAvailable: false,
+        lessonActivitiesAvailable: false,
+      },
+    };
+  }
+
+  async function resolveClassReportPayload(
+    req: AuthenticatedProgressRequest,
+    res: Response,
+    overrides?: { teacherRemarks?: string; plannedActions?: string },
+  ) {
+    const auth = req.auth;
+    if (!auth) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return null;
+    }
+
+    const permitted = await deps.repo.isRolePermittedForProgress(auth.role);
+    if (!permitted) {
+      res.status(403).json({
+        error: 'Your role does not currently have permission to generate progress reports.',
+      });
+      return null;
+    }
+
+    let dateRange: DateRangeFilter;
+    try {
+      dateRange = parseDateRangeFilter(
+        {
+          range: req.query.range ?? req.body?.range,
+          startDate: req.query.startDate ?? req.body?.startDate,
+          endDate: req.query.endDate ?? req.body?.endDate,
+        },
+        getNow(),
+      );
+    } catch (err) {
+      if (err instanceof DateRangeValidationError) {
+        res.status(400).json({ error: err.message });
+        return null;
+      }
+      throw err;
+    }
+
+    const classParam = String(req.params.classId ?? '').trim();
+    if (!classParam) {
+      res.status(400).json({ error: 'Class ID is required.' });
+      return null;
+    }
+
+    const caller = { userId: auth.sub, role: auth.role };
+    const [supplemental, authorizedStudents] = await Promise.all([
+      loadSupplementalWithFallback(caller),
+      deps.repo.listAuthorizedStudents(caller),
+    ]);
+
+    const matchedClass = supplemental.authorizedClasses.find(
+      (c) =>
+        c.classId === classParam ||
+        (Boolean(c.classCode) && c.classCode.toLowerCase() === classParam.toLowerCase()),
+    );
+
+    if (!matchedClass) {
+      if (auth.role === 'Teacher') {
+        const allowed = await deps.repo.getTeacherAllowedClassIds(auth.sub);
+        if (!allowed.has(classParam)) {
+          res.status(403).json({
+            error: 'Access denied. Teachers can only generate reports for classes assigned to them.',
+          });
+          return null;
+        }
+      }
+      res.status(404).json({ error: 'Class not found.' });
+      return null;
+    }
+
+    if (auth.role === 'Teacher') {
+      const allowed = await deps.repo.getTeacherAllowedClassIds(auth.sub);
+      if (!allowed.has(matchedClass.classId)) {
+        res.status(403).json({
+          error: 'Access denied. Teachers can only generate reports for classes assigned to them.',
+        });
+        return null;
+      }
+    }
+
+    const classStudents = authorizedStudents.filter(
+      (stu) => stu.classId === matchedClass.classId,
+    );
+    const studentDatasets: StudentProgressDataset[] = [];
+    for (const item of classStudents) {
+      const rawStu = await deps.repo.findStudentRecord(item.id);
+      if (!rawStu) continue;
+      const ds = await deps.repo.loadStudentProgressDataset(rawStu, dateRange);
+      studentDatasets.push(ds);
+    }
+
+    const report = buildClassProgressReport({
+      classInfo: {
+        classId: matchedClass.classId,
+        classCode: matchedClass.classCode,
+        className: matchedClass.name,
+        teacherName:
+          matchedClass.teacherName ??
+          (auth.role === 'Teacher' ? auth.name : 'Unassigned Teacher'),
+      },
+      studentDatasets,
+      dateRange,
+      supplemental,
+      teacherRemarks: overrides?.teacherRemarks ?? '',
+      plannedActions: overrides?.plannedActions ?? '',
+      generatedAt: getNow(),
+    });
+
+    return report;
+  }
+
+  async function resolveIndividualReportPayload(
+    req: AuthenticatedProgressRequest,
+    res: Response,
+    overrides?: { teacherRemarks?: string },
+  ) {
+    // Allow POST PDF requests to pass date range in body or query
+    if (req.body && typeof req.body === 'object') {
+      if (req.query.range === undefined && typeof req.body.range === 'string') {
+        req.query.range = req.body.range;
+      }
+      if (req.query.startDate === undefined && typeof req.body.startDate === 'string') {
+        req.query.startDate = req.body.startDate;
+      }
+      if (req.query.endDate === undefined && typeof req.body.endDate === 'string') {
+        req.query.endDate = req.body.endDate;
+      }
+    }
+
+    const resolved = await resolveAuthorizedStudent(req, res);
+    if (!resolved) return null;
+
+    const auth = req.auth!;
+    const [dataset, supplemental] = await Promise.all([
+      deps.repo.loadStudentProgressDataset(resolved.student, resolved.dateRange),
+      loadSupplementalWithFallback({ userId: auth.sub, role: auth.role }),
+    ]);
+
+    return buildIndividualStudentReport({
+      dataset,
+      dateRange: resolved.dateRange,
+      supplemental,
+      teacherRemarksOverride: overrides?.teacherRemarks,
+      generatedAt: getNow(),
+    });
+  }
+
+  // List authorised classes for the Report Generator selector
+  router.get(
+    '/progress/reports/classes',
+    staffOnly,
+    async (req: AuthenticatedProgressRequest, res) => {
+      try {
+        const auth = req.auth!;
+        const permitted = await deps.repo.isRolePermittedForProgress(auth.role);
+        if (!permitted) {
+          res.status(403).json({
+            error: 'Your role does not currently have permission to view progress reports.',
+          });
+          return;
+        }
+        const supplemental = await loadSupplementalWithFallback({
+          userId: auth.sub,
+          role: auth.role,
+        });
+        res.json({
+          classes: supplemental.authorizedClasses,
+          capabilities: supplemental.capabilities,
+        });
+      } catch (error) {
+        console.error('List report classes error:', error);
+        res.status(500).json({ error: 'Unable to load authorised classes right now.' });
+      }
+    },
+  );
+
+  // Generate Class Learning Progress Report JSON
+  router.get(
+    '/progress/reports/class/:classId',
+    staffOnly,
+    async (req: AuthenticatedProgressRequest, res) => {
+      try {
+        const teacherRemarks =
+          typeof req.query.teacherRemarks === 'string' ? req.query.teacherRemarks : undefined;
+        const plannedActions =
+          typeof req.query.plannedActions === 'string' ? req.query.plannedActions : undefined;
+
+        const report = await resolveClassReportPayload(req, res, {
+          teacherRemarks,
+          plannedActions,
+        });
+        if (!report) return;
+        res.json(report);
+      } catch (error) {
+        console.error('Generate class report error:', error);
+        res.status(500).json({ error: 'Unable to generate class progress report.' });
+      }
+    },
+  );
+
+  // Export Class Learning Progress Report PDF (supports both POST with remarks and GET)
+  const handleClassReportPdf = async (req: AuthenticatedProgressRequest, res: Response) => {
+    try {
+      const teacherRemarks =
+        typeof req.body?.teacherRemarks === 'string'
+          ? req.body.teacherRemarks
+          : typeof req.query.teacherRemarks === 'string'
+            ? req.query.teacherRemarks
+            : undefined;
+      const plannedActions =
+        typeof req.body?.plannedActions === 'string'
+          ? req.body.plannedActions
+          : typeof req.query.plannedActions === 'string'
+            ? req.query.plannedActions
+            : undefined;
+
+      const report = await resolveClassReportPayload(req, res, {
+        teacherRemarks,
+        plannedActions,
+      });
+      if (!report) return;
+
+      const pdfBuffer = await renderClassProgressReportPdf(report);
+      const filename = `speaksteps-class-report-${sanitizeFilenameSlug(
+        report.classSummary.classCode || report.classSummary.className,
+      )}.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error('Export class report PDF error:', error);
+      res.status(500).json({ error: 'Unable to export class progress report PDF.' });
+    }
+  };
+
+  router.post('/progress/reports/class/:classId/pdf', staffOnly, handleClassReportPdf);
+  router.get('/progress/reports/class/:classId/pdf', staffOnly, handleClassReportPdf);
+
+  // Generate Individual Student Learning Progress Report JSON
+  router.get(
+    '/progress/reports/student/:studentId',
+    staffOnly,
+    async (req: AuthenticatedProgressRequest, res) => {
+      try {
+        const teacherRemarks =
+          typeof req.query.teacherRemarks === 'string' ? req.query.teacherRemarks : undefined;
+        const report = await resolveIndividualReportPayload(req, res, { teacherRemarks });
+        if (!report) return;
+        res.json(report);
+      } catch (error) {
+        console.error('Generate individual student report error:', error);
+        res.status(500).json({ error: 'Unable to generate individual student report.' });
+      }
+    },
+  );
+
+  // Export Individual Student Learning Progress Report PDF (supports both POST with remarks and GET)
+  const handleIndividualReportPdf = async (req: AuthenticatedProgressRequest, res: Response) => {
+    try {
+      const teacherRemarks =
+        typeof req.body?.teacherRemarks === 'string'
+          ? req.body.teacherRemarks
+          : typeof req.query.teacherRemarks === 'string'
+            ? req.query.teacherRemarks
+            : undefined;
+
+      const report = await resolveIndividualReportPayload(req, res, { teacherRemarks });
+      if (!report) return;
+
+      const pdfBuffer = await renderIndividualStudentReportPdf(report);
+      const filename = `speaksteps-student-report-${sanitizeFilenameSlug(
+        report.studentSummary.studentCode || report.studentSummary.studentName,
+      )}.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error('Export individual student report PDF error:', error);
+      res.status(500).json({ error: 'Unable to export individual student report PDF.' });
+    }
+  };
+
+  router.post('/progress/reports/student/:studentId/pdf', staffOnly, handleIndividualReportPdf);
+  router.get('/progress/reports/student/:studentId/pdf', staffOnly, handleIndividualReportPdf);
 
   return router;
 }
