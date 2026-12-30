@@ -26,6 +26,7 @@ export interface TargetCreateData {
   targetText: string;
   phonemes: string[];
   articulationGuidance: string;
+  referenceVideoLink: string;
   orderIndex: number;
 }
 
@@ -37,6 +38,9 @@ export type TargetUpdateData = Partial<{
   referenceAudioPath: string;
   articulationImageUrl: string;
   articulationImagePath: string;
+  referenceVideoUrl: string;
+  referenceVideoPath: string;
+  referenceVideoLink: string;
 }>;
 
 /** Data access for the pronunciation module. Routes depend only on this interface. */

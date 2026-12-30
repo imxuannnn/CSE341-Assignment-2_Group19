@@ -13,6 +13,7 @@ import type {
   TargetRow,
 } from './repository.ts';
 import { createPronunciationRouter } from './routes.ts';
+import { normalizeVideoLink } from './validation.ts';
 
 // ---------- In-memory fakes ----------
 
@@ -77,6 +78,8 @@ const repo: PronunciationRepository = {
       referenceAudioPath: '',
       articulationImageUrl: '',
       articulationImagePath: '',
+      referenceVideoUrl: '',
+      referenceVideoPath: '',
       createdAt: now,
       updatedAt: now,
       ...data,
@@ -202,6 +205,7 @@ async function call(
 // Minimal valid file headers for content sniffing.
 const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64, 1)]);
 const PNG = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG\r\n\x1a\n'), Buffer.alloc(32)]);
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(32)]);
 
 async function createActivity(who = teacherA, extra: Record<string, unknown> = {}) {
   const res = await call('POST', '/staff/pronunciation/activities', who, {
@@ -364,6 +368,44 @@ describe('targets', () => {
     );
   });
 
+  test('saves, normalizes, clears and rejects video links', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    assert.equal(target.referenceVideoLink, '', 'link is optional');
+    const url = `/staff/pronunciation/targets/${target.id}`;
+
+    const saved = await call('PATCH', url, teacherA, { referenceVideoLink: ' https://youtu.be/dQw4w9WgXcQ?si=x ' });
+    assert.equal(saved.body.target.referenceVideoLink, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+
+    const bad = await call('PATCH', url, teacherA, { referenceVideoLink: 'https://example.com/page' });
+    assert.equal(bad.status, 400);
+    assert.ok(bad.body.fields.referenceVideoLink);
+
+    const cleared = await call('PATCH', url, teacherA, { referenceVideoLink: '' });
+    assert.equal(cleared.body.target.referenceVideoLink, '');
+  });
+
+  test('normalizeVideoLink accepts only playable links', () => {
+    const yt = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const drive = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view';
+    const cases: [string, string | null][] = [
+      ['youtube.com/watch?v=dQw4w9WgXcQ&t=5s', yt],
+      ['http://m.youtube.com/shorts/dQw4w9WgXcQ', yt],
+      ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', yt],
+      [yt, yt],
+      ['https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view?usp=sharing', drive],
+      ['https://drive.google.com/open?id=1AbCdEfGhIjKlMn', drive],
+      ['https://cdn.example.com/a/sun.MP4?x=1', 'https://cdn.example.com/a/sun.MP4?x=1'],
+      ['http://cdn.example.com/sun.mp4', null],
+      ['https://www.youtube.com/@channel', null],
+      ['https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ', null],
+      ['https://user:pw@example.com/a.mp4', null],
+      ['javascript:alert(1)//.mp4', null],
+      ['not a link', null],
+    ];
+    for (const [input, expected] of cases) assert.equal(normalizeVideoLink(input), expected, input);
+  });
+
   test('requires target text and guidance', async () => {
     const activity = await createActivity();
     const res = await call('POST', `/staff/pronunciation/activities/${activity.id}/targets`, teacherA, {
@@ -405,6 +447,51 @@ describe('media uploads', () => {
 
     const cleared = await call('DELETE', `/staff/pronunciation/targets/${target.id}/image`, teacherA);
     assert.equal(cleared.body.target.articulationImageUrl, '');
+  });
+
+  test('accepts, replaces and removes a reference video', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    const url = `/staff/pronunciation/targets/${target.id}/video`;
+    const settle = () => new Promise((r) => setImmediate(r));
+
+    const first = await call('PUT', url, teacherA, MP4, 'video/mp4');
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.match(first.body.target.referenceVideoUrl, /\/video-.+\.mp4$/);
+
+    const second = await call('PUT', url, teacherA, MP4, 'video/mp4');
+    assert.notEqual(second.body.target.referenceVideoUrl, first.body.target.referenceVideoUrl);
+    await settle();
+    assert.equal(removed.length, 1, 'old video removed');
+
+    const cleared = await call('DELETE', url, teacherA);
+    assert.equal(cleared.body.target.referenceVideoUrl, '');
+    await settle();
+    assert.equal(stored.size, 0);
+
+    // Deleting the target or the whole activity also removes its video.
+    await call('PUT', url, teacherA, MP4, 'video/mp4');
+    await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherA);
+    await settle();
+    assert.equal(stored.size, 0);
+    const other = await addTarget(activity.id);
+    await call('PUT', `/staff/pronunciation/targets/${other.id}/video`, teacherA, MP4, 'video/mp4');
+    await call('DELETE', `/staff/pronunciation/activities/${activity.id}`, teacherA);
+    await settle();
+    assert.equal(stored.size, 0);
+  });
+
+  test('rejects unsupported, spoofed, oversized and foreign videos', async () => {
+    const activity = await createActivity();
+    const target = await addTarget(activity.id);
+    const url = `/staff/pronunciation/targets/${target.id}/video`;
+    assert.equal((await call('PUT', url, teacherA, MP4, 'video/quicktime')).status, 415);
+    assert.equal((await call('PUT', url, teacherA, PNG, 'video/mp4')).status, 415, 'sniffed');
+    assert.equal((await call('PUT', url, teacherB, MP4, 'video/mp4')).status, 404);
+    const big = await call('PUT', url, teacherA, Buffer.concat([MP4, Buffer.alloc(20 * 1024 * 1024)]), 'video/mp4');
+    assert.equal(big.status, 413);
+    assert.match(big.body.error, /Video files must be 20 MB/);
+    assert.equal(stored.size, 0);
   });
 
   test('rejects wrong types, spoofed content, empty and oversized files', async () => {
@@ -483,6 +570,7 @@ describe('student access', () => {
     const [t] = detail.body.activity.targets;
     assert.equal(t.id, target.id);
     assert.ok(t.referenceAudioUrl);
+    assert.equal(t.referenceVideoUrl, '', 'video is optional');
     assert.ok(t.articulationGuidance);
   });
 

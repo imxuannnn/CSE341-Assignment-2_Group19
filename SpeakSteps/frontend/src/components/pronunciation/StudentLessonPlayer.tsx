@@ -7,12 +7,14 @@ import {
   LayoutGrid,
   Lightbulb,
   PartyPopper,
+  Video,
   Volume2,
   X,
 } from 'lucide-react';
 import { useOfflineMediaUrl } from '../../lib/pronunciationOffline.ts';
 import type { AudioSpeedPref, StudentLessonActivity, StudentProfile } from '../../types.ts';
 import { DefaultPracticeSlot, type PracticeSlotRenderer } from './PracticeSlot.tsx';
+import { ReferenceVideo } from './ReferenceVideo.tsx';
 
 interface StudentLessonPlayerProps {
   token: string;
@@ -49,23 +51,29 @@ export function StudentLessonPlayer({
   const [showGuide, setShowGuide] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const target = targets[Math.min(index, targets.length - 1)];
   const audio = useOfflineMediaUrl(target?.referenceAudioUrl ?? '');
   const image = useOfflineMediaUrl(target?.articulationImageUrl ?? '');
 
-  // Moving to another word: stop the sound and close the guide.
+  // Moving to another word: stop the sound and close the video and guide.
   useEffect(() => {
     audioRef.current?.pause();
     setPlaying(false);
     setAudioError(false);
     setShowGuide(false);
+    setShowVideo(false);
   }, [index]);
 
   const play = () => {
     const el = audioRef.current;
     if (!el || !audio.src) return;
+    // An embedded video can't be paused from here, so close it instead.
+    if (videoRef.current) videoRef.current.pause();
+    else setShowVideo(false);
     setAudioError(false);
     el.currentTime = 0;
     el.playbackRate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
@@ -83,6 +91,7 @@ export function StudentLessonPlayer({
     );
   }
 
+  const hasVideo = Boolean(target.referenceVideoUrl || target.referenceVideoLink);
   const isLast = index === targets.length - 1;
 
   if (finished) {
@@ -175,6 +184,33 @@ export function StudentLessonPlayer({
           <p role="alert" className="font-headline font-semibold text-lg text-error">
             {isOffline ? 'This sound is not saved yet. Connect to the internet and try again.' : 'The sound did not play. Tap Listen to try again.'}
           </p>
+        ) : null}
+
+        {hasVideo ? (
+          <button
+            type="button"
+            onClick={() => {
+              audioRef.current?.pause();
+              setShowVideo((v) => !v);
+            }}
+            aria-expanded={showVideo}
+            aria-controls="reference-video"
+            className={`${bigNavBtn} bg-secondary-container text-on-secondary-container`}
+          >
+            {showVideo ? <X className="w-6 h-6" aria-hidden="true" /> : <Video className="w-6 h-6" aria-hidden="true" />}
+            {showVideo ? 'Hide video' : 'Watch video'}
+          </button>
+        ) : null}
+
+        {showVideo && hasVideo ? (
+          <div id="reference-video" className="w-full flex flex-col items-center gap-3">
+            <ReferenceVideo
+              target={target}
+              isOffline={isOffline}
+              videoRef={videoRef}
+              onPlay={() => audioRef.current?.pause()}
+            />
+          </div>
         ) : null}
 
         <button

@@ -119,9 +119,9 @@ Run these from the `SpeakSteps/` directory:
 
 ## Module: Pronunciation Content & Learning Activity Engine
 
-Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes, reference audio and mouth & tongue guidance, with an optional picture. Students see only published lessons for their class, and can play them offline.
+Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes, reference audio and mouth & tongue guidance, with an optional picture and short video. Students see only published lessons for their class, and can play them offline.
 
-**Database.** Two new tables, `lesson_activities` and `pronunciation_targets`. On an existing database, either run `npm run db:push` or apply `backend/prisma/migrations/20261219000000_add_pronunciation_content/migration.sql`, for example in the Supabase SQL editor. The migration contains only the new tables.
+**Database.** Two new tables, `lesson_activities` and `pronunciation_targets`. On an existing database, either run `npm run db:push` or apply `backend/prisma/migrations/20261219000000_add_pronunciation_content/migration.sql`, for example in the Supabase SQL editor. The migration contains only the new tables. Reference videos add three columns to `pronunciation_targets`: apply `20261230000000_add_reference_video` and `20261230010000_add_reference_video_link` from `backend/prisma/migrations/` in the Supabase SQL editor. **Do not run `db:push` on the shared database from a branch whose `schema.prisma` lacks other modules' tables: it drops them, and gives no warning for empty ones.**
 
 **Media storage.** Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_STORAGE_BUCKET` in `backend/.env`. The bucket must be public. Without these, development uploads are stored in `backend/uploads/` and served at `/api/media/`.
 
@@ -140,7 +140,7 @@ Teacher only, and only for the teacher's own activities:
 | DELETE | `/api/staff/pronunciation/activities/:id` | Also deletes its targets and media |
 | POST | `/api/staff/pronunciation/activities/:id/publish` | 422 if there are no targets or a target lacks audio |
 | POST | `/api/staff/pronunciation/activities/:id/unpublish` | |
-| POST | `/api/staff/pronunciation/activities/:id/targets` | `{ targetText, articulationGuidance, phonemes? }` (array, or a space-separated string) |
+| POST | `/api/staff/pronunciation/activities/:id/targets` | `{ targetText, articulationGuidance, phonemes?, referenceVideoLink? }` (array, or a space-separated string) |
 | PUT | `/api/staff/pronunciation/activities/:id/targets/order` | `{ targetIds: [...] }`, listing every target |
 | PATCH | `/api/staff/pronunciation/targets/:targetId` | Any of the target fields |
 | DELETE | `/api/staff/pronunciation/targets/:targetId` | |
@@ -148,6 +148,8 @@ Teacher only, and only for the teacher's own activities:
 | DELETE | `/api/staff/pronunciation/targets/:targetId/audio` | |
 | PUT | `/api/staff/pronunciation/targets/:targetId/image` | Raw file body: png, jpeg, webp or gif, up to 5 MB |
 | DELETE | `/api/staff/pronunciation/targets/:targetId/image` | |
+| PUT | `/api/staff/pronunciation/targets/:targetId/video` | Raw file body: mp4 or webm, up to 20 MB |
+| DELETE | `/api/staff/pronunciation/targets/:targetId/video` | |
 
 `activityType` is one of `WORD`, `PHONEME`, `MINIMAL_PAIR` or `SENTENCE`. `difficultyLevel` is one of `BEGINNER`, `INTERMEDIATE` or `ADVANCED`. Leaving `classIds` empty shares the activity with every student.
 
@@ -160,6 +162,8 @@ Student only:
 
 Targets that don't have reference audio yet are never shown to students.
 
-**Offline.** While online, the student dashboard caches assigned lessons, reference audio and pictures in IndexedDB (`speaksteps-offline` v2). Offline, lessons and audio play from that cache.
+**Offline.** While online, the student dashboard caches assigned lessons, reference audio, pictures and videos in IndexedDB (`speaksteps-offline` v2). Uploaded videos download in the background after the lessons appear. Video links (`referenceVideoLink`: YouTube, Google Drive or a direct .mp4/.webm) are a backup and only play online. When the device is offline or the server is unavailable, lessons play from that cache.
+
+**Service Worker.** `frontend/service-worker.js` saves the app itself so it opens without internet. It is written to `dist/sw.js` by `npm run build` and is not used by `npm run dev`. Browsers only allow it over HTTPS or on `localhost`. To try it locally, run `npm run dev:backend`, then `npm run build` and `npm run preview --prefix frontend`, and open http://localhost:4173. Signing in still needs the server. A signed-in student stays signed in when the page is refreshed (up to 8 hours) and is signed out when the tab is closed. Set `SESSION_SECRET` in `backend/.env`, otherwise restarting the backend signs everyone out.
 
 **Recording hook.** The Audio Recording & AI Assessment module plugs into `renderPracticeSlot`. See `frontend/src/components/pronunciation/PracticeSlot.tsx`.
