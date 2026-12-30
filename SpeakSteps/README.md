@@ -167,3 +167,18 @@ Targets that don't have reference audio yet are never shown to students.
 **Service Worker.** `frontend/service-worker.js` saves the app itself so it opens without internet. It is written to `dist/sw.js` by `npm run build` and is not used by `npm run dev`. Browsers only allow it over HTTPS or on `localhost`. To try it locally, run `npm run dev:backend`, then `npm run build` and `npm run preview --prefix frontend`, and open http://localhost:4173. Signing in still needs the server. A signed-in student stays signed in when the page is refreshed (up to 8 hours) and is signed out when the tab is closed. Set `SESSION_SECRET` in `backend/.env`, otherwise restarting the backend signs everyone out.
 
 **Recording hook.** The Audio Recording & AI Assessment module plugs into `renderPracticeSlot`. See `frontend/src/components/pronunciation/PracticeSlot.tsx`.
+
+## Module: Lesson Planning, Accessibility & Motivation
+
+Self-contained modules:
+
+| Area | Backend | Frontend |
+| --- | --- | --- |
+| Accessibility | `backend/src/accessibility/` (`GET/PUT /api/accessibility/:studentId\|me`) | `frontend/src/accessibility/` (Provider, panel, student bridge) |
+| Lesson plans | `backend/src/lesson/` (`/api/staff/lesson-plans…`, `/api/student/lesson-plans`) | `frontend/src/lesson/` |
+| Rewards | `backend/src/rewards/` (`POST /api/rewards/award`, `GET /api/rewards/summary/:studentId\|me`) | `frontend/src/rewards/` |
+| Shared | `backend/src/shared/` (HTTP helpers, M1 student/class scope checks) | `frontend/src/offline/dashboardExtras.ts` (IndexedDB `dashboardCache`) |
+
+- Activity lookups for plans are isolated in `backend/src/lesson/activityCatalog.ts` (reads M2 `LessonActivity`; falls back to `mockActivities.ts` when M2 has none).
+- Rewards are participation-only (3 stars per completed activity, never score-based). M4 can call `POST /api/rewards/award` with `{ activityRef, activityTitle?, completionKey? }`, or import `awardParticipation` from `rewards/service.ts`.
+- New tables: `lesson_plans`, `lesson_assignments`, `reward_transactions`. Apply with `npx prisma migrate deploy` (migration `20261225000000_add_m3_lesson_rewards`) or `npx prisma db push` from `backend/`.

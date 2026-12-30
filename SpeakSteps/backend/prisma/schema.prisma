@@ -124,18 +124,68 @@ model PronunciationTarget {
 }
 
 model PracticeAttempt {
-  id               String   @id
-  studentId        String
-  activityId       String
-  word             String
-  spokenText       String
-  feedbackMessage  String
-  encouragementTip String
-  clarityLabel     String
-  starsEarned      Int
-  createdAt        DateTime @default(now())
+  id                 String            @id
+  studentId          String
+  activityId         String
+  word               String
+  spokenText         String
+  feedbackMessage    String
+  encouragementTip   String
+  clarityLabel       String
+  starsEarned        Int
+  createdAt          DateTime          @default(now())
+  clientAttemptId    String?           @unique
+  targetText         String?
+  targetPhonemes     String?
+  locale             String            @default("en-US")
+  audioUrl           String?
+  recordingRef       String?
+  audioMimeType      String?
+  durationMs         Int?
+  accuracyScore      Float?
+  fluencyScore       Float?
+  completenessScore  Float?
+  pronunciationScore Float?
+  attemptStatus      String            @default("Submitted")
+  assessmentStatus   String            @default("Assessed")
+  syncStatus         String            @default("SYNCED")
+  feedbackCode       String?
+  aiProvider         String?
+  providerVersion    String?
+  wordScores         Json?
+  phonemeScores      Json?
+  recordedAt         DateTime          @default(now())
+  submittedAt        DateTime?
+  assessedAt         DateTime?
+  lastSyncedAt       DateTime?
+  errorMessage       String?
+  assessmentResult   AssessmentResult?
 
+  @@index([studentId, createdAt])
+  @@index([activityId])
   @@map("practice_attempts")
+}
+
+model AssessmentResult {
+  id                 String          @id @default(uuid())
+  attemptId          String          @unique
+  studentId          String
+  provider           String
+  providerVersion    String?
+  overallAccuracy    Float?
+  fluencyScore       Float?
+  completenessScore  Float?
+  pronunciationScore Float?
+  assessmentStatus   String          @default("Assessed")
+  feedbackCode       String?
+  wordScores         Json?
+  phonemeScores      Json?
+  rawSummary         Json?
+  assessedAt         DateTime        @default(now())
+  attempt            PracticeAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("pronunciation_assessments")
 }
 
 model ActivityLog {
@@ -165,4 +215,58 @@ model PortalSettings {
   institutionName   String @default("PPDK Universiti Sains Malaysia")
 
   @@map("portal_settings")
+}
+
+// --- Lesson Planning, Accessibility & Motivation ---
+// Accessibility preferences are NOT a new table: they stay on Student.pref* (M1).
+// These models reference M1/M2 rows by plain id (same convention as the other tables);
+// existence and ownership are validated in the service layer.
+model LessonPlan {
+  id          String             @id @default(uuid()) @db.Uuid
+  title       String
+  description String             @default("")
+  goals       String             @default("")
+  // M2 LessonActivity ids (uuid) or placeholder ids (mock-*). Resolved by lesson/activityCatalog.ts.
+  activityIds String[]           @default([])
+  createdBy   String             @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @default(now()) @updatedAt
+  assignments LessonAssignment[]
+
+  @@index([createdBy])
+  @@map("lesson_plans")
+}
+
+model LessonAssignment {
+  id         String     @id @default(uuid()) @db.Uuid
+  planId     String     @db.Uuid
+  // Exactly one of studentId / classId is set (enforced by the service).
+  studentId  String?    @db.Uuid
+  classId    String?
+  assignedBy String     @db.Uuid
+  dueDate    DateTime?
+  status     String     @default("ASSIGNED")
+  createdAt  DateTime   @default(now())
+  plan       LessonPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([studentId])
+  @@index([classId])
+  @@map("lesson_assignments")
+}
+
+model RewardTransaction {
+  id            String   @id @default(uuid()) @db.Uuid
+  studentId     String   @db.Uuid
+  activityRef   String
+  activityTitle String   @default("")
+  points        Int
+  reason        String   @default("Completed an activity")
+  badgeAwarded  String?
+  // Optional idempotency key so a retried/synced completion is never rewarded twice.
+  completionKey String?  @unique
+  createdAt     DateTime @default(now())
+
+  @@index([studentId, createdAt])
+  @@map("reward_transactions")
 }
