@@ -3,6 +3,7 @@ import { AccessibilityPanel } from './accessibility/AccessibilityPanel.tsx';
 import { LessonPlannerPage } from './lesson/LessonPlannerPage.tsx';
 import { StaffLayout, type StaffRoute } from './components/StaffLayout.tsx';
 import { apiFetch } from './lib/api.ts';
+import { clearStudentSession, loadStudentSession, saveStudentSession } from './lib/studentSession.ts';
 import { AccessSelectionPage } from './pages/AccessSelectionPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { ClassManagementPage } from './pages/ClassManagementPage.tsx';
@@ -63,7 +64,7 @@ interface WorkspaceData {
 
 export default function App() {
   const [publicView, setPublicView] = useState<PublicView>('landing');
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(loadStudentSession);
   const [selectedDirectoryStudent, setSelectedDirectoryStudent] =
     useState<StudentDirectoryEntry | null>(null);
 
@@ -100,10 +101,12 @@ export default function App() {
   };
 
   const handleStudentAuthenticated = (newSession: AuthSession) => {
+    saveStudentSession(newSession);
     setSession(newSession);
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
+    clearStudentSession();
     setSession(null);
     setWorkspace(null);
     setEditingStudent(null);
@@ -111,7 +114,7 @@ export default function App() {
     setProgressStudentId(null);
     setSelectedDirectoryStudent(null);
     setPublicView('access');
-  };
+  }, []);
 
   // --- Authenticated Student Portal ---
   if (session?.role === 'Student' && session.studentProfile) {

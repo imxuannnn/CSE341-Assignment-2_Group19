@@ -179,6 +179,9 @@ export const PronunciationTargetScalarFieldEnum = {
   articulationGuidance: 'articulationGuidance',
   articulationImageUrl: 'articulationImageUrl',
   articulationImagePath: 'articulationImagePath',
+  referenceVideoUrl: 'referenceVideoUrl',
+  referenceVideoPath: 'referenceVideoPath',
+  referenceVideoLink: 'referenceVideoLink',
   orderIndex: 'orderIndex',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

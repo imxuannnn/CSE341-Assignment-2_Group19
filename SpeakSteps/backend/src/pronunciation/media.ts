@@ -1,11 +1,19 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-export type MediaKind = 'audio' | 'image';
+export type MediaKind = 'audio' | 'image' | 'video';
+
+export const MEDIA_LABELS: Record<MediaKind, string> = {
+  audio: 'Audio',
+  image: 'Image',
+  video: 'Video',
+};
 
 export const MEDIA_LIMITS: Record<MediaKind, number> = {
   audio: 10 * 1024 * 1024,
   image: 5 * 1024 * 1024,
+  // Short mouth-movement clips only: students' devices download these for offline use.
+  video: 20 * 1024 * 1024,
 };
 
 interface MediaFormat {
@@ -52,6 +60,10 @@ export const ALLOWED_MEDIA: Record<MediaKind, Record<string, MediaFormat>> = {
     'image/webp': { ext: 'webp', sniff: (b) => ascii(b, 0, 'RIFF') && ascii(b, 8, 'WEBP') },
     'image/gif': { ext: 'gif', sniff: (b) => ascii(b, 0, 'GIF8') },
   },
+  video: {
+    'video/mp4': { ext: 'mp4', sniff: isIsoMedia },
+    'video/webm': { ext: 'webm', sniff: isWebm },
+  },
 };
 
 export type MediaCheck =
@@ -62,7 +74,7 @@ export function checkUpload(kind: MediaKind, rawContentType: string | undefined,
   const contentType = (rawContentType || '').split(';')[0]!.trim().toLowerCase();
   const formats = ALLOWED_MEDIA[kind];
   const format = formats[contentType];
-  const label = kind === 'audio' ? 'Audio' : 'Image';
+  const label = MEDIA_LABELS[kind];
   if (!format) {
     return {
       ok: false,
@@ -71,7 +83,7 @@ export function checkUpload(kind: MediaKind, rawContentType: string | undefined,
     };
   }
   if (!Buffer.isBuffer(body) || body.length === 0) {
-    return { ok: false, status: 400, error: `Please choose a${kind === 'audio' ? 'n audio' : 'n image'} file to upload.` };
+    return { ok: false, status: 400, error: `Please choose ${kind === 'video' ? 'a' : 'an'} ${kind} file to upload.` };
   }
   if (body.length > MEDIA_LIMITS[kind]) {
     return {

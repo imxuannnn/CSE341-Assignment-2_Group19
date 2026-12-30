@@ -43,6 +43,9 @@ export type PronunciationTargetMinAggregateOutputType = {
   articulationGuidance: string | null
   articulationImageUrl: string | null
   articulationImagePath: string | null
+  referenceVideoUrl: string | null
+  referenceVideoPath: string | null
+  referenceVideoLink: string | null
   orderIndex: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -57,6 +60,9 @@ export type PronunciationTargetMaxAggregateOutputType = {
   articulationGuidance: string | null
   articulationImageUrl: string | null
   articulationImagePath: string | null
+  referenceVideoUrl: string | null
+  referenceVideoPath: string | null
+  referenceVideoLink: string | null
   orderIndex: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -72,6 +78,9 @@ export type PronunciationTargetCountAggregateOutputType = {
   articulationGuidance: number
   articulationImageUrl: number
   articulationImagePath: number
+  referenceVideoUrl: number
+  referenceVideoPath: number
+  referenceVideoLink: number
   orderIndex: number
   createdAt: number
   updatedAt: number
@@ -96,6 +105,9 @@ export type PronunciationTargetMinAggregateInputType = {
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
+  referenceVideoUrl?: true
+  referenceVideoPath?: true
+  referenceVideoLink?: true
   orderIndex?: true
   createdAt?: true
   updatedAt?: true
@@ -110,6 +122,9 @@ export type PronunciationTargetMaxAggregateInputType = {
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
+  referenceVideoUrl?: true
+  referenceVideoPath?: true
+  referenceVideoLink?: true
   orderIndex?: true
   createdAt?: true
   updatedAt?: true
@@ -125,6 +140,9 @@ export type PronunciationTargetCountAggregateInputType = {
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
+  referenceVideoUrl?: true
+  referenceVideoPath?: true
+  referenceVideoLink?: true
   orderIndex?: true
   createdAt?: true
   updatedAt?: true
@@ -227,6 +245,9 @@ export type PronunciationTargetGroupByOutputType = {
   articulationGuidance: string
   articulationImageUrl: string
   articulationImagePath: string
+  referenceVideoUrl: string
+  referenceVideoPath: string
+  referenceVideoLink: string
   orderIndex: number
   createdAt: Date
   updatedAt: Date
@@ -265,6 +286,9 @@ export type PronunciationTargetWhereInput = {
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoPath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoLink?: Prisma.StringFilter<"PronunciationTarget"> | string
   orderIndex?: Prisma.IntFilter<"PronunciationTarget"> | number
   createdAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
@@ -281,6 +305,9 @@ export type PronunciationTargetOrderByWithRelationInput = {
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
+  referenceVideoUrl?: Prisma.SortOrder
+  referenceVideoPath?: Prisma.SortOrder
+  referenceVideoLink?: Prisma.SortOrder
   orderIndex?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -300,6 +327,9 @@ export type PronunciationTargetWhereUniqueInput = Prisma.AtLeast<{
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoPath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoLink?: Prisma.StringFilter<"PronunciationTarget"> | string
   orderIndex?: Prisma.IntFilter<"PronunciationTarget"> | number
   createdAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
@@ -316,6 +346,9 @@ export type PronunciationTargetOrderByWithAggregationInput = {
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
+  referenceVideoUrl?: Prisma.SortOrder
+  referenceVideoPath?: Prisma.SortOrder
+  referenceVideoLink?: Prisma.SortOrder
   orderIndex?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -339,6 +372,9 @@ export type PronunciationTargetScalarWhereWithAggregatesInput = {
   articulationGuidance?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
+  referenceVideoUrl?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
+  referenceVideoPath?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
+  referenceVideoLink?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   orderIndex?: Prisma.IntWithAggregatesFilter<"PronunciationTarget"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PronunciationTarget"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PronunciationTarget"> | Date | string
@@ -353,6 +389,9 @@ export type PronunciationTargetCreateInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -369,6 +408,9 @@ export type PronunciationTargetUncheckedCreateInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -383,6 +425,9 @@ export type PronunciationTargetUpdateInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -399,6 +444,9 @@ export type PronunciationTargetUncheckedUpdateInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -414,6 +462,9 @@ export type PronunciationTargetCreateManyInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -428,6 +479,9 @@ export type PronunciationTargetUpdateManyMutationInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -443,6 +497,9 @@ export type PronunciationTargetUncheckedUpdateManyInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,6 +525,9 @@ export type PronunciationTargetCountOrderByAggregateInput = {
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
+  referenceVideoUrl?: Prisma.SortOrder
+  referenceVideoPath?: Prisma.SortOrder
+  referenceVideoLink?: Prisma.SortOrder
   orderIndex?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -486,6 +546,9 @@ export type PronunciationTargetMaxOrderByAggregateInput = {
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
+  referenceVideoUrl?: Prisma.SortOrder
+  referenceVideoPath?: Prisma.SortOrder
+  referenceVideoLink?: Prisma.SortOrder
   orderIndex?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -500,6 +563,9 @@ export type PronunciationTargetMinOrderByAggregateInput = {
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
+  referenceVideoUrl?: Prisma.SortOrder
+  referenceVideoPath?: Prisma.SortOrder
+  referenceVideoLink?: Prisma.SortOrder
   orderIndex?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -569,6 +635,9 @@ export type PronunciationTargetCreateWithoutLessonActivityInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -583,6 +652,9 @@ export type PronunciationTargetUncheckedCreateWithoutLessonActivityInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -627,6 +699,9 @@ export type PronunciationTargetScalarWhereInput = {
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoPath?: Prisma.StringFilter<"PronunciationTarget"> | string
+  referenceVideoLink?: Prisma.StringFilter<"PronunciationTarget"> | string
   orderIndex?: Prisma.IntFilter<"PronunciationTarget"> | number
   createdAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PronunciationTarget"> | Date | string
@@ -641,6 +716,9 @@ export type PronunciationTargetCreateManyLessonActivityInput = {
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
+  referenceVideoUrl?: string
+  referenceVideoPath?: string
+  referenceVideoLink?: string
   orderIndex?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -655,6 +733,9 @@ export type PronunciationTargetUpdateWithoutLessonActivityInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -669,6 +750,9 @@ export type PronunciationTargetUncheckedUpdateWithoutLessonActivityInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -683,6 +767,9 @@ export type PronunciationTargetUncheckedUpdateManyWithoutLessonActivityInput = {
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoPath?: Prisma.StringFieldUpdateOperationsInput | string
+  referenceVideoLink?: Prisma.StringFieldUpdateOperationsInput | string
   orderIndex?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -700,6 +787,9 @@ export type PronunciationTargetSelect<ExtArgs extends runtime.Types.Extensions.I
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
+  referenceVideoUrl?: boolean
+  referenceVideoPath?: boolean
+  referenceVideoLink?: boolean
   orderIndex?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -716,6 +806,9 @@ export type PronunciationTargetSelectCreateManyAndReturn<ExtArgs extends runtime
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
+  referenceVideoUrl?: boolean
+  referenceVideoPath?: boolean
+  referenceVideoLink?: boolean
   orderIndex?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -732,6 +825,9 @@ export type PronunciationTargetSelectUpdateManyAndReturn<ExtArgs extends runtime
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
+  referenceVideoUrl?: boolean
+  referenceVideoPath?: boolean
+  referenceVideoLink?: boolean
   orderIndex?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -748,12 +844,15 @@ export type PronunciationTargetSelectScalar = {
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
+  referenceVideoUrl?: boolean
+  referenceVideoPath?: boolean
+  referenceVideoLink?: boolean
   orderIndex?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PronunciationTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "lessonActivityId" | "targetText" | "phonemes" | "referenceAudioUrl" | "referenceAudioPath" | "articulationGuidance" | "articulationImageUrl" | "articulationImagePath" | "orderIndex" | "createdAt" | "updatedAt", ExtArgs["result"]["pronunciationTarget"]>
+export type PronunciationTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "lessonActivityId" | "targetText" | "phonemes" | "referenceAudioUrl" | "referenceAudioPath" | "articulationGuidance" | "articulationImageUrl" | "articulationImagePath" | "referenceVideoUrl" | "referenceVideoPath" | "referenceVideoLink" | "orderIndex" | "createdAt" | "updatedAt", ExtArgs["result"]["pronunciationTarget"]>
 export type PronunciationTargetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   lessonActivity?: boolean | Prisma.LessonActivityDefaultArgs<ExtArgs>
 }
@@ -779,6 +878,9 @@ export type $PronunciationTargetPayload<ExtArgs extends runtime.Types.Extensions
     articulationGuidance: string
     articulationImageUrl: string
     articulationImagePath: string
+    referenceVideoUrl: string
+    referenceVideoPath: string
+    referenceVideoLink: string
     orderIndex: number
     createdAt: Date
     updatedAt: Date
@@ -1215,6 +1317,9 @@ export interface PronunciationTargetFieldRefs {
   readonly articulationGuidance: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly articulationImageUrl: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly articulationImagePath: Prisma.FieldRef<"PronunciationTarget", 'String'>
+  readonly referenceVideoUrl: Prisma.FieldRef<"PronunciationTarget", 'String'>
+  readonly referenceVideoPath: Prisma.FieldRef<"PronunciationTarget", 'String'>
+  readonly referenceVideoLink: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly orderIndex: Prisma.FieldRef<"PronunciationTarget", 'Int'>
   readonly createdAt: Prisma.FieldRef<"PronunciationTarget", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"PronunciationTarget", 'DateTime'>
