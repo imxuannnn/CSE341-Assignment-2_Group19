@@ -27,10 +27,16 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
       setSummary(r.data);
       setFromCache(r.source === 'cache');
       setError(null);
+      if (r.source === 'network') {
+        onTotalsChange?.(
+          r.data.stars,
+          r.data.earnedBadges.map((b) => b.name),
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load rewards.');
     }
-  }, [studentId, token]);
+  }, [onTotalsChange, studentId, token]);
 
   useEffect(() => {
     void load();

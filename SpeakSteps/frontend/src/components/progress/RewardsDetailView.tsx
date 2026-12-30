@@ -47,9 +47,11 @@ export function RewardsDetailView({
       const res = await fetchStaffStudentRewards(studentId, token);
       setRewardsOverview(res);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load badges and streak details.',
-      );
+      const msg = err instanceof Error ? err.message : 'Unable to load badges and streak details.';
+      // Streak/goal overview endpoint is optional; fall back silently to rewardsDetail on 404.
+      if (!msg.includes('(404)')) {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }

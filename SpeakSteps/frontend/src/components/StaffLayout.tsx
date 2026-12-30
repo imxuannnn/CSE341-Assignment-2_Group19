@@ -5,7 +5,6 @@ import {
   AudioLines,
   ClipboardList,
   AudioWaveform,
-  BookOpenCheck,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -29,7 +28,6 @@ export type StaffRoute =
   | 'staff-classes'
   | 'admin-roles'
   | 'teacher-dashboard'
-  | 'teacher-activities'
   | 'teacher-pronunciation'
   | 'teacher-progress'
   | 'teacher-lessons'
@@ -79,7 +77,6 @@ export function StaffLayout({
     { route: 'teacher-dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { route: 'staff-students', label: 'My Students', icon: Smile },
     { route: 'staff-classes', label: 'My Classes', icon: Users },
-    { route: 'teacher-activities', label: 'Learning Activities', icon: BookOpenCheck },
     { route: 'teacher-pronunciation', label: 'Pronunciation Content', icon: AudioLines },
     { route: 'teacher-lessons', label: 'Lesson Plans', icon: ClipboardList },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
