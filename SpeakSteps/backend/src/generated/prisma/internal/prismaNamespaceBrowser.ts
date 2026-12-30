@@ -58,6 +58,7 @@ export const ModelName = {
   LessonActivity: 'LessonActivity',
   PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
+  AssessmentResult: 'AssessmentResult',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
   PortalSettings: 'PortalSettings',
@@ -196,10 +197,56 @@ export const PracticeAttemptScalarFieldEnum = {
   encouragementTip: 'encouragementTip',
   clarityLabel: 'clarityLabel',
   starsEarned: 'starsEarned',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  clientAttemptId: 'clientAttemptId',
+  targetText: 'targetText',
+  targetPhonemes: 'targetPhonemes',
+  locale: 'locale',
+  audioUrl: 'audioUrl',
+  recordingRef: 'recordingRef',
+  audioMimeType: 'audioMimeType',
+  durationMs: 'durationMs',
+  accuracyScore: 'accuracyScore',
+  fluencyScore: 'fluencyScore',
+  completenessScore: 'completenessScore',
+  pronunciationScore: 'pronunciationScore',
+  attemptStatus: 'attemptStatus',
+  assessmentStatus: 'assessmentStatus',
+  syncStatus: 'syncStatus',
+  feedbackCode: 'feedbackCode',
+  aiProvider: 'aiProvider',
+  providerVersion: 'providerVersion',
+  wordScores: 'wordScores',
+  phonemeScores: 'phonemeScores',
+  recordedAt: 'recordedAt',
+  submittedAt: 'submittedAt',
+  assessedAt: 'assessedAt',
+  lastSyncedAt: 'lastSyncedAt',
+  errorMessage: 'errorMessage'
 } as const
 
 export type PracticeAttemptScalarFieldEnum = (typeof PracticeAttemptScalarFieldEnum)[keyof typeof PracticeAttemptScalarFieldEnum]
+
+
+export const AssessmentResultScalarFieldEnum = {
+  id: 'id',
+  attemptId: 'attemptId',
+  studentId: 'studentId',
+  provider: 'provider',
+  providerVersion: 'providerVersion',
+  overallAccuracy: 'overallAccuracy',
+  fluencyScore: 'fluencyScore',
+  completenessScore: 'completenessScore',
+  pronunciationScore: 'pronunciationScore',
+  assessmentStatus: 'assessmentStatus',
+  feedbackCode: 'feedbackCode',
+  wordScores: 'wordScores',
+  phonemeScores: 'phonemeScores',
+  rawSummary: 'rawSummary',
+  assessedAt: 'assessedAt'
+} as const
+
+export type AssessmentResultScalarFieldEnum = (typeof AssessmentResultScalarFieldEnum)[keyof typeof AssessmentResultScalarFieldEnum]
 
 
 export const ActivityLogScalarFieldEnum = {
@@ -285,6 +332,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -299,4 +354,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

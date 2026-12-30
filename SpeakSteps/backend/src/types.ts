@@ -105,6 +105,16 @@ export interface AuthSession {
   studentProfile?: StudentProfile;
 }
 
+export type {
+  AttemptStatus,
+  AssessmentStatus,
+  SyncStatus,
+  WordScoreDto,
+  PhonemeScoreDto,
+  StudentFeedbackDto,
+  AssessmentAttemptResponseDto,
+} from './assessment/assessment.types.ts';
+
 // --- Pronunciation Content & Learning Activity Engine ---
 // Keep in sync with frontend/src/types.ts (this repo has no shared types package).
 export type LessonActivityType = 'WORD' | 'PHONEME' | 'MINIMAL_PAIR' | 'SENTENCE';

@@ -14,9 +14,13 @@ import type {
 import {
   ensureSeeded,
   getDatabaseDiagnostics,
+  getPgPool,
   getPrisma,
   isDatabaseConfigured,
 } from './lib/prisma.ts';
+import { createPrismaProgressRepository } from './progress/repository.ts';
+import { createProgressRouter } from './progress/routes.ts';
+import { createAssessmentRouter } from './assessment/assessment.controller.ts';
 import type {
   AccountStatus,
   AudioSpeedPref,
@@ -1754,6 +1758,25 @@ async function startServer() {
         res.status(500).json({ error: `Feedback error: ${message}` });
       }
     },
+  );
+
+  // --- Pronunciation Assessment & Audio Recording Module ---
+  app.use(
+    '/api/assessments',
+    createAssessmentRouter({
+      getPrisma,
+      getPool: getPgPool,
+      requireAuth: (roles) => requireAuth(roles),
+    }),
+  );
+
+  // --- Progress & Reports Module (Student Progress Dashboard) ---
+  app.use(
+    '/api',
+    createProgressRouter({
+      repo: createPrismaProgressRepository(getPrisma, getPgPool),
+      requireAuth: (roles) => requireAuth(roles),
+    }),
   );
 
   // --- Pronunciation Content & Learning Activity Engine ---

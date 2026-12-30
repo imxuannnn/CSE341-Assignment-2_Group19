@@ -53,6 +53,11 @@ export type PronunciationTarget = Prisma.PronunciationTargetModel
  */
 export type PracticeAttempt = Prisma.PracticeAttemptModel
 /**
+ * Model AssessmentResult
+ * 
+ */
+export type AssessmentResult = Prisma.AssessmentResultModel
+/**
  * Model ActivityLog
  * 
  */

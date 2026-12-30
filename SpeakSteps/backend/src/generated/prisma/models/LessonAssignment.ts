@@ -425,10 +425,6 @@ export type LessonAssignmentUncheckedUpdateManyWithoutPlanNestedInput = {
   deleteMany?: Prisma.LessonAssignmentScalarWhereInput | Prisma.LessonAssignmentScalarWhereInput[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type LessonAssignmentCreateWithoutPlanInput = {
   id?: string
   studentId?: string | null
