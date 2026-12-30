@@ -22,6 +22,7 @@ import {
   AUDIO_ACCEPT,
   DIFFICULTY_LABELS,
   IMAGE_ACCEPT,
+  isYouTubeLink,
   MAX_MEDIA_BYTES,
   MEDIA_LABELS,
   PronunciationApiError,
@@ -620,6 +621,64 @@ function TargetFields({
   );
 }
 
+const NEW_TARGET_FILES: { kind: MediaKind; label: string; accept: string; hint: string }[] = [
+  { kind: 'audio', label: 'Reference audio', accept: AUDIO_ACCEPT, hint: 'MP3, M4A, WAV, OGG or WEBM, up to 10 MB. Needed before you can publish.' },
+  { kind: 'image', label: 'Mouth picture (optional)', accept: IMAGE_ACCEPT, hint: 'PNG, JPG, WEBP or GIF, up to 5 MB.' },
+  { kind: 'video', label: 'Reference video (optional)', accept: VIDEO_ACCEPT, hint: 'MP4 or WEBM, up to 20 MB. 5–15 seconds works best.' },
+];
+
+const fileTooBig = (kind: MediaKind, file: File): string | null =>
+  file.size > MAX_MEDIA_BYTES[kind]
+    ? `${MEDIA_LABELS[kind]} files must be ${MAX_MEDIA_BYTES[kind] / (1024 * 1024)} MB or smaller.`
+    : null;
+
+/** One not-yet-uploaded file in the "Add a target word" form. */
+function FilePicker({
+  label,
+  accept,
+  hint,
+  file,
+  disabled,
+  onPick,
+}: {
+  label: string;
+  accept: string;
+  hint: string;
+  file: File | undefined;
+  disabled: boolean;
+  onPick: (file: File | undefined) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 flex flex-col gap-3">
+      <span className="text-sm font-semibold text-on-surface">{label}</span>
+      <p className="text-xs text-on-surface-variant break-words">{file ? file.name : hint}</p>
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        aria-label={label}
+        className="hidden"
+        onChange={(e) => {
+          const picked = e.target.files?.[0];
+          e.target.value = '';
+          if (picked) onPick(picked);
+        }}
+      />
+      <div className="mt-auto flex flex-wrap gap-2">
+        <button type="button" className={secondaryBtn} disabled={disabled} onClick={() => input.current?.click()}>
+          <Upload className="w-4 h-4" aria-hidden="true" /> {file ? 'Change file' : 'Choose file'}
+        </button>
+        {file ? (
+          <button type="button" className={dangerBtn} disabled={disabled} onClick={() => onPick(undefined)}>
+            <X className="w-4 h-4" aria-hidden="true" /> Remove
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function NewTargetForm({
   token,
   activityId,
@@ -633,22 +692,47 @@ function NewTargetForm({
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [files, setFiles] = useState<Partial<Record<MediaKind, File>>>({});
+  /** What is happening right now, or null when idle. */
+  const [progress, setProgress] = useState<string | null>(null);
+  const saving = progress !== null;
+
+  const pick = (kind: MediaKind, file: File | undefined) => {
+    const problem = file ? fileTooBig(kind, file) : null;
+    setError(problem);
+    if (!problem) setFiles((prev) => ({ ...prev, [kind]: file }));
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    setProgress('Adding word…');
     setErrors({});
     setError(null);
     try {
-      await api.addTarget(token, activityId, values);
+      const target = await api.addTarget(token, activityId, values);
+      // The word exists from here on, so a failed upload must not lead to adding it again.
+      const failed: string[] = [];
+      for (const { kind } of NEW_TARGET_FILES) {
+        const file = files[kind];
+        if (!file) continue;
+        setProgress(`Uploading ${kind === 'image' ? 'picture' : kind}…`);
+        try {
+          await api.uploadMedia(token, target.id, kind, file);
+        } catch (err) {
+          failed.push(`${MEDIA_LABELS[kind]}: ${messageOf(err)}`);
+        }
+      }
       setValues(empty);
+      setFiles({});
+      if (failed.length > 0) {
+        setError(`"${target.targetText}" was added, but not every file uploaded. Try again from its card above. ${failed.join(' ')}`);
+      }
       onAdded();
     } catch (err) {
       setErrors(fieldsOf(err));
       setError(messageOf(err));
     } finally {
-      setSaving(false);
+      setProgress(null);
     }
   };
 
@@ -660,11 +744,23 @@ function NewTargetForm({
       <h3 className="font-headline font-bold text-base text-on-surface">Add a target word</h3>
       <ErrorBanner message={error} />
       <TargetFields values={values} onChange={setValues} errors={errors} />
-      <p className="text-xs text-on-surface-variant">You can upload the reference audio, picture and video after adding the word.</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {NEW_TARGET_FILES.map(({ kind, label, accept, hint }) => (
+          <FilePicker
+            key={kind}
+            label={label}
+            accept={accept}
+            hint={hint}
+            file={files[kind]}
+            disabled={saving}
+            onPick={(file) => pick(kind, file)}
+          />
+        ))}
+      </div>
       <div className="flex justify-end">
         <button type="submit" disabled={saving} className={primaryBtn}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
-          Add word
+          {progress ?? 'Add word'}
         </button>
       </div>
     </form>
@@ -720,9 +816,9 @@ function TargetCard({
 
   const upload = (kind: MediaKind, file: File | undefined) => {
     if (!file) return;
-    const max = MAX_MEDIA_BYTES[kind];
-    if (file.size > max) {
-      setError(`${MEDIA_LABELS[kind]} files must be ${max / (1024 * 1024)} MB or smaller.`);
+    const problem = fileTooBig(kind, file);
+    if (problem) {
+      setError(problem);
       return;
     }
     void run(kind, () => api.uploadMedia(token, target.id, kind, file));
@@ -843,7 +939,9 @@ function TargetCard({
           {target.referenceVideoLink ? (
             <p className="text-xs text-on-surface-variant">
               {target.referenceVideoUrl
-                ? 'Students see the uploaded video. The link is used only if it will not play.'
+                ? isYouTubeLink(target.referenceVideoLink)
+                  ? 'Students see the uploaded video, plus a Watch on YouTube button.'
+                  : 'Students see the uploaded video. The link is used only if it will not play.'
                 : 'No upload, so students see the linked video.'}{' '}
               <a href={target.referenceVideoLink} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
                 Check the link

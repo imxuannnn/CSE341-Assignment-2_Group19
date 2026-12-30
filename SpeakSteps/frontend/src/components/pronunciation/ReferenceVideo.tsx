@@ -3,8 +3,12 @@ import { videoLinkPlayer } from '../../lib/pronunciationApi.ts';
 import { useOfflineMediaUrl } from '../../lib/pronunciationOffline.ts';
 import type { PronunciationTarget } from '../../types.ts';
 
+/** 'main' is the uploaded video (or the link as its backup); 'youtube' is always the YouTube link. */
+export type VideoSource = 'main' | 'youtube';
+
 interface ReferenceVideoProps {
   target: PronunciationTarget;
+  source: VideoSource;
   isOffline: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   onPlay: () => void;
@@ -13,9 +17,10 @@ interface ReferenceVideoProps {
 const frameClass =
   'w-full max-w-2xl rounded-3xl border-2 border-outline-variant bg-surface-container-low';
 
-/** The uploaded video if there is one; the teacher's link when there isn't, or when it won't play. */
-export function ReferenceVideo({ target, isOffline, videoRef, onPlay }: ReferenceVideoProps) {
-  const upload = useOfflineMediaUrl(target.referenceVideoUrl ?? '');
+/** Plays the chosen source. 'main' falls back to the teacher's link when there is no upload or it won't play. */
+export function ReferenceVideo({ target, source, isOffline, videoRef, onPlay }: ReferenceVideoProps) {
+  const uploadUrl = source === 'main' ? (target.referenceVideoUrl ?? '') : '';
+  const upload = useOfflineMediaUrl(uploadUrl);
   const [uploadFailed, setUploadFailed] = useState(false);
   const [linkFailed, setLinkFailed] = useState(false);
   const label = `Video showing how to say ${target.targetText}`;
@@ -39,7 +44,7 @@ export function ReferenceVideo({ target, isOffline, videoRef, onPlay }: Referenc
     />
   );
 
-  if (target.referenceVideoUrl && !uploadFailed) {
+  if (uploadUrl && !uploadFailed) {
     return upload.ready ? player(upload.src, () => setUploadFailed(true)) : null;
   }
 
