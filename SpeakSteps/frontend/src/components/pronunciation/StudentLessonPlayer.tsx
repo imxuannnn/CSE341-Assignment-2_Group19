@@ -54,32 +54,57 @@ export function StudentLessonPlayer({
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
   const [openVideo, setOpenVideo] = useState<VideoSource | null>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  /** The speech in progress. Events from any older utterance are ignored. */
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const target = targets[Math.min(index, targets.length - 1)];
-  const audio = useOfflineMediaUrl(target?.referenceAudioUrl ?? '');
   const image = useOfflineMediaUrl(target?.articulationImageUrl ?? '');
+
+  const stopSpeech = () => {
+    utteranceRef.current = null;
+    setPlaying(false);
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  };
+
+  // Leaving the lesson: stop the sound.
+  useEffect(() => stopSpeech, []);
 
   // Moving to another word: stop the sound and close the video and guide.
   useEffect(() => {
-    audioRef.current?.pause();
-    setPlaying(false);
+    stopSpeech();
     setAudioError(false);
     setShowGuide(false);
     setOpenVideo(null);
   }, [index]);
 
   const play = () => {
-    const el = audioRef.current;
-    if (!el || !audio.src) return;
+    if (!target) return;
     // An embedded video can't be paused from here, so close it instead.
     if (videoRef.current) videoRef.current.pause();
     else setOpenVideo(null);
     setAudioError(false);
-    el.currentTime = 0;
-    el.playbackRate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
-    void el.play().catch(() => setAudioError(true));
+    if (!('speechSynthesis' in window)) {
+      setAudioError(true);
+      return;
+    }
+    stopSpeech();
+    const utterance = new SpeechSynthesisUtterance(target.targetText);
+    utterance.lang = 'en-US';
+    utterance.rate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
+    if (student.preferences.audioSpeed === 'Gentle Pitch + Slow') utterance.pitch = 1.05;
+    const finish = (failed: boolean) => {
+      if (utteranceRef.current !== utterance) return;
+      utteranceRef.current = null;
+      setPlaying(false);
+      setAudioError(failed);
+    };
+    utterance.onend = () => finish(false);
+    // Being stopped by something else on the page is not a failure.
+    utterance.onerror = (e) => finish(e.error !== 'canceled' && e.error !== 'interrupted');
+    utteranceRef.current = utterance;
+    setPlaying(true);
+    window.speechSynthesis.speak(utterance);
   };
 
   if (!target) {
@@ -171,21 +196,9 @@ export function StudentLessonPlayer({
           </p>
         ) : null}
 
-        <audio
-          ref={audioRef}
-          src={audio.src || undefined}
-          preload="auto"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onError={() => {
-            if (audio.src) setAudioError(true);
-          }}
-        />
         <button
           type="button"
           onClick={play}
-          disabled={!audio.ready}
           aria-label={playing ? `Playing ${target.targetText}. Tap to hear it again` : `Listen to ${target.targetText}`}
           className={`w-40 h-40 md:w-48 md:h-48 rounded-full bg-primary text-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-transform flex flex-col items-center justify-center gap-2 cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50 ${playing ? 'animate-pulse' : ''}`}
         >
@@ -194,7 +207,7 @@ export function StudentLessonPlayer({
         </button>
         {audioError ? (
           <p role="alert" className="font-headline font-semibold text-lg text-error">
-            {isOffline ? 'This sound is not saved yet. Connect to the internet and try again.' : 'The sound did not play. Tap Listen to try again.'}
+            The sound did not play. Tap Listen to try again.
           </p>
         ) : null}
 
@@ -207,7 +220,7 @@ export function StudentLessonPlayer({
                   key={source}
                   type="button"
                   onClick={() => {
-                    audioRef.current?.pause();
+                    stopSpeech();
                     setOpenVideo(open ? null : source);
                   }}
                   aria-expanded={open}
@@ -230,7 +243,7 @@ export function StudentLessonPlayer({
               source={openVideo}
               isOffline={isOffline}
               videoRef={videoRef}
-              onPlay={() => audioRef.current?.pause()}
+              onPlay={stopSpeech}
             />
           </div>
         ) : null}

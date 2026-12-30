@@ -52,19 +52,16 @@ export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
   ADVANCED: 'Advanced',
 };
 
-export type MediaKind = 'audio' | 'image' | 'video';
+export type MediaKind = 'image' | 'video';
 
 /** Mirrors backend/src/pronunciation/media.ts. */
-export const AUDIO_ACCEPT = 'audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,audio/ogg,audio/webm';
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 export const VIDEO_ACCEPT = 'video/mp4,video/webm';
 export const MAX_MEDIA_BYTES: Record<MediaKind, number> = {
-  audio: 10 * 1024 * 1024,
   image: 5 * 1024 * 1024,
   video: 20 * 1024 * 1024,
 };
 export const MEDIA_LABELS: Record<MediaKind, string> = {
-  audio: 'Audio',
   image: 'Image',
   video: 'Video',
 };
@@ -165,8 +162,5 @@ export function videoLinkPlayer(link: string): { kind: 'embed' | 'file'; src: st
 
 /** Same rules the server applies on publish. */
 export function publishBlockers(activity: LessonActivity): string[] {
-  const targets = activity.targets ?? [];
-  if (targets.length === 0) return ['Add at least one target word.'];
-  const missing = targets.filter((t) => !t.referenceAudioUrl).map((t) => `"${t.targetText}"`);
-  return missing.length > 0 ? [`Upload reference audio for ${missing.join(', ')}.`] : [];
+  return (activity.targets ?? []).length === 0 ? ['Add at least one target word.'] : [];
 }

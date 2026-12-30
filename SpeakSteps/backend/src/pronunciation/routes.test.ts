@@ -203,7 +203,6 @@ async function call(
 }
 
 // Minimal valid file headers for content sniffing.
-const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64, 1)]);
 const PNG = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG\r\n\x1a\n'), Buffer.alloc(32)]);
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(32)]);
 
@@ -229,14 +228,13 @@ async function addTarget(activityId: string, text = 'sun', who = teacherA) {
   return res.body.target;
 }
 
-async function uploadAudio(targetId: string, who = teacherA) {
-  return call('PUT', `/staff/pronunciation/targets/${targetId}/audio`, who, MP3, 'audio/mpeg');
+async function uploadImage(targetId: string, who = teacherA) {
+  return call('PUT', `/staff/pronunciation/targets/${targetId}/image`, who, PNG, 'image/png');
 }
 
 async function publishedActivityWithOneTarget(extra: Record<string, unknown> = {}) {
   const activity = await createActivity(teacherA, extra);
   const target = await addTarget(activity.id);
-  assert.equal((await uploadAudio(target.id)).status, 200);
   const pub = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
   assert.equal(pub.status, 200, JSON.stringify(pub.body));
   return { activity, target };
@@ -316,7 +314,7 @@ describe('teacher activity CRUD', () => {
       404,
     );
     assert.equal((await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherB)).status, 404);
-    assert.equal((await uploadAudio(target.id, teacherB)).status, 404);
+    assert.equal((await uploadImage(target.id, teacherB)).status, 404);
     assert.equal((await call('GET', '/staff/pronunciation/activities', teacherB)).body.activities.length, 0);
   });
 
@@ -419,7 +417,7 @@ describe('targets', () => {
   test('deleting a target removes its stored media', async () => {
     const activity = await createActivity();
     const target = await addTarget(activity.id);
-    const up = await uploadAudio(target.id);
+    const up = await uploadImage(target.id);
     assert.equal(up.status, 200);
     assert.equal((await call('DELETE', `/staff/pronunciation/targets/${target.id}`, teacherA)).status, 200);
     await new Promise((r) => setImmediate(r));
@@ -429,21 +427,17 @@ describe('targets', () => {
 });
 
 describe('media uploads', () => {
-  test('accepts valid audio and images and replaces old files', async () => {
+  test('accepts valid images and replaces old files', async () => {
     const activity = await createActivity();
     const target = await addTarget(activity.id);
-    const first = await uploadAudio(target.id);
+    const first = await uploadImage(target.id);
     assert.equal(first.status, 200);
-    assert.match(first.body.target.referenceAudioUrl, /^https:\/\/cdn\.test\/lessons\/.+\.mp3$/);
+    assert.match(first.body.target.articulationImageUrl, /^https:\/\/cdn\.test\/lessons\/.+\.png$/);
 
-    const second = await uploadAudio(target.id);
-    assert.notEqual(second.body.target.referenceAudioUrl, first.body.target.referenceAudioUrl);
+    const second = await uploadImage(target.id);
+    assert.notEqual(second.body.target.articulationImageUrl, first.body.target.articulationImageUrl);
     await new Promise((r) => setImmediate(r));
-    assert.equal(removed.length, 1, 'old audio removed');
-
-    const img = await call('PUT', `/staff/pronunciation/targets/${target.id}/image`, teacherA, PNG, 'image/png');
-    assert.equal(img.status, 200);
-    assert.match(img.body.target.articulationImageUrl, /\.png$/);
+    assert.equal(removed.length, 1, 'old image removed');
 
     const cleared = await call('DELETE', `/staff/pronunciation/targets/${target.id}/image`, teacherA);
     assert.equal(cleared.body.target.articulationImageUrl, '');
@@ -499,32 +493,30 @@ describe('media uploads', () => {
     const target = await addTarget(activity.id);
     const url = `/staff/pronunciation/targets/${target.id}`;
 
-    assert.equal((await call('PUT', `${url}/audio`, teacherA, MP3, 'video/mp4')).status, 415);
-    assert.equal((await call('PUT', `${url}/audio`, teacherA, PNG, 'audio/mpeg')).status, 415, 'sniffed');
+    assert.equal((await call('PUT', `${url}/image`, teacherA, PNG, 'video/mp4')).status, 415);
+    assert.equal((await call('PUT', `${url}/image`, teacherA, MP4, 'image/png')).status, 415, 'sniffed');
     assert.equal(
       (await call('PUT', `${url}/image`, teacherA, Buffer.from('<svg/>'), 'image/svg+xml')).status,
       415,
     );
-    assert.equal((await call('PUT', `${url}/audio`, teacherA, Buffer.alloc(0), 'audio/mpeg')).status, 400);
+    assert.equal((await call('PUT', `${url}/image`, teacherA, Buffer.alloc(0), 'image/png')).status, 400);
 
-    const big = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(10 * 1024 * 1024)]);
-    const tooBig = await call('PUT', `${url}/audio`, teacherA, big, 'audio/mpeg');
+    const big = Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]);
+    const tooBig = await call('PUT', `${url}/image`, teacherA, big, 'image/png');
     assert.equal(tooBig.status, 413);
-    assert.match(tooBig.body.error, /10 MB/);
+    assert.match(tooBig.body.error, /5 MB/);
     assert.equal(stored.size, 0);
   });
 });
 
 describe('publishing', () => {
-  test('cannot publish without targets or without reference audio', async () => {
+  test('cannot publish without targets, and needs no audio upload', async () => {
     const activity = await createActivity();
-    const none = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
-    assert.equal(none.status, 422);
+    const url = `/staff/pronunciation/activities/${activity.id}/publish`;
+    assert.equal((await call('POST', url, teacherA)).status, 422);
 
     await addTarget(activity.id, 'sun');
-    const noAudio = await call('POST', `/staff/pronunciation/activities/${activity.id}/publish`, teacherA);
-    assert.equal(noAudio.status, 422);
-    assert.match(noAudio.body.error, /"sun"/);
+    assert.equal((await call('POST', url, teacherA)).status, 200);
   });
 
   test('publishes and unpublishes', async () => {
@@ -545,8 +537,7 @@ describe('student access', () => {
 
   test('never exposes unpublished activities', async () => {
     const draft = await createActivity();
-    const t = await addTarget(draft.id);
-    await uploadAudio(t.id);
+    await addTarget(draft.id);
 
     const list = await call('GET', '/student/pronunciation/activities', student);
     assert.equal(list.status, 200);
@@ -554,7 +545,7 @@ describe('student access', () => {
     assert.equal((await call('GET', `/student/pronunciation/activities/${draft.id}`, student)).status, 404);
   });
 
-  test('lists published activities and returns targets with audio and guidance', async () => {
+  test('lists published activities and returns targets with guidance', async () => {
     const { activity, target } = await publishedActivityWithOneTarget();
 
     const list = await call('GET', '/student/pronunciation/activities', student);
@@ -569,7 +560,6 @@ describe('student access', () => {
     assert.equal(detail.status, 200);
     const [t] = detail.body.activity.targets;
     assert.equal(t.id, target.id);
-    assert.ok(t.referenceAudioUrl);
     assert.equal(t.referenceVideoUrl, '', 'video is optional');
     assert.ok(t.articulationGuidance);
   });
@@ -586,12 +576,12 @@ describe('student access', () => {
     }
   });
 
-  test('hides targets that do not have reference audio yet', async () => {
+  test('shows words added after publishing', async () => {
     const { activity } = await publishedActivityWithOneTarget();
-    await addTarget(activity.id, 'snake'); // added after publishing, no audio yet
+    await addTarget(activity.id, 'snake');
     const detail = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
-    assert.equal(detail.body.activity.targets.length, 1);
-    assert.equal(detail.body.activity.targetCount, 1);
+    assert.equal(detail.body.activity.targets.length, 2);
+    assert.equal(detail.body.activity.targetCount, 2);
   });
 
   test('unpublishing removes the activity from students', async () => {

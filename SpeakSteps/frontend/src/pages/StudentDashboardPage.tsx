@@ -371,7 +371,6 @@ export function StudentDashboardPage({
           exampleSentence: slotProps.activity.description,
           classIds: [],
           createdBy: '',
-          referenceAudioUrl: slotProps.target.referenceAudioUrl || null,
         }}
         onAttemptCompleted={(updatedStudent) => {
           const starsDelta = Math.max(0, updatedStudent.stars - student.stars);
