@@ -5,10 +5,8 @@ import type {
   Student as PrismaStudent,
 } from '../generated/prisma/client.ts';
 import { getPgPool, getPrisma } from '../lib/prisma.ts';
-import {
-  evaluateAndSyncStudentRewards,
-  type StudentRewardsOverviewDto,
-} from '../rewards/service.ts';
+import { createPrismaRewardRepository } from '../rewards/repository.ts';
+import { buildSummary, type RewardSummary } from '../rewards/service.ts';
 import type {
   AudioSpeedPref,
   AvatarKey,
@@ -102,12 +100,16 @@ export interface AssessmentSummaryDto {
   assessedAt: string | null;
 }
 
+export type AssessmentRewardsPayload =
+  | (RewardSummary & { totalStars?: number })
+  | (Record<string, unknown> & { totalStars?: number });
+
 export interface SubmitAudioAttemptResult {
   attempt: AssessmentAttemptResponseDto;
   assessment: AssessmentSummaryDto;
   feedback: StudentFeedbackDto;
   student: StudentProfile;
-  rewards: StudentRewardsOverviewDto | null;
+  rewards: AssessmentRewardsPayload | null;
   idempotentReplay: boolean;
 }
 
@@ -434,13 +436,50 @@ export function createPrismaAssessmentDomainStore(
     async findActivityById(activityId) {
       const prisma = getPrismaFn();
       const act = await prisma.learningActivity.findUnique({ where: { id: activityId } });
-      if (!act) return null;
-      return {
-        id: act.id,
-        word: act.word,
-        phonetic: act.phonetic,
-        articulationTip: act.articulationTip,
-      };
+      if (act) {
+        return {
+          id: act.id,
+          word: act.word,
+          phonetic: act.phonetic,
+          articulationTip: act.articulationTip,
+        };
+      }
+
+      // Also support M2 UUID LessonActivity / PronunciationTarget IDs when invoked from StudentLessonPlayer
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activityId)) {
+        const lesson = await prisma.lessonActivity.findUnique({
+          where: { id: activityId },
+          include: {
+            targets: {
+              orderBy: { orderIndex: 'asc' },
+              take: 1,
+            },
+          },
+        });
+        if (lesson) {
+          const firstTarget = lesson.targets[0];
+          return {
+            id: lesson.id,
+            word: firstTarget?.targetText || lesson.title,
+            phonetic: firstTarget ? firstTarget.phonemes.join(' ') : '',
+            articulationTip: firstTarget?.articulationGuidance || lesson.description,
+          };
+        }
+
+        const target = await prisma.pronunciationTarget.findUnique({
+          where: { id: activityId },
+        });
+        if (target) {
+          return {
+            id: target.lessonActivityId,
+            word: target.targetText,
+            phonetic: target.phonemes.join(' '),
+            articulationTip: target.articulationGuidance,
+          };
+        }
+      }
+
+      return null;
     },
 
     async awardStarsAndCompleteWord(studentId, starsEarned) {
@@ -526,7 +565,7 @@ export interface AssessmentServiceDeps {
   ) => ValidatedAudioBuffer;
   getPrismaFn?: () => PrismaClient;
   getPoolFn?: () => pg.Pool;
-  evaluateRewardsFn?: (studentId: string) => Promise<StudentRewardsOverviewDto | null>;
+  evaluateRewardsFn?: (studentId: string) => Promise<AssessmentRewardsPayload | null>;
 }
 
 export interface AuthorizedCaller {
@@ -578,15 +617,12 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
   const storeRecordingFn = deps?.storeRecordingFn ?? storeRecording;
   const validateAudioFn = deps?.validateAudioFn ?? validateAudioBuffer;
 
-  const evaluateRewardsFn: (studentId: string) => Promise<StudentRewardsOverviewDto | null> =
+  const evaluateRewardsFn: (studentId: string) => Promise<AssessmentRewardsPayload | null> =
     deps?.evaluateRewardsFn ??
     (async (studentUuid: string) => {
       try {
-        return await evaluateAndSyncStudentRewards({
-          studentUuid,
-          getPrisma: getPrismaFn,
-          getPool: getPoolFn,
-        });
+        const rewardRepo = createPrismaRewardRepository(getPrismaFn);
+        return await buildSummary(rewardRepo, studentUuid);
       } catch (err) {
         console.error('Rewards sync warning during assessment:', err);
         return null;

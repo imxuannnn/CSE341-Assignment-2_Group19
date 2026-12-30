@@ -401,15 +401,16 @@ export const ModelName = {
   Classroom: 'Classroom',
   Student: 'Student',
   LearningActivity: 'LearningActivity',
+  LessonActivity: 'LessonActivity',
+  PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
   AssessmentResult: 'AssessmentResult',
   ActivityLog: 'ActivityLog',
   RolePermission: 'RolePermission',
   PortalSettings: 'PortalSettings',
-  StudentBadgeAward: 'StudentBadgeAward',
-  StudentStreakConfig: 'StudentStreakConfig',
-  StudentWordGoal: 'StudentWordGoal',
-  StudentAchievementEvent: 'StudentAchievementEvent'
+  LessonPlan: 'LessonPlan',
+  LessonAssignment: 'LessonAssignment',
+  RewardTransaction: 'RewardTransaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -425,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "staffUser" | "classroom" | "student" | "learningActivity" | "practiceAttempt" | "assessmentResult" | "activityLog" | "rolePermission" | "portalSettings" | "studentBadgeAward" | "studentStreakConfig" | "studentWordGoal" | "studentAchievementEvent"
+    modelProps: "staffUser" | "classroom" | "student" | "learningActivity" | "lessonActivity" | "pronunciationTarget" | "practiceAttempt" | "assessmentResult" | "activityLog" | "rolePermission" | "portalSettings" | "lessonPlan" | "lessonAssignment" | "rewardTransaction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -722,6 +723,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.LearningActivityCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.LearningActivityCountAggregateOutputType> | number
+        }
+      }
+    }
+    LessonActivity: {
+      payload: Prisma.$LessonActivityPayload<ExtArgs>
+      fields: Prisma.LessonActivityFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LessonActivityFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LessonActivityFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        findFirst: {
+          args: Prisma.LessonActivityFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LessonActivityFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        findMany: {
+          args: Prisma.LessonActivityFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>[]
+        }
+        create: {
+          args: Prisma.LessonActivityCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        createMany: {
+          args: Prisma.LessonActivityCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LessonActivityCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>[]
+        }
+        delete: {
+          args: Prisma.LessonActivityDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        update: {
+          args: Prisma.LessonActivityUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        deleteMany: {
+          args: Prisma.LessonActivityDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LessonActivityUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LessonActivityUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>[]
+        }
+        upsert: {
+          args: Prisma.LessonActivityUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonActivityPayload>
+        }
+        aggregate: {
+          args: Prisma.LessonActivityAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLessonActivity>
+        }
+        groupBy: {
+          args: Prisma.LessonActivityGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonActivityGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LessonActivityCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonActivityCountAggregateOutputType> | number
+        }
+      }
+    }
+    PronunciationTarget: {
+      payload: Prisma.$PronunciationTargetPayload<ExtArgs>
+      fields: Prisma.PronunciationTargetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PronunciationTargetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PronunciationTargetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        findFirst: {
+          args: Prisma.PronunciationTargetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PronunciationTargetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        findMany: {
+          args: Prisma.PronunciationTargetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>[]
+        }
+        create: {
+          args: Prisma.PronunciationTargetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        createMany: {
+          args: Prisma.PronunciationTargetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PronunciationTargetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>[]
+        }
+        delete: {
+          args: Prisma.PronunciationTargetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        update: {
+          args: Prisma.PronunciationTargetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        deleteMany: {
+          args: Prisma.PronunciationTargetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PronunciationTargetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PronunciationTargetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>[]
+        }
+        upsert: {
+          args: Prisma.PronunciationTargetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PronunciationTargetPayload>
+        }
+        aggregate: {
+          args: Prisma.PronunciationTargetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePronunciationTarget>
+        }
+        groupBy: {
+          args: Prisma.PronunciationTargetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PronunciationTargetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PronunciationTargetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PronunciationTargetCountAggregateOutputType> | number
         }
       }
     }
@@ -1095,299 +1244,225 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    StudentBadgeAward: {
-      payload: Prisma.$StudentBadgeAwardPayload<ExtArgs>
-      fields: Prisma.StudentBadgeAwardFieldRefs
+    LessonPlan: {
+      payload: Prisma.$LessonPlanPayload<ExtArgs>
+      fields: Prisma.LessonPlanFieldRefs
       operations: {
         findUnique: {
-          args: Prisma.StudentBadgeAwardFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload> | null
+          args: Prisma.LessonPlanFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload> | null
         }
         findUniqueOrThrow: {
-          args: Prisma.StudentBadgeAwardFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         findFirst: {
-          args: Prisma.StudentBadgeAwardFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload> | null
+          args: Prisma.LessonPlanFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload> | null
         }
         findFirstOrThrow: {
-          args: Prisma.StudentBadgeAwardFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         findMany: {
-          args: Prisma.StudentBadgeAwardFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>[]
+          args: Prisma.LessonPlanFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>[]
         }
         create: {
-          args: Prisma.StudentBadgeAwardCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         createMany: {
-          args: Prisma.StudentBadgeAwardCreateManyArgs<ExtArgs>
+          args: Prisma.LessonPlanCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
         createManyAndReturn: {
-          args: Prisma.StudentBadgeAwardCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>[]
+          args: Prisma.LessonPlanCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>[]
         }
         delete: {
-          args: Prisma.StudentBadgeAwardDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         update: {
-          args: Prisma.StudentBadgeAwardUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         deleteMany: {
-          args: Prisma.StudentBadgeAwardDeleteManyArgs<ExtArgs>
+          args: Prisma.LessonPlanDeleteManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateMany: {
-          args: Prisma.StudentBadgeAwardUpdateManyArgs<ExtArgs>
+          args: Prisma.LessonPlanUpdateManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateManyAndReturn: {
-          args: Prisma.StudentBadgeAwardUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>[]
+          args: Prisma.LessonPlanUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>[]
         }
         upsert: {
-          args: Prisma.StudentBadgeAwardUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentBadgeAwardPayload>
+          args: Prisma.LessonPlanUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonPlanPayload>
         }
         aggregate: {
-          args: Prisma.StudentBadgeAwardAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentBadgeAward>
+          args: Prisma.LessonPlanAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLessonPlan>
         }
         groupBy: {
-          args: Prisma.StudentBadgeAwardGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentBadgeAwardGroupByOutputType>[]
+          args: Prisma.LessonPlanGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonPlanGroupByOutputType>[]
         }
         count: {
-          args: Prisma.StudentBadgeAwardCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentBadgeAwardCountAggregateOutputType> | number
+          args: Prisma.LessonPlanCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonPlanCountAggregateOutputType> | number
         }
       }
     }
-    StudentStreakConfig: {
-      payload: Prisma.$StudentStreakConfigPayload<ExtArgs>
-      fields: Prisma.StudentStreakConfigFieldRefs
+    LessonAssignment: {
+      payload: Prisma.$LessonAssignmentPayload<ExtArgs>
+      fields: Prisma.LessonAssignmentFieldRefs
       operations: {
         findUnique: {
-          args: Prisma.StudentStreakConfigFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload> | null
+          args: Prisma.LessonAssignmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload> | null
         }
         findUniqueOrThrow: {
-          args: Prisma.StudentStreakConfigFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         findFirst: {
-          args: Prisma.StudentStreakConfigFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload> | null
+          args: Prisma.LessonAssignmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload> | null
         }
         findFirstOrThrow: {
-          args: Prisma.StudentStreakConfigFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         findMany: {
-          args: Prisma.StudentStreakConfigFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>[]
+          args: Prisma.LessonAssignmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>[]
         }
         create: {
-          args: Prisma.StudentStreakConfigCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         createMany: {
-          args: Prisma.StudentStreakConfigCreateManyArgs<ExtArgs>
+          args: Prisma.LessonAssignmentCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
         createManyAndReturn: {
-          args: Prisma.StudentStreakConfigCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>[]
+          args: Prisma.LessonAssignmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>[]
         }
         delete: {
-          args: Prisma.StudentStreakConfigDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         update: {
-          args: Prisma.StudentStreakConfigUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         deleteMany: {
-          args: Prisma.StudentStreakConfigDeleteManyArgs<ExtArgs>
+          args: Prisma.LessonAssignmentDeleteManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateMany: {
-          args: Prisma.StudentStreakConfigUpdateManyArgs<ExtArgs>
+          args: Prisma.LessonAssignmentUpdateManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateManyAndReturn: {
-          args: Prisma.StudentStreakConfigUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>[]
+          args: Prisma.LessonAssignmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>[]
         }
         upsert: {
-          args: Prisma.StudentStreakConfigUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentStreakConfigPayload>
+          args: Prisma.LessonAssignmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LessonAssignmentPayload>
         }
         aggregate: {
-          args: Prisma.StudentStreakConfigAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentStreakConfig>
+          args: Prisma.LessonAssignmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLessonAssignment>
         }
         groupBy: {
-          args: Prisma.StudentStreakConfigGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentStreakConfigGroupByOutputType>[]
+          args: Prisma.LessonAssignmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonAssignmentGroupByOutputType>[]
         }
         count: {
-          args: Prisma.StudentStreakConfigCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentStreakConfigCountAggregateOutputType> | number
+          args: Prisma.LessonAssignmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LessonAssignmentCountAggregateOutputType> | number
         }
       }
     }
-    StudentWordGoal: {
-      payload: Prisma.$StudentWordGoalPayload<ExtArgs>
-      fields: Prisma.StudentWordGoalFieldRefs
+    RewardTransaction: {
+      payload: Prisma.$RewardTransactionPayload<ExtArgs>
+      fields: Prisma.RewardTransactionFieldRefs
       operations: {
         findUnique: {
-          args: Prisma.StudentWordGoalFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload> | null
+          args: Prisma.RewardTransactionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload> | null
         }
         findUniqueOrThrow: {
-          args: Prisma.StudentWordGoalFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         findFirst: {
-          args: Prisma.StudentWordGoalFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload> | null
+          args: Prisma.RewardTransactionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload> | null
         }
         findFirstOrThrow: {
-          args: Prisma.StudentWordGoalFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         findMany: {
-          args: Prisma.StudentWordGoalFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>[]
+          args: Prisma.RewardTransactionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>[]
         }
         create: {
-          args: Prisma.StudentWordGoalCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         createMany: {
-          args: Prisma.StudentWordGoalCreateManyArgs<ExtArgs>
+          args: Prisma.RewardTransactionCreateManyArgs<ExtArgs>
           result: BatchPayload
         }
         createManyAndReturn: {
-          args: Prisma.StudentWordGoalCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>[]
+          args: Prisma.RewardTransactionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>[]
         }
         delete: {
-          args: Prisma.StudentWordGoalDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         update: {
-          args: Prisma.StudentWordGoalUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         deleteMany: {
-          args: Prisma.StudentWordGoalDeleteManyArgs<ExtArgs>
+          args: Prisma.RewardTransactionDeleteManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateMany: {
-          args: Prisma.StudentWordGoalUpdateManyArgs<ExtArgs>
+          args: Prisma.RewardTransactionUpdateManyArgs<ExtArgs>
           result: BatchPayload
         }
         updateManyAndReturn: {
-          args: Prisma.StudentWordGoalUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>[]
+          args: Prisma.RewardTransactionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>[]
         }
         upsert: {
-          args: Prisma.StudentWordGoalUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentWordGoalPayload>
+          args: Prisma.RewardTransactionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RewardTransactionPayload>
         }
         aggregate: {
-          args: Prisma.StudentWordGoalAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentWordGoal>
+          args: Prisma.RewardTransactionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRewardTransaction>
         }
         groupBy: {
-          args: Prisma.StudentWordGoalGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentWordGoalGroupByOutputType>[]
+          args: Prisma.RewardTransactionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RewardTransactionGroupByOutputType>[]
         }
         count: {
-          args: Prisma.StudentWordGoalCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentWordGoalCountAggregateOutputType> | number
-        }
-      }
-    }
-    StudentAchievementEvent: {
-      payload: Prisma.$StudentAchievementEventPayload<ExtArgs>
-      fields: Prisma.StudentAchievementEventFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.StudentAchievementEventFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.StudentAchievementEventFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        findFirst: {
-          args: Prisma.StudentAchievementEventFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.StudentAchievementEventFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        findMany: {
-          args: Prisma.StudentAchievementEventFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>[]
-        }
-        create: {
-          args: Prisma.StudentAchievementEventCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        createMany: {
-          args: Prisma.StudentAchievementEventCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.StudentAchievementEventCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>[]
-        }
-        delete: {
-          args: Prisma.StudentAchievementEventDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        update: {
-          args: Prisma.StudentAchievementEventUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        deleteMany: {
-          args: Prisma.StudentAchievementEventDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.StudentAchievementEventUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.StudentAchievementEventUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>[]
-        }
-        upsert: {
-          args: Prisma.StudentAchievementEventUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentAchievementEventPayload>
-        }
-        aggregate: {
-          args: Prisma.StudentAchievementEventAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentAchievementEvent>
-        }
-        groupBy: {
-          args: Prisma.StudentAchievementEventGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentAchievementEventGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.StudentAchievementEventCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.StudentAchievementEventCountAggregateOutputType> | number
+          args: Prisma.RewardTransactionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RewardTransactionCountAggregateOutputType> | number
         }
       }
     }
@@ -1499,6 +1574,41 @@ export const LearningActivityScalarFieldEnum = {
 export type LearningActivityScalarFieldEnum = (typeof LearningActivityScalarFieldEnum)[keyof typeof LearningActivityScalarFieldEnum]
 
 
+export const LessonActivityScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  activityType: 'activityType',
+  difficultyLevel: 'difficultyLevel',
+  isPublished: 'isPublished',
+  publishedAt: 'publishedAt',
+  classIds: 'classIds',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LessonActivityScalarFieldEnum = (typeof LessonActivityScalarFieldEnum)[keyof typeof LessonActivityScalarFieldEnum]
+
+
+export const PronunciationTargetScalarFieldEnum = {
+  id: 'id',
+  lessonActivityId: 'lessonActivityId',
+  targetText: 'targetText',
+  phonemes: 'phonemes',
+  referenceAudioUrl: 'referenceAudioUrl',
+  referenceAudioPath: 'referenceAudioPath',
+  articulationGuidance: 'articulationGuidance',
+  articulationImageUrl: 'articulationImageUrl',
+  articulationImagePath: 'articulationImagePath',
+  orderIndex: 'orderIndex',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PronunciationTargetScalarFieldEnum = (typeof PronunciationTargetScalarFieldEnum)[keyof typeof PronunciationTargetScalarFieldEnum]
+
+
 export const PracticeAttemptScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
@@ -1593,57 +1703,47 @@ export const PortalSettingsScalarFieldEnum = {
 export type PortalSettingsScalarFieldEnum = (typeof PortalSettingsScalarFieldEnum)[keyof typeof PortalSettingsScalarFieldEnum]
 
 
-export const StudentBadgeAwardScalarFieldEnum = {
+export const LessonPlanScalarFieldEnum = {
   id: 'id',
-  studentId: 'studentId',
-  badgeKey: 'badgeKey',
-  level: 'level',
-  earnedAt: 'earnedAt',
-  metricNote: 'metricNote'
-} as const
-
-export type StudentBadgeAwardScalarFieldEnum = (typeof StudentBadgeAwardScalarFieldEnum)[keyof typeof StudentBadgeAwardScalarFieldEnum]
-
-
-export const StudentStreakConfigScalarFieldEnum = {
-  studentId: 'studentId',
-  weeklyGoalDays: 'weeklyGoalDays',
-  isPausedForHoliday: 'isPausedForHoliday',
-  pausedWeekKeys: 'pausedWeekKeys',
-  currentStreakWeeks: 'currentStreakWeeks',
-  longestStreakWeeks: 'longestStreakWeeks',
-  streakLevel: 'streakLevel',
-  comebackEligible: 'comebackEligible',
+  title: 'title',
+  description: 'description',
+  goals: 'goals',
+  activityIds: 'activityIds',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
-export type StudentStreakConfigScalarFieldEnum = (typeof StudentStreakConfigScalarFieldEnum)[keyof typeof StudentStreakConfigScalarFieldEnum]
+export type LessonPlanScalarFieldEnum = (typeof LessonPlanScalarFieldEnum)[keyof typeof LessonPlanScalarFieldEnum]
 
 
-export const StudentWordGoalScalarFieldEnum = {
+export const LessonAssignmentScalarFieldEnum = {
   id: 'id',
+  planId: 'planId',
   studentId: 'studentId',
-  targetWord: 'targetWord',
-  targetAccuracy: 'targetAccuracy',
-  achieved: 'achieved',
-  achievedAt: 'achievedAt',
-  createdBy: 'createdBy',
+  classId: 'classId',
+  assignedBy: 'assignedBy',
+  dueDate: 'dueDate',
+  status: 'status',
   createdAt: 'createdAt'
 } as const
 
-export type StudentWordGoalScalarFieldEnum = (typeof StudentWordGoalScalarFieldEnum)[keyof typeof StudentWordGoalScalarFieldEnum]
+export type LessonAssignmentScalarFieldEnum = (typeof LessonAssignmentScalarFieldEnum)[keyof typeof LessonAssignmentScalarFieldEnum]
 
 
-export const StudentAchievementEventScalarFieldEnum = {
+export const RewardTransactionScalarFieldEnum = {
   id: 'id',
   studentId: 'studentId',
-  eventType: 'eventType',
-  referenceId: 'referenceId',
-  metadata: 'metadata',
-  occurredAt: 'occurredAt'
+  activityRef: 'activityRef',
+  activityTitle: 'activityTitle',
+  points: 'points',
+  reason: 'reason',
+  badgeAwarded: 'badgeAwarded',
+  completionKey: 'completionKey',
+  createdAt: 'createdAt'
 } as const
 
-export type StudentAchievementEventScalarFieldEnum = (typeof StudentAchievementEventScalarFieldEnum)[keyof typeof StudentAchievementEventScalarFieldEnum]
+export type RewardTransactionScalarFieldEnum = (typeof RewardTransactionScalarFieldEnum)[keyof typeof RewardTransactionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1670,6 +1770,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1677,14 +1785,6 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -1924,15 +2024,16 @@ export type GlobalOmitConfig = {
   classroom?: Prisma.ClassroomOmit
   student?: Prisma.StudentOmit
   learningActivity?: Prisma.LearningActivityOmit
+  lessonActivity?: Prisma.LessonActivityOmit
+  pronunciationTarget?: Prisma.PronunciationTargetOmit
   practiceAttempt?: Prisma.PracticeAttemptOmit
   assessmentResult?: Prisma.AssessmentResultOmit
   activityLog?: Prisma.ActivityLogOmit
   rolePermission?: Prisma.RolePermissionOmit
   portalSettings?: Prisma.PortalSettingsOmit
-  studentBadgeAward?: Prisma.StudentBadgeAwardOmit
-  studentStreakConfig?: Prisma.StudentStreakConfigOmit
-  studentWordGoal?: Prisma.StudentWordGoalOmit
-  studentAchievementEvent?: Prisma.StudentAchievementEventOmit
+  lessonPlan?: Prisma.LessonPlanOmit
+  lessonAssignment?: Prisma.LessonAssignmentOmit
+  rewardTransaction?: Prisma.RewardTransactionOmit
 }
 
 /* Types for Logging */

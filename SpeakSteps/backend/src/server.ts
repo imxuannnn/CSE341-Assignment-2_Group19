@@ -20,8 +20,6 @@ import {
 } from './lib/prisma.ts';
 import { createPrismaProgressRepository } from './progress/repository.ts';
 import { createProgressRouter } from './progress/routes.ts';
-import { createRewardsRouter } from './rewards/routes.ts';
-import { evaluateAndSyncStudentRewards } from './rewards/service.ts';
 import { createAssessmentRouter } from './assessment/assessment.controller.ts';
 import type {
   AccountStatus,
@@ -37,6 +35,18 @@ import type {
   TextSizePref,
   UserRole,
 } from './types.ts';
+import { createPronunciationRouter } from './pronunciation/routes.ts';
+import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
+import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
+// M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
+import { createPrismaStudentScope } from './shared/studentScope.ts';
+import { createAccessibilityRouter } from './accessibility/routes.ts';
+import { createPrismaAccessibilityRepository } from './accessibility/repository.ts';
+import { createLessonRouter } from './lesson/routes.ts';
+import { createPrismaLessonRepository } from './lesson/repository.ts';
+import { createActivityCatalog } from './lesson/activityCatalog.ts';
+import { createRewardsRouter } from './rewards/routes.ts';
+import { createPrismaRewardRepository } from './rewards/repository.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -376,6 +386,17 @@ async function startServer() {
       databaseDiagnostics: getDatabaseDiagnostics(),
     });
   });
+
+  // Pronunciation media: built before the DB gate so local-disk files (dev fallback) stay
+  // reachable offline-first without a database round trip.
+  const pronunciationStorage = createMediaStorageFromEnv(path.resolve(__dirname, '../uploads'));
+  if (pronunciationStorage instanceof LocalDiskMediaStorage) {
+    app.use(
+      '/api/media',
+      express.static(pronunciationStorage.rootDir, { fallthrough: false, immutable: true, maxAge: '365d' }),
+    );
+  }
+  console.log(`Pronunciation media storage: ${pronunciationStorage?.name ?? 'not configured'}`);
 
   app.use('/api', (req, res, next) => {
     if (req.path === '/health') {
@@ -1727,19 +1748,9 @@ async function startServer() {
           }),
         ]);
 
-        // Evaluate weekly practice streak & automatic badge unlocks after genuine attempt
-        const rewardsOverview = await evaluateAndSyncStudentRewards({
-          studentUuid: stu.id,
-          getPrisma,
-          getPool: getPgPool,
-        });
-
-        const refreshedStudent = await prisma.student.findUnique({ where: { id: stu.id } });
-
         res.json({
           attempt: toAttemptDto(attempt),
-          student: toStudentDto(refreshedStudent ?? updatedStudent),
-          rewards: rewardsOverview,
+          student: toStudentDto(updatedStudent),
         });
       } catch (err) {
         const message =
@@ -1768,16 +1779,48 @@ async function startServer() {
     }),
   );
 
-  // --- Badge & Weekly Practice Streak Module ---
+  // --- Pronunciation Content & Learning Activity Engine ---
   app.use(
     '/api',
-    createRewardsRouter({
-      getPrisma,
-      getPool: getPgPool,
+    createPronunciationRouter({
+      repo: createPrismaPronunciationRepository(getPrisma),
+      storage: pronunciationStorage,
       requireAuth: (roles) => requireAuth(roles),
+      logActivity: addActivityLog,
     }),
   );
 
+  // --- M3: Lesson Planning, Accessibility & Motivation ---
+  const studentScope = createPrismaStudentScope(getPrisma);
+  const m3Auth = (roles: UserRole[]) => requireAuth(roles);
+  app.use(
+    '/api',
+    createAccessibilityRouter({
+      repo: createPrismaAccessibilityRepository(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
+  app.use(
+    '/api',
+    createLessonRouter({
+      repo: createPrismaLessonRepository(getPrisma),
+      catalog: createActivityCatalog(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
+  app.use(
+    '/api',
+    createRewardsRouter({
+      repo: createPrismaRewardRepository(getPrisma),
+      scope: studentScope,
+      requireAuth: m3Auth,
+      logActivity: addActivityLog,
+    }),
+  );
   // --- Static Serving (Production) ---
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, '../../frontend/dist');
