@@ -58,11 +58,31 @@ function readDeviceSettings(): AccessibilitySettings {
 }
 
 let audioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!audioCtx && Ctor) audioCtx = new Ctor();
+  return audioCtx;
+}
+
+/** Starting audio is the slow part, so do it before the first tap instead of during it. */
+export function warmUpTone(): void {
+  try {
+    getAudioContext();
+  } catch {
+    // Audio is optional.
+  }
+}
+
+/** Lets a tone start on browsers that keep audio paused until the first tap has finished. */
+export function unlockTone(): void {
+  if (audioCtx?.state === 'suspended') void audioCtx.resume().catch(() => undefined);
+}
+
 function tone(kind: 'tap' | 'success') {
   try {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx ??= new Ctor();
+    const audioCtx = getAudioContext();
+    if (!audioCtx) return;
     if (audioCtx.state === 'suspended') void audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();

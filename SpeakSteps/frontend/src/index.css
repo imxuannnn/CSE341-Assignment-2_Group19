@@ -152,6 +152,15 @@ html[data-motion='reduced'] *::after {
   scroll-behavior: auto !important;
 }
 
+/* Instant tap feedback on student screens (set by useTapFeedback). */
+[data-pressed='true'] {
+  filter: brightness(0.88);
+  outline: 4px solid var(--color-primary) !important;
+  outline-offset: 3px;
+  transition-duration: 0s !important;
+}
+html[data-motion='full'] [data-pressed='true'] { scale: 0.96; }
+
 /* ============================================================
    Printable A4 Educational Progress Report Styles (@media print)
    ============================================================ */

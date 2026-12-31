@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, LogIn, ShieldCheck, Smile } from 'lucide-react';
+import { useTapFeedback } from '../accessibility/useTapFeedback.ts';
 import { BrandMark } from '../components/BrandMark.tsx';
 
 interface AccessSelectionPageProps {
@@ -12,6 +13,7 @@ export function AccessSelectionPage({
   onSelectStaff,
   onSelectStudent,
 }: AccessSelectionPageProps) {
+  useTapFeedback();
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       <header className="bg-surface-container-lowest border-b border-outline-variant">

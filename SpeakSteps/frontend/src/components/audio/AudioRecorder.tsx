@@ -346,6 +346,7 @@ export function AudioRecorder({
 
   return (
     <div
+      data-mic-active={recorderState === 'requesting' || recorderState === 'recording'}
       className={`bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 shadow-sm flex flex-col items-center gap-5 w-full ${
         reducedMotion ? 'reduced-motion-mode' : ''
       }`}

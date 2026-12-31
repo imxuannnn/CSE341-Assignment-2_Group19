@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AccessibilityPanel } from '../accessibility/AccessibilityPanel.tsx';
 import { StudentAccessibilityBridge } from '../accessibility/StudentAccessibilityBridge.tsx';
+import { useTapFeedback } from '../accessibility/useTapFeedback.ts';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { PracticeSession } from '../components/audio/PracticeSession.tsx';
 import type { PracticeSlotProps } from '../components/pronunciation/PracticeSlot.tsx';
@@ -117,6 +118,7 @@ export function StudentDashboardPage({
   onLogout,
   onReconnect,
 }: StudentDashboardPageProps) {
+  useTapFeedback();
   const [student, setStudent] = useState<StudentProfile>(initialStudent);
   const [className, setClassName] = useState('No class assigned');
   const [activities, setActivities] = useState<LearningActivity[]>([]);
