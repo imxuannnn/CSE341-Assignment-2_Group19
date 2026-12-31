@@ -29,6 +29,9 @@ export type LessonPlanMinAggregateOutputType = {
   title: string | null
   description: string | null
   goals: string | null
+  startDate: Date | null
+  endDate: Date | null
+  status: string | null
   createdBy: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -39,6 +42,9 @@ export type LessonPlanMaxAggregateOutputType = {
   title: string | null
   description: string | null
   goals: string | null
+  startDate: Date | null
+  endDate: Date | null
+  status: string | null
   createdBy: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -50,6 +56,9 @@ export type LessonPlanCountAggregateOutputType = {
   description: number
   goals: number
   activityIds: number
+  startDate: number
+  endDate: number
+  status: number
   createdBy: number
   createdAt: number
   updatedAt: number
@@ -62,6 +71,9 @@ export type LessonPlanMinAggregateInputType = {
   title?: true
   description?: true
   goals?: true
+  startDate?: true
+  endDate?: true
+  status?: true
   createdBy?: true
   createdAt?: true
   updatedAt?: true
@@ -72,6 +84,9 @@ export type LessonPlanMaxAggregateInputType = {
   title?: true
   description?: true
   goals?: true
+  startDate?: true
+  endDate?: true
+  status?: true
   createdBy?: true
   createdAt?: true
   updatedAt?: true
@@ -83,6 +98,9 @@ export type LessonPlanCountAggregateInputType = {
   description?: true
   goals?: true
   activityIds?: true
+  startDate?: true
+  endDate?: true
+  status?: true
   createdBy?: true
   createdAt?: true
   updatedAt?: true
@@ -167,6 +185,9 @@ export type LessonPlanGroupByOutputType = {
   description: string
   goals: string
   activityIds: string[]
+  startDate: Date | null
+  endDate: Date | null
+  status: string
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -199,6 +220,9 @@ export type LessonPlanWhereInput = {
   description?: Prisma.StringFilter<"LessonPlan"> | string
   goals?: Prisma.StringFilter<"LessonPlan"> | string
   activityIds?: Prisma.StringNullableListFilter<"LessonPlan">
+  startDate?: Prisma.DateTimeNullableFilter<"LessonPlan"> | Date | string | null
+  endDate?: Prisma.DateTimeNullableFilter<"LessonPlan"> | Date | string | null
+  status?: Prisma.StringFilter<"LessonPlan"> | string
   createdBy?: Prisma.UuidFilter<"LessonPlan"> | string
   createdAt?: Prisma.DateTimeFilter<"LessonPlan"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LessonPlan"> | Date | string
@@ -211,6 +235,9 @@ export type LessonPlanOrderByWithRelationInput = {
   description?: Prisma.SortOrder
   goals?: Prisma.SortOrder
   activityIds?: Prisma.SortOrder
+  startDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  endDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -226,6 +253,9 @@ export type LessonPlanWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringFilter<"LessonPlan"> | string
   goals?: Prisma.StringFilter<"LessonPlan"> | string
   activityIds?: Prisma.StringNullableListFilter<"LessonPlan">
+  startDate?: Prisma.DateTimeNullableFilter<"LessonPlan"> | Date | string | null
+  endDate?: Prisma.DateTimeNullableFilter<"LessonPlan"> | Date | string | null
+  status?: Prisma.StringFilter<"LessonPlan"> | string
   createdBy?: Prisma.UuidFilter<"LessonPlan"> | string
   createdAt?: Prisma.DateTimeFilter<"LessonPlan"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LessonPlan"> | Date | string
@@ -238,6 +268,9 @@ export type LessonPlanOrderByWithAggregationInput = {
   description?: Prisma.SortOrder
   goals?: Prisma.SortOrder
   activityIds?: Prisma.SortOrder
+  startDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  endDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -255,6 +288,9 @@ export type LessonPlanScalarWhereWithAggregatesInput = {
   description?: Prisma.StringWithAggregatesFilter<"LessonPlan"> | string
   goals?: Prisma.StringWithAggregatesFilter<"LessonPlan"> | string
   activityIds?: Prisma.StringNullableListFilter<"LessonPlan">
+  startDate?: Prisma.DateTimeNullableWithAggregatesFilter<"LessonPlan"> | Date | string | null
+  endDate?: Prisma.DateTimeNullableWithAggregatesFilter<"LessonPlan"> | Date | string | null
+  status?: Prisma.StringWithAggregatesFilter<"LessonPlan"> | string
   createdBy?: Prisma.UuidWithAggregatesFilter<"LessonPlan"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LessonPlan"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"LessonPlan"> | Date | string
@@ -266,6 +302,9 @@ export type LessonPlanCreateInput = {
   description?: string
   goals?: string
   activityIds?: Prisma.LessonPlanCreateactivityIdsInput | string[]
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  status?: string
   createdBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -278,6 +317,9 @@ export type LessonPlanUncheckedCreateInput = {
   description?: string
   goals?: string
   activityIds?: Prisma.LessonPlanCreateactivityIdsInput | string[]
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  status?: string
   createdBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -290,6 +332,9 @@ export type LessonPlanUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -302,6 +347,9 @@ export type LessonPlanUncheckedUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -314,6 +362,9 @@ export type LessonPlanCreateManyInput = {
   description?: string
   goals?: string
   activityIds?: Prisma.LessonPlanCreateactivityIdsInput | string[]
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  status?: string
   createdBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -325,6 +376,9 @@ export type LessonPlanUpdateManyMutationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -336,6 +390,9 @@ export type LessonPlanUncheckedUpdateManyInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -347,6 +404,9 @@ export type LessonPlanCountOrderByAggregateInput = {
   description?: Prisma.SortOrder
   goals?: Prisma.SortOrder
   activityIds?: Prisma.SortOrder
+  startDate?: Prisma.SortOrder
+  endDate?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -357,6 +417,9 @@ export type LessonPlanMaxOrderByAggregateInput = {
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   goals?: Prisma.SortOrder
+  startDate?: Prisma.SortOrder
+  endDate?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -367,6 +430,9 @@ export type LessonPlanMinOrderByAggregateInput = {
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   goals?: Prisma.SortOrder
+  startDate?: Prisma.SortOrder
+  endDate?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -406,6 +472,9 @@ export type LessonPlanCreateWithoutAssignmentsInput = {
   description?: string
   goals?: string
   activityIds?: Prisma.LessonPlanCreateactivityIdsInput | string[]
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  status?: string
   createdBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -417,6 +486,9 @@ export type LessonPlanUncheckedCreateWithoutAssignmentsInput = {
   description?: string
   goals?: string
   activityIds?: Prisma.LessonPlanCreateactivityIdsInput | string[]
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  status?: string
   createdBy: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -444,6 +516,9 @@ export type LessonPlanUpdateWithoutAssignmentsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -455,6 +530,9 @@ export type LessonPlanUncheckedUpdateWithoutAssignmentsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   goals?: Prisma.StringFieldUpdateOperationsInput | string
   activityIds?: Prisma.LessonPlanUpdateactivityIdsInput | string[]
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.StringFieldUpdateOperationsInput | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -497,6 +575,9 @@ export type LessonPlanSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   description?: boolean
   goals?: boolean
   activityIds?: boolean
+  startDate?: boolean
+  endDate?: boolean
+  status?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -510,6 +591,9 @@ export type LessonPlanSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   description?: boolean
   goals?: boolean
   activityIds?: boolean
+  startDate?: boolean
+  endDate?: boolean
+  status?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -521,6 +605,9 @@ export type LessonPlanSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   description?: boolean
   goals?: boolean
   activityIds?: boolean
+  startDate?: boolean
+  endDate?: boolean
+  status?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -532,12 +619,15 @@ export type LessonPlanSelectScalar = {
   description?: boolean
   goals?: boolean
   activityIds?: boolean
+  startDate?: boolean
+  endDate?: boolean
+  status?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LessonPlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "goals" | "activityIds" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["lessonPlan"]>
+export type LessonPlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "goals" | "activityIds" | "startDate" | "endDate" | "status" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["lessonPlan"]>
 export type LessonPlanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   assignments?: boolean | Prisma.LessonPlan$assignmentsArgs<ExtArgs>
   _count?: boolean | Prisma.LessonPlanCountOutputTypeDefaultArgs<ExtArgs>
@@ -556,6 +646,9 @@ export type $LessonPlanPayload<ExtArgs extends runtime.Types.Extensions.Internal
     description: string
     goals: string
     activityIds: string[]
+    startDate: Date | null
+    endDate: Date | null
+    status: string
     createdBy: string
     createdAt: Date
     updatedAt: Date
@@ -988,6 +1081,9 @@ export interface LessonPlanFieldRefs {
   readonly description: Prisma.FieldRef<"LessonPlan", 'String'>
   readonly goals: Prisma.FieldRef<"LessonPlan", 'String'>
   readonly activityIds: Prisma.FieldRef<"LessonPlan", 'String[]'>
+  readonly startDate: Prisma.FieldRef<"LessonPlan", 'DateTime'>
+  readonly endDate: Prisma.FieldRef<"LessonPlan", 'DateTime'>
+  readonly status: Prisma.FieldRef<"LessonPlan", 'String'>
   readonly createdBy: Prisma.FieldRef<"LessonPlan", 'String'>
   readonly createdAt: Prisma.FieldRef<"LessonPlan", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"LessonPlan", 'DateTime'>

@@ -17,7 +17,16 @@ const TEACHER = crypto.randomUUID();
 const prefs = new Map<string, PreferenceRow>();
 const reset = () => {
   for (const id of [STUDENT, OTHER, MINE]) {
-    prefs.set(id, { prefTextSize: 'Large (Recommended)', prefHighContrast: false, prefReducedMotion: true, prefSoundEnabled: true });
+    prefs.set(id, {
+      prefTextSize: 'Large (Recommended)',
+      prefAudioSpeed: 'Slow & Clear (0.85x)',
+      prefHighContrast: false,
+      prefReducedMotion: true,
+      prefSoundEnabled: true,
+      prefTextToSpeech: true,
+      prefAudioMode: 'BOTH',
+      prefFontScale: 1.125,
+    });
   }
 };
 
@@ -50,14 +59,52 @@ const requireAuth = (_roles: UserRole[]): RequestHandler => (req, res, next) => 
 
 describe('accessibility service', () => {
   test('maps DB labels to API values and back', () => {
-    const row = { prefTextSize: 'Extra Large', prefHighContrast: true, prefReducedMotion: false, prefSoundEnabled: true };
-    assert.deepEqual(toSettings(row), { textSize: 'extra-large', highContrast: true, reducedAnimation: false, soundEnabled: true });
-    assert.deepEqual(toRowUpdate({ textSize: 'normal', reducedAnimation: true }), { prefTextSize: 'Standard', prefReducedMotion: true });
+    const row = {
+      prefTextSize: 'Extra Large',
+      prefAudioSpeed: 'Normal Pace (1.0x)',
+      prefHighContrast: true,
+      prefReducedMotion: false,
+      prefSoundEnabled: true,
+      prefTextToSpeech: false,
+      prefAudioMode: 'REFERENCE_AUDIO',
+      prefFontScale: 1.35,
+    };
+    assert.deepEqual(toSettings(row), {
+      textSize: 'extra-large',
+      audioSpeed: 'Normal Pace (1.0x)',
+      highContrast: true,
+      reducedAnimation: false,
+      soundEnabled: true,
+      textToSpeechEnabled: false,
+      preferredAudioMode: 'REFERENCE_AUDIO',
+      fontScale: 1.35,
+    });
+    assert.deepEqual(
+      toRowUpdate({
+        textSize: 'normal',
+        audioSpeed: 'Gentle Pitch + Slow',
+        reducedAnimation: true,
+        textToSpeechEnabled: false,
+        preferredAudioMode: 'TEXT_TO_SPEECH',
+        fontScale: 1.2,
+      }),
+      {
+        prefTextSize: 'Standard',
+        prefAudioSpeed: 'Gentle Pitch + Slow',
+        prefReducedMotion: true,
+        prefTextToSpeech: false,
+        prefAudioMode: 'TEXT_TO_SPEECH',
+        prefFontScale: 1.2,
+      },
+    );
   });
 
   test('rejects bad values', () => {
     assert.throws(() => parseSettingsPatch({ textSize: 'huge' }));
     assert.throws(() => parseSettingsPatch({ highContrast: 'yes' }));
+    assert.throws(() => parseSettingsPatch({ textToSpeechEnabled: 'yes' }));
+    assert.throws(() => parseSettingsPatch({ preferredAudioMode: 'INVALID' }));
+    assert.throws(() => parseSettingsPatch({ fontScale: 2.5 }));
     assert.throws(() => parseSettingsPatch({}));
   });
 });

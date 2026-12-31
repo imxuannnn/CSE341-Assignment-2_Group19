@@ -24,15 +24,15 @@ import { createProgressRouter } from './progress/routes.ts';
 import { createAssessmentRouter } from './assessment/assessment.controller.ts';
 import type {
   AccountStatus,
-  AudioSpeedPref,
   AvatarKey,
   Classroom,
   LearningActivity,
+  LearningLevel,
   PracticeAttempt,
   StaffUser,
+  StudentAccessMethod,
   StudentDirectoryEntry,
   StudentPreferences,
-  StudentProfile,
   TextSizePref,
   UserRole,
 } from './types.ts';
@@ -40,7 +40,23 @@ import { createPronunciationRouter } from './pronunciation/routes.ts';
 import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
 import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
 // M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
-import { isActivityForClass, listClassTeacherIds } from './shared/classTeachers.ts';
+import {
+  isActivityForClass,
+  listClassTeacherIds,
+  listTeacherClassIds,
+} from './shared/classTeachers.ts';
+import { isUuid } from './shared/http.ts';
+import {
+  clampFontScale,
+  DEFAULT_DAILY_GOAL_WORDS,
+  toStudentDto,
+  VALID_ACCESS_METHODS,
+  VALID_AUDIO_MODES,
+  VALID_AUDIO_SPEEDS,
+  VALID_AVATARS,
+  VALID_LEARNING_LEVELS,
+  VALID_TEXT_SIZES,
+} from './shared/studentDto.ts';
 import { createPrismaStudentScope } from './shared/studentScope.ts';
 import { createAccessibilityRouter } from './accessibility/routes.ts';
 import { createPrismaAccessibilityRepository } from './accessibility/repository.ts';
@@ -49,6 +65,7 @@ import { createPrismaLessonRepository } from './lesson/repository.ts';
 import { createActivityCatalog } from './lesson/activityCatalog.ts';
 import { createRewardsRouter } from './rewards/routes.ts';
 import { createPrismaRewardRepository } from './rewards/repository.ts';
+import { badgesToUnlock } from './rewards/service.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -85,17 +102,15 @@ function safeEqualStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isValidUuid(value: string): boolean {
-  return UUID_REGEX.test(value);
-}
+const isValidUuid = isUuid;
 
 interface TokenPayload {
   sub: string;
   role: UserRole;
   name: string;
   exp: number;
+  accessMethod?: StudentAccessMethod;
+  assistedBy?: string;
 }
 
 function signToken(payload: TokenPayload): string {
@@ -121,14 +136,6 @@ function verifyToken(token: string): TokenPayload | null {
   }
 }
 
-const VALID_AVATARS: AvatarKey[] = ['amina', 'daniel', 'mei', 'farhan'];
-const VALID_TEXT_SIZES: TextSizePref[] = ['Standard', 'Large (Recommended)', 'Extra Large'];
-const VALID_AUDIO_SPEEDS: AudioSpeedPref[] = [
-  'Slow & Clear (0.85x)',
-  'Normal Pace (1.0x)',
-  'Gentle Pitch + Slow',
-];
-
 function toStaffDto(user: PrismaStaffUser): StaffUser {
   return {
     id: user.id,
@@ -143,50 +150,13 @@ function toStaffDto(user: PrismaStaffUser): StaffUser {
   };
 }
 
-function toStudentDto(student: PrismaStudent): StudentProfile {
-  const avatar: AvatarKey = VALID_AVATARS.includes(student.avatar as AvatarKey)
-    ? (student.avatar as AvatarKey)
-    : 'amina';
-  const textSize: TextSizePref = VALID_TEXT_SIZES.includes(student.prefTextSize as TextSizePref)
-    ? (student.prefTextSize as TextSizePref)
-    : 'Large (Recommended)';
-  const audioSpeed: AudioSpeedPref = VALID_AUDIO_SPEEDS.includes(student.prefAudioSpeed as AudioSpeedPref)
-    ? (student.prefAudioSpeed as AudioSpeedPref)
-    : 'Slow & Clear (0.85x)';
-
-  return {
-    id: student.id,
-    studentId: student.studentId,
-    name: student.name,
-    fullName: student.fullName || '',
-    age: student.age ?? null,
-    classId: student.classId,
-    avatar,
-    pinSet: student.pinSet,
-    personalEmail: student.personalEmail || '',
-    guardianContact: student.guardianContact,
-    teacherNotes: student.teacherNotes,
-    stars: student.stars,
-    badges: student.badges,
-    dailyGoalWords: student.dailyGoalWords,
-    wordsCompletedToday: student.wordsCompletedToday,
-    lastAccessedAt: student.lastAccessedAt.toISOString(),
-    preferences: {
-      textSize,
-      audioSpeed,
-      soundEnabled: student.prefSoundEnabled,
-      highContrast: student.prefHighContrast,
-      reducedMotion: student.prefReducedMotion,
-    },
-  };
-}
-
 function toClassDto(cls: PrismaClassroom): Classroom {
   return {
     id: cls.id,
     classCode: cls.classCode,
     name: cls.name,
     teacherId: cls.teacherId,
+    classType: cls.classType || '',
     createdAt: cls.createdAt.toISOString(),
   };
 }
@@ -609,7 +579,7 @@ async function startServer() {
 
       const settings = await prisma.portalSettings.findUnique({ where: { id: 'default' } });
       const activeInviteCode =
-        process.env.TEACHER_INVITE_CODE || settings?.teacherInviteCode || 'PPDK-2026-TCH';
+        settings?.teacherInviteCode || process.env.TEACHER_INVITE_CODE || 'PPDK-2026-TCH';
 
       if (!safeEqualStrings(inviteCode.toUpperCase(), activeInviteCode.toUpperCase())) {
         res.status(403).json({
@@ -748,6 +718,7 @@ async function startServer() {
           data: {
             pinHash: hashSecret(pin),
             pinSet: true,
+            accessMethod: 'PICTURE_PIN',
             lastAccessedAt: new Date(),
           },
         });
@@ -761,7 +732,7 @@ async function startServer() {
         }
         updatedStudent = await prisma.student.update({
           where: { id: student.id },
-          data: { lastAccessedAt: new Date() },
+          data: { accessMethod: 'PICTURE_PIN', lastAccessedAt: new Date() },
         });
       }
 
@@ -769,11 +740,13 @@ async function startServer() {
         sub: updatedStudent.id,
         role: 'Student',
         name: updatedStudent.name,
+        accessMethod: 'PICTURE_PIN',
         exp: Date.now() + 1000 * 60 * 60 * 8,
       });
 
       res.json({
         token,
+        accessMethod: 'PICTURE_PIN' as StudentAccessMethod,
         student: toStudentDto(updatedStudent),
       });
     } catch (error) {
@@ -793,7 +766,12 @@ async function startServer() {
           res.status(404).json({ error: 'Profile not found.' });
           return;
         }
-        res.json({ role: 'Student', student: toStudentDto(stu) });
+        res.json({
+          role: 'Student',
+          accessMethod: auth.accessMethod ?? 'PICTURE_PIN',
+          assistedBy: auth.assistedBy,
+          student: toStudentDto(stu),
+        });
         return;
       }
       const staff = await prisma.staffUser.findUnique({ where: { id: auth.sub } });
@@ -844,8 +822,11 @@ async function startServer() {
             prisma.classroom.findMany({ orderBy: { createdAt: 'asc' } }),
             prisma.student.findMany({ orderBy: { studentId: 'asc' } }),
             prisma.lessonActivity.findMany({
-              // Teachers only see the words they created.
-              where: currentUser.role === 'Administrator' ? undefined : { createdBy: currentUser.id },
+              // Only count published lessons on staff dashboards.
+              where:
+                currentUser.role === 'Administrator'
+                  ? { isPublished: true }
+                  : { createdBy: currentUser.id, isPublished: true },
               orderBy: { createdAt: 'desc' },
               include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
             }),
@@ -883,7 +864,7 @@ async function startServer() {
             : allStaff.filter((u) => u.role === 'Teacher').map(toStaffDto),
           classes: visibleClasses.map(toClassDto),
           allClasses: allClasses.map(toClassDto),
-          students: visibleStudents.map(toStudentDto),
+          students: visibleStudents.map((s) => toStudentDto(s)),
           activities: activities.map(toActivityDto),
           attempts: visibleAttempts.map(toAttemptDto),
           activityLogs: isAdmin
@@ -964,6 +945,23 @@ async function startServer() {
         });
 
         if (role === 'Teacher' && assignedClassIds.length > 0) {
+          // Detach these classes from any other teacher so Classroom.teacherId & assignedClassIds stay in sync.
+          const otherTeachers = await prisma.staffUser.findMany({
+            where: {
+              id: { not: newUser.id },
+              assignedClassIds: { hasSome: assignedClassIds },
+            },
+          });
+          for (const other of otherTeachers) {
+            await prisma.staffUser.update({
+              where: { id: other.id },
+              data: {
+                assignedClassIds: other.assignedClassIds.filter(
+                  (id) => !assignedClassIds.includes(id),
+                ),
+              },
+            });
+          }
           await prisma.classroom.updateMany({
             where: { id: { in: assignedClassIds } },
             data: { teacherId: newUser.id },
@@ -1048,10 +1046,20 @@ async function startServer() {
           updateData.passwordHash = hashSecret(req.body.password);
           passwordUpdated = true;
         }
-        if (Array.isArray(req.body?.assignedClassIds)) {
-          const nextIds: string[] = req.body.assignedClassIds.filter(
-            (id: unknown): id is string => typeof id === 'string',
+        const effectiveRole = updateData.role ?? user.role;
+        if (effectiveRole === 'Administrator') {
+          if (user.assignedClassIds.length > 0 || Array.isArray(req.body?.assignedClassIds)) {
+            updateData.assignedClassIds = [];
+          }
+          await prisma.classroom.updateMany({
+            where: { teacherId: user.id },
+            data: { teacherId: '' },
+          });
+        } else if (Array.isArray(req.body?.assignedClassIds)) {
+          const rawIds: string[] = req.body.assignedClassIds.filter(
+            (id: unknown): id is string => typeof id === 'string' && id.trim() !== '',
           );
+          const nextIds: string[] = [...new Set(rawIds)];
           updateData.assignedClassIds = nextIds;
 
           await prisma.classroom.updateMany({
@@ -1059,6 +1067,20 @@ async function startServer() {
             data: { teacherId: '' },
           });
           if (nextIds.length > 0) {
+            const otherTeachers = await prisma.staffUser.findMany({
+              where: {
+                id: { not: user.id },
+                assignedClassIds: { hasSome: nextIds },
+              },
+            });
+            for (const other of otherTeachers) {
+              await prisma.staffUser.update({
+                where: { id: other.id },
+                data: {
+                  assignedClassIds: other.assignedClassIds.filter((id) => !nextIds.includes(id)),
+                },
+              });
+            }
             await prisma.classroom.updateMany({
               where: { id: { in: nextIds } },
               data: { teacherId: user.id },
@@ -1422,6 +1444,8 @@ async function startServer() {
         const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
         const classCode =
           typeof req.body?.classCode === 'string' ? req.body.classCode.trim().toUpperCase() : '';
+        const classType =
+          typeof req.body?.classType === 'string' ? req.body.classType.trim().slice(0, 80) : '';
         let teacherId = typeof req.body?.teacherId === 'string' ? req.body.teacherId : '';
 
         if (!name || !classCode) {
@@ -1438,11 +1462,17 @@ async function startServer() {
           return;
         }
 
+        if (teacherId && !isValidUuid(teacherId)) {
+          res.status(400).json({ error: 'Invalid teacher identifier.' });
+          return;
+        }
+
         const newClass = await prisma.classroom.create({
           data: {
             id: `cls-${crypto.randomUUID().slice(0, 8)}`,
             name,
             classCode,
+            classType,
             teacherId,
           },
         });
@@ -1478,37 +1508,48 @@ async function startServer() {
           res.status(404).json({ error: 'Classroom not found.' });
           return;
         }
-        if (req.auth!.role === 'Teacher' && cls.teacherId !== req.auth!.sub) {
-          res.status(403).json({ error: 'Teachers can only edit their assigned classrooms.' });
-          return;
+        if (req.auth!.role === 'Teacher') {
+          const ownClassIds = await listTeacherClassIds(prisma, req.auth!.sub);
+          if (!ownClassIds.includes(cls.id)) {
+            res.status(403).json({ error: 'Teachers can only edit their assigned classrooms.' });
+            return;
+          }
         }
 
-        const updateData: { name?: string; classCode?: string; teacherId?: string } = {};
+        const updateData: { name?: string; classCode?: string; classType?: string; teacherId?: string } = {};
         if (typeof req.body?.name === 'string' && req.body.name.trim()) {
           updateData.name = req.body.name.trim();
         }
         if (typeof req.body?.classCode === 'string' && req.body.classCode.trim()) {
           updateData.classCode = req.body.classCode.trim().toUpperCase();
         }
+        if (typeof req.body?.classType === 'string') {
+          updateData.classType = req.body.classType.trim().slice(0, 80);
+        }
 
         if (req.auth!.role === 'Administrator' && typeof req.body?.teacherId === 'string') {
-          if (cls.teacherId) {
-            const oldTeacher = await prisma.staffUser.findUnique({
-              where: { id: cls.teacherId },
-            });
-            if (oldTeacher) {
-              await prisma.staffUser.update({
-                where: { id: oldTeacher.id },
-                data: {
-                  assignedClassIds: oldTeacher.assignedClassIds.filter((id) => id !== cls.id),
-                },
-              });
-            }
+          const nextTeacherId = req.body.teacherId.trim();
+          if (nextTeacherId && !isValidUuid(nextTeacherId)) {
+            res.status(400).json({ error: 'Invalid teacher identifier.' });
+            return;
           }
-          updateData.teacherId = req.body.teacherId;
-          if (req.body.teacherId) {
+          // Remove this class from all previous teachers' assignedClassIds
+          const previousTeachers = await prisma.staffUser.findMany({
+            where: { assignedClassIds: { has: cls.id } },
+          });
+          for (const prev of previousTeachers) {
+            if (prev.id === nextTeacherId) continue;
+            await prisma.staffUser.update({
+              where: { id: prev.id },
+              data: {
+                assignedClassIds: prev.assignedClassIds.filter((id) => id !== cls.id),
+              },
+            });
+          }
+          updateData.teacherId = nextTeacherId;
+          if (nextTeacherId) {
             const nextTeacher = await prisma.staffUser.findUnique({
-              where: { id: req.body.teacherId },
+              where: { id: nextTeacherId },
             });
             if (nextTeacher && !nextTeacher.assignedClassIds.includes(cls.id)) {
               await prisma.staffUser.update({
@@ -1527,7 +1568,7 @@ async function startServer() {
           );
           if (req.auth!.role === 'Teacher' && memberIds.length > 0) {
             // Teachers may add unassigned students or move their own, never take another teacher's.
-            const ownClassIds = await createPrismaStudentScope(getPrisma).teacherClassIds(req.auth!.sub);
+            const ownClassIds = await listTeacherClassIds(prisma, req.auth!.sub);
             const foreign = await prisma.student.count({
               where: { id: { in: memberIds }, classId: { notIn: ['', cls.id, ...ownClassIds] } },
             });
@@ -1625,6 +1666,15 @@ async function startServer() {
           });
           return;
         }
+        if (req.auth!.role === 'Teacher' && classId) {
+          const ownClassIds = await listTeacherClassIds(prisma, req.auth!.sub);
+          if (!ownClassIds.includes(classId)) {
+            res
+              .status(403)
+              .json({ error: 'Teachers can only add students to their own assigned classes.' });
+            return;
+          }
+        }
 
         // Auto-generate sequential Student ID (e.g. STU-109 -> STU-110)
         const existingIds = await prisma.student.findMany({ select: { studentId: true } });
@@ -1639,10 +1689,11 @@ async function startServer() {
         const studentId = `STU-${maxNum + 1}`;
 
         const prefsRaw = req.body?.preferences || {};
+        const textSize: TextSizePref = VALID_TEXT_SIZES.includes(prefsRaw.textSize)
+          ? prefsRaw.textSize
+          : 'Large (Recommended)';
         const preferences: StudentPreferences = {
-          textSize: VALID_TEXT_SIZES.includes(prefsRaw.textSize)
-            ? prefsRaw.textSize
-            : 'Large (Recommended)',
+          textSize,
           audioSpeed: VALID_AUDIO_SPEEDS.includes(prefsRaw.audioSpeed)
             ? prefsRaw.audioSpeed
             : 'Slow & Clear (0.85x)',
@@ -1651,7 +1702,32 @@ async function startServer() {
             typeof prefsRaw.highContrast === 'boolean' ? prefsRaw.highContrast : false,
           reducedMotion:
             typeof prefsRaw.reducedMotion === 'boolean' ? prefsRaw.reducedMotion : true,
+          textToSpeechEnabled:
+            typeof prefsRaw.textToSpeechEnabled === 'boolean' ? prefsRaw.textToSpeechEnabled : true,
+          preferredAudioMode: VALID_AUDIO_MODES.includes(prefsRaw.preferredAudioMode)
+            ? prefsRaw.preferredAudioMode
+            : 'BOTH',
+          fontScale: clampFontScale(prefsRaw.fontScale, textSize),
         };
+        const learningLevel: LearningLevel = VALID_LEARNING_LEVELS.includes(req.body?.learningLevel)
+          ? req.body.learningLevel
+          : 'BEGINNER';
+        const individualGoals =
+          typeof req.body?.individualGoals === 'string'
+            ? req.body.individualGoals.trim().slice(0, 1000)
+            : '';
+        const accessMethod: StudentAccessMethod = VALID_ACCESS_METHODS.includes(
+          req.body?.accessMethod,
+        )
+          ? req.body.accessMethod
+          : 'PICTURE_PIN';
+        const dailyGoalWords =
+          typeof req.body?.dailyGoalWords === 'number' &&
+          Number.isInteger(req.body.dailyGoalWords) &&
+          req.body.dailyGoalWords >= 1 &&
+          req.body.dailyGoalWords <= 100
+            ? req.body.dailyGoalWords
+            : DEFAULT_DAILY_GOAL_WORDS;
 
         const newStudent = await prisma.student.create({
           data: {
@@ -1677,15 +1753,21 @@ async function startServer() {
               typeof req.body?.guardianContact === 'string' ? req.body.guardianContact.trim() : '',
             teacherNotes:
               typeof req.body?.teacherNotes === 'string' ? req.body.teacherNotes.trim() : '',
+            learningLevel,
+            individualGoals,
+            accessMethod,
             stars: 0,
             badges: [],
-            dailyGoalWords: 0,
+            dailyGoalWords,
             wordsCompletedToday: 0,
             prefTextSize: preferences.textSize,
             prefAudioSpeed: preferences.audioSpeed,
             prefSoundEnabled: preferences.soundEnabled,
             prefHighContrast: preferences.highContrast,
             prefReducedMotion: preferences.reducedMotion,
+            prefTextToSpeech: preferences.textToSpeechEnabled,
+            prefAudioMode: preferences.preferredAudioMode,
+            prefFontScale: preferences.fontScale,
           },
         });
 
@@ -1719,18 +1801,21 @@ async function startServer() {
         }
 
         if (req.auth!.role === 'Teacher') {
-          const [teacher, teacherClasses] = await Promise.all([
-            prisma.staffUser.findUnique({ where: { id: req.auth!.sub } }),
-            prisma.classroom.findMany({ where: { teacherId: req.auth!.sub } }),
-          ]);
-          const allowedClasses = new Set([
-            ...(teacher?.assignedClassIds || []),
-            ...teacherClasses.map((c) => c.id),
-          ]);
+          const allowedClasses = new Set(await listTeacherClassIds(prisma, req.auth!.sub));
           if (stu.classId && !allowedClasses.has(stu.classId)) {
             res
               .status(403)
               .json({ error: 'Teachers can only edit students in their assigned classes.' });
+            return;
+          }
+          if (
+            typeof req.body?.classId === 'string' &&
+            req.body.classId !== '' &&
+            !allowedClasses.has(req.body.classId)
+          ) {
+            res
+              .status(403)
+              .json({ error: 'Teachers can only assign students to their own classes.' });
             return;
           }
         }
@@ -1746,6 +1831,10 @@ async function startServer() {
           personalEmail?: string;
           guardianContact?: string;
           teacherNotes?: string;
+          learningLevel?: string;
+          individualGoals?: string;
+          accessMethod?: string;
+          dailyGoalWords?: number;
           pinHash?: string;
           pinSet?: boolean;
           prefTextSize?: string;
@@ -1753,6 +1842,9 @@ async function startServer() {
           prefSoundEnabled?: boolean;
           prefHighContrast?: boolean;
           prefReducedMotion?: boolean;
+          prefTextToSpeech?: boolean;
+          prefAudioMode?: string;
+          prefFontScale?: number;
           lastAccessedAt: Date;
         } = { lastAccessedAt: new Date() };
 
@@ -1801,6 +1893,21 @@ async function startServer() {
         if (typeof req.body?.teacherNotes === 'string') {
           updateData.teacherNotes = req.body.teacherNotes.trim();
         }
+        if (VALID_LEARNING_LEVELS.includes(req.body?.learningLevel)) {
+          updateData.learningLevel = req.body.learningLevel;
+        }
+        if (typeof req.body?.individualGoals === 'string') {
+          updateData.individualGoals = req.body.individualGoals.trim().slice(0, 1000);
+        }
+        if (VALID_ACCESS_METHODS.includes(req.body?.accessMethod)) {
+          updateData.accessMethod = req.body.accessMethod;
+        }
+        if (req.body?.dailyGoalWords !== undefined && req.body?.dailyGoalWords !== '') {
+          const parsedGoal = Number(req.body.dailyGoalWords);
+          if (Number.isInteger(parsedGoal) && parsedGoal >= 0 && parsedGoal <= 100) {
+            updateData.dailyGoalWords = parsedGoal;
+          }
+        }
         let pinUpdated = false;
         if (typeof req.body?.pin === 'string' && req.body.pin.trim() !== '') {
           const newPin = req.body.pin.trim();
@@ -1814,11 +1921,28 @@ async function startServer() {
         }
         if (req.body?.preferences && typeof req.body.preferences === 'object') {
           const p = req.body.preferences;
-          if (VALID_TEXT_SIZES.includes(p.textSize)) updateData.prefTextSize = p.textSize;
+          if (VALID_TEXT_SIZES.includes(p.textSize)) {
+            updateData.prefTextSize = p.textSize;
+            if (p.fontScale === undefined) {
+              updateData.prefFontScale = clampFontScale(undefined, p.textSize);
+            }
+          }
           if (VALID_AUDIO_SPEEDS.includes(p.audioSpeed)) updateData.prefAudioSpeed = p.audioSpeed;
           if (typeof p.soundEnabled === 'boolean') updateData.prefSoundEnabled = p.soundEnabled;
           if (typeof p.highContrast === 'boolean') updateData.prefHighContrast = p.highContrast;
           if (typeof p.reducedMotion === 'boolean') updateData.prefReducedMotion = p.reducedMotion;
+          if (typeof p.textToSpeechEnabled === 'boolean') {
+            updateData.prefTextToSpeech = p.textToSpeechEnabled;
+          }
+          if (VALID_AUDIO_MODES.includes(p.preferredAudioMode)) {
+            updateData.prefAudioMode = p.preferredAudioMode;
+          }
+          if (p.fontScale !== undefined) {
+            const num = Number(p.fontScale);
+            if (Number.isFinite(num) && num >= 0.85 && num <= 1.5) {
+              updateData.prefFontScale = Math.round(num * 1000) / 1000;
+            }
+          }
         }
 
         const updated = await prisma.student.update({
@@ -1847,6 +1971,138 @@ async function startServer() {
       } catch (error) {
         console.error('Update student error:', error);
         res.status(500).json({ error: 'Unable to update student profile.' });
+      }
+    },
+  );
+
+  // Teacher-assisted student access (report: StudentAccessMethod.TEACHER_ASSISTED)
+  app.post(
+    '/api/staff/students/:id/assisted-session',
+    requireAuth(['Administrator', 'Teacher']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const id = String(req.params.id);
+        if (!isValidUuid(id)) {
+          res.status(404).json({ error: 'Student profile not found.' });
+          return;
+        }
+        const stu = await prisma.student.findUnique({ where: { id } });
+        if (!stu) {
+          res.status(404).json({ error: 'Student profile not found.' });
+          return;
+        }
+        if (req.auth!.role === 'Teacher') {
+          const allowedClasses = new Set(await listTeacherClassIds(prisma, req.auth!.sub));
+          if (!stu.classId || !allowedClasses.has(stu.classId)) {
+            res.status(403).json({
+              error: 'Teachers can only open assisted sessions for students in their assigned classes.',
+            });
+            return;
+          }
+        }
+
+        const updated = await prisma.student.update({
+          where: { id: stu.id },
+          data: {
+            accessMethod: 'TEACHER_ASSISTED',
+            lastAccessedAt: new Date(),
+          },
+        });
+
+        const token = signToken({
+          sub: updated.id,
+          role: 'Student',
+          name: updated.name,
+          accessMethod: 'TEACHER_ASSISTED',
+          assistedBy: req.auth!.name,
+          exp: Date.now() + 1000 * 60 * 60 * 4,
+        });
+
+        await addActivityLog(
+          updated.name,
+          `Teacher-assisted learning session opened by ${req.auth!.name}`,
+        );
+        res.json({
+          token,
+          accessMethod: 'TEACHER_ASSISTED' as StudentAccessMethod,
+          assistedBy: req.auth!.name,
+          student: toStudentDto(updated),
+        });
+      } catch (error) {
+        console.error('Teacher-assisted session error:', error);
+        res.status(500).json({ error: 'Unable to open teacher-assisted session.' });
+      }
+    },
+  );
+
+  // Teacher.setLearningGoals() — dedicated endpoint to update student learning level & individual goals
+  app.put(
+    '/api/staff/students/:id/learning-goals',
+    requireAuth(['Administrator', 'Teacher']),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const prisma = getPrisma();
+        const id = String(req.params.id);
+        if (!isValidUuid(id)) {
+          res.status(404).json({ error: 'Student profile not found.' });
+          return;
+        }
+        const stu = await prisma.student.findUnique({ where: { id } });
+        if (!stu) {
+          res.status(404).json({ error: 'Student profile not found.' });
+          return;
+        }
+        if (req.auth!.role === 'Teacher') {
+          const allowedClasses = new Set(await listTeacherClassIds(prisma, req.auth!.sub));
+          if (stu.classId && !allowedClasses.has(stu.classId)) {
+            res.status(403).json({
+              error: 'Teachers can only set learning goals for students in their assigned classes.',
+            });
+            return;
+          }
+        }
+
+        const updateData: {
+          learningLevel?: string;
+          individualGoals?: string;
+          dailyGoalWords?: number;
+        } = {};
+        if (req.body?.learningLevel !== undefined) {
+          if (!VALID_LEARNING_LEVELS.includes(req.body.learningLevel)) {
+            res.status(400).json({ error: 'Learning level must be BEGINNER, INTERMEDIATE, or ADVANCED.' });
+            return;
+          }
+          updateData.learningLevel = req.body.learningLevel;
+        }
+        if (req.body?.individualGoals !== undefined) {
+          if (typeof req.body.individualGoals !== 'string') {
+            res.status(400).json({ error: 'Individual learning goals must be text.' });
+            return;
+          }
+          updateData.individualGoals = req.body.individualGoals.trim().slice(0, 1000);
+        }
+        if (req.body?.dailyGoalWords !== undefined && req.body?.dailyGoalWords !== '') {
+          const parsedGoal = Number(req.body.dailyGoalWords);
+          if (!Number.isInteger(parsedGoal) || parsedGoal < 0 || parsedGoal > 100) {
+            res.status(400).json({ error: 'Daily word goal must be a whole number between 0 and 100.' });
+            return;
+          }
+          updateData.dailyGoalWords = parsedGoal;
+        }
+
+        const updated = await prisma.student.update({
+          where: { id: stu.id },
+          data: updateData,
+        });
+        await addActivityLog(
+          updated.name,
+          `Learning goals updated (${updated.learningLevel}) by ${req.auth!.name}`,
+        );
+        res.json({ student: toStudentDto(updated) });
+      } catch (error) {
+        console.error('Update learning goals error:', error);
+        res.status(500).json({ error: 'Unable to update learning goals.' });
       }
     },
   );
@@ -1929,64 +2185,7 @@ async function startServer() {
     },
   );
 
-  // --- Learning Activities (Teacher & Admin) ---
-  app.post(
-    '/api/staff/activities',
-    requireAuth(['Administrator', 'Teacher']),
-    async (req: AuthenticatedRequest, res) => {
-      try {
-        const prisma = getPrisma();
-        const word = typeof req.body?.word === 'string' ? req.body.word.trim() : '';
-        const category =
-          typeof req.body?.category === 'string' ? req.body.category.trim() : 'Everyday Words';
-        const phonetic =
-          typeof req.body?.phonetic === 'string' ? req.body.phonetic.trim() : word;
-        const articulationTip =
-          typeof req.body?.articulationTip === 'string' ? req.body.articulationTip.trim() : '';
-        const exampleSentence =
-          typeof req.body?.exampleSentence === 'string' ? req.body.exampleSentence.trim() : '';
-
-        if (!word || !articulationTip) {
-          res.status(400).json({ error: 'Word and articulation tip are required.' });
-          return;
-        }
-
-        const classIds: string[] = Array.isArray(req.body?.classIds)
-          ? req.body.classIds.filter((id: unknown): id is string => typeof id === 'string')
-          : [];
-
-        const newActivity = await prisma.lessonActivity.create({
-          data: {
-            title: word,
-            description: exampleSentence || `${category} · Let's say "${word}".`,
-            activityType: 'WORD',
-            difficultyLevel: 'BEGINNER',
-            isPublished: true,
-            publishedAt: new Date(),
-            classIds,
-            createdBy: req.auth!.sub,
-            targets: {
-              create: {
-                targetText: word,
-                phonemes: phonetic.split(/\s+/).filter(Boolean),
-                articulationGuidance: articulationTip,
-                orderIndex: 0,
-              },
-            },
-          },
-          include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
-        });
-
-        await addActivityLog(req.auth!.name, `Created pronunciation activity "${word}"`);
-        res.status(201).json({ activity: toActivityDto(newActivity) });
-      } catch (error) {
-        console.error('Create activity error:', error);
-        res.status(500).json({ error: 'Unable to create learning activity.' });
-      }
-    },
-  );
-
-  // --- Student Portal Data & AI Pronunciation Feedback ---
+  // --- Student Portal Data ---
   app.get(
     '/api/student/dashboard',
     requireAuth(['Student']),
@@ -1999,10 +2198,14 @@ async function startServer() {
           return;
         }
         const teacherIds = await listClassTeacherIds(prisma, stu.classId);
-        const [cls, allActivities, attempts, attAgg, planAssignments] = await Promise.all([
+        const [cls, allActivities, attempts, attAgg, completions, planAssignments] = await Promise.all([
           stu.classId ? prisma.classroom.findUnique({ where: { id: stu.classId } }) : null,
           prisma.lessonActivity.findMany({
-            where: { isPublished: true, createdBy: { in: teacherIds } },
+            where: {
+              isPublished: true,
+              approvedAt: { not: null },
+              createdBy: { in: teacherIds },
+            },
             orderBy: { createdAt: 'desc' },
             include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
           }),
@@ -2014,20 +2217,31 @@ async function startServer() {
             where: { studentId: stu.id },
             _sum: { starsEarned: true },
           }),
+          prisma.rewardTransaction.count({ where: { studentId: stu.id } }),
           prisma.lessonAssignment.findMany({
             where: {
               OR: [{ studentId: stu.id }, ...(stu.classId ? [{ classId: stu.classId }] : [])],
+              plan: { status: { not: 'DRAFT' } },
             },
             select: { plan: { select: { activityIds: true } } },
           }),
         ]);
 
         const attemptStars = attAgg._sum.starsEarned ?? 0;
+        const nextStars = Math.max(stu.stars, attemptStars);
+        const newBadges = badgesToUnlock({
+          stars: nextStars,
+          completions,
+          owned: stu.badges,
+        });
         const syncedStu =
-          attemptStars > stu.stars
+          nextStars !== stu.stars || newBadges.length > 0
             ? await prisma.student.update({
                 where: { id: stu.id },
-                data: { stars: attemptStars },
+                data: {
+                  stars: nextStars,
+                  badges: [...stu.badges, ...newBadges],
+                },
               })
             : stu;
 
@@ -2049,148 +2263,11 @@ async function startServer() {
     },
   );
 
-  app.post(
-    '/api/student/pronunciation-feedback',
-    requireAuth(['Student']),
-    async (req: AuthenticatedRequest, res) => {
-      try {
-        const prisma = getPrisma();
-        const stu = await prisma.student.findUnique({ where: { id: req.auth!.sub } });
-        if (!stu) {
-          res.status(404).json({ error: 'Student not found.' });
-          return;
-        }
-
-        const activityId = typeof req.body?.activityId === 'string' ? req.body.activityId : '';
-        const spokenText = typeof req.body?.spokenText === 'string' ? req.body.spokenText.trim() : '';
-        const isUuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          activityId,
-        );
-        let activity: { id: string; word: string; articulationTip: string } | null = null;
-        if (isUuidId) {
-          const lesson = await prisma.lessonActivity.findUnique({
-            where: { id: activityId },
-            include: { targets: { orderBy: { orderIndex: 'asc' }, take: 1 } },
-          });
-          if (lesson) {
-            activity = {
-              id: lesson.id,
-              word: lesson.targets[0]?.targetText || lesson.title,
-              articulationTip: lesson.targets[0]?.articulationGuidance || lesson.description,
-            };
-          } else {
-            const target = await prisma.pronunciationTarget.findUnique({
-              where: { id: activityId },
-            });
-            if (target) {
-              activity = {
-                id: target.lessonActivityId,
-                word: target.targetText,
-                articulationTip: target.articulationGuidance,
-              };
-            }
-          }
-        }
-
-        if (!activity) {
-          res.status(400).json({ error: 'Learning activity not found.' });
-          return;
-        }
-        const source = await prisma.lessonActivity.findUnique({
-          where: { id: activity.id },
-          select: { createdBy: true, classIds: true },
-        });
-        if (
-          !source ||
-          !isActivityForClass(source, stu.classId, await listClassTeacherIds(prisma, stu.classId))
-        ) {
-          res.status(403).json({ error: 'This word is not on your list. Please pick another!' });
-          return;
-        }
-        if (!spokenText) {
-          res.status(400).json({ error: 'Please speak or type your practice word first.' });
-          return;
-        }
-
-        const normalize = (value: string) =>
-          value.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
-        const targetNorm = normalize(activity.word);
-        const spokenNorm = normalize(spokenText);
-
-        let starsEarned = 1;
-        let clarityLabel = 'Great Effort!';
-        let feedbackMessage = `Wonderful try saying "${activity.word}"! Every practice step helps you grow stronger.`;
-
-        if (spokenNorm === targetNorm) {
-          starsEarned = 3;
-          clarityLabel = 'Clear & Confident!';
-          feedbackMessage = `Awesome job! You said "${activity.word}" clearly and confidently.`;
-        } else if (
-          targetNorm.length > 0 &&
-          (spokenNorm.includes(targetNorm) ||
-            targetNorm.includes(spokenNorm) ||
-            targetNorm.split(' ').some((w) => w.length > 1 && spokenNorm.includes(w)))
-        ) {
-          starsEarned = 2;
-          clarityLabel = 'Almost There!';
-          feedbackMessage = `Nice work trying "${activity.word}"! You are very close—keep going.`;
-        }
-
-        const encouragementTip = activity.articulationTip;
-
-        const nextStars = stu.stars + starsEarned;
-        const nextBadges = [...stu.badges];
-        if (nextStars >= 5 && !nextBadges.includes('First Word')) nextBadges.push('First Word');
-        if (nextStars >= 10 && !nextBadges.includes('Brave Speaker')) nextBadges.push('Brave Speaker');
-        if (nextStars >= 15 && !nextBadges.includes('Star Listener')) nextBadges.push('Star Listener');
-        if (nextStars >= 25 && !nextBadges.includes('Voice Champion')) nextBadges.push('Voice Champion');
-
-        const [attempt, updatedStudent] = await prisma.$transaction([
-          prisma.practiceAttempt.create({
-            data: {
-              id: `att-${crypto.randomUUID().slice(0, 8)}`,
-              studentId: stu.id,
-              activityId: activity.id,
-              word: activity.word,
-              spokenText,
-              feedbackMessage,
-              encouragementTip,
-              clarityLabel,
-              starsEarned,
-            },
-          }),
-          prisma.student.update({
-            where: { id: stu.id },
-            data: {
-              stars: nextStars,
-              badges: nextBadges,
-              wordsCompletedToday:
-                stu.dailyGoalWords > 0
-                  ? Math.min(stu.dailyGoalWords, stu.wordsCompletedToday + 1)
-                  : stu.wordsCompletedToday + 1,
-              lastAccessedAt: new Date(),
-            },
-          }),
-        ]);
-
-        res.json({
-          attempt: toAttemptDto(attempt),
-          student: toStudentDto(updatedStudent),
-        });
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'Unable to evaluate pronunciation right now.';
-        res.status(500).json({ error: `Feedback error: ${message}` });
-      }
-    },
-  );
-
   // --- Pronunciation Assessment & Audio Recording Module ---
   app.use(
     '/api/assessments',
     createAssessmentRouter({
       getPrisma,
-      getPool: getPgPool,
       requireAuth: (roles) => requireAuth(roles),
     }),
   );

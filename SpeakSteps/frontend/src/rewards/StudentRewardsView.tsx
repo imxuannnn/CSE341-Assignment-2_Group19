@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Award, CloudOff, FlaskConical, Lock, Star } from 'lucide-react';
-import { useAccessibility } from '../accessibility/AccessibilityProvider.tsx';
+import { Award, CloudOff, Lock, Star } from 'lucide-react';
 import { rewardsApi, type RewardSummary } from './rewardsApi.ts';
 
 interface Props {
   token: string;
   studentId: string;
-  /** Lets the dashboard header update its star count after an award. */
+  /** Lets the dashboard header update its star count after loading rewards. */
   onTotalsChange?: (stars: number, badges: string[]) => void;
 }
 
@@ -14,12 +13,9 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) {
-  const { playTone } = useAccessibility();
   const [summary, setSummary] = useState<RewardSummary | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [celebrate, setCelebrate] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -41,28 +37,6 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
   useEffect(() => {
     void load();
   }, [load]);
-
-  const simulate = async () => {
-    setBusy(true);
-    playTone('success');
-    try {
-      const res = await rewardsApi.award(token, {
-        activityRef: 'dev-simulated-activity',
-        activityTitle: 'Test activity (simulated)',
-      });
-      setCelebrate(
-        res.newBadges.length > 0
-          ? `+${res.transaction.points} stars! New badge: ${res.newBadges.join(', ')}`
-          : `+${res.transaction.points} stars! Great job!`,
-      );
-      onTotalsChange?.(res.stars, res.badges);
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not award stars right now.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (!summary) {
     return (
@@ -98,12 +72,6 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
         </div>
       </section>
 
-      {celebrate ? (
-        <p role="status" className="rounded-3xl bg-success-container text-on-success-container px-6 py-4 font-headline font-bold text-xl">
-          🎉 {celebrate}
-        </p>
-      ) : null}
-
       <section aria-labelledby="badges-h" className="flex flex-col gap-3">
         <h3 id="badges-h" className="font-headline font-bold text-xl">My badges</h3>
         {summary.earnedBadges.length === 0 ? (
@@ -134,7 +102,7 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
       <section aria-labelledby="history-h" className="flex flex-col gap-3">
         <h3 id="history-h" className="font-headline font-bold text-xl">Recent rewards</h3>
         {summary.recent.length === 0 ? (
-          <p className="font-body text-on-surface-variant">No rewards yet. Every activity you finish earns {summary.pointsPerActivity} stars.</p>
+          <p className="font-body text-on-surface-variant">No rewards yet. Practise a pronunciation activity to start earning stars!</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {summary.recent.map((t) => (
@@ -153,20 +121,6 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="rounded-3xl border-2 border-dashed border-outline p-5 flex flex-col gap-3" aria-label="Developer test">
-        <p className="flex items-center gap-2 font-headline font-bold text-sm text-on-surface-variant">
-          <FlaskConical className="w-4 h-4" aria-hidden="true" /> Developer test (until recording &amp; assessment is available)
-        </p>
-        <button
-          type="button"
-          onClick={simulate}
-          disabled={busy || fromCache}
-          className="a11y-target self-start rounded-full bg-primary text-on-primary px-7 font-headline font-bold text-base cursor-pointer disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-primary"
-        >
-          {busy ? 'Awarding…' : 'Simulate completing an activity'}
-        </button>
       </section>
     </div>
   );

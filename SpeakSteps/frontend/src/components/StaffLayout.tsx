@@ -16,7 +16,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { UserRole } from '../types.ts';
 
 export type StaffRoute =
   | 'admin-dashboard'
@@ -27,6 +26,7 @@ export type StaffRoute =
   | 'staff-student-profile'
   | 'staff-classes'
   | 'admin-roles'
+  | 'admin-content'
   | 'admin-activity'
   | 'teacher-dashboard'
   | 'teacher-pronunciation'
@@ -68,6 +68,7 @@ export function StaffLayout({
     { route: 'admin-teachers', label: 'Teacher Management', icon: GraduationCap },
     { route: 'staff-students', label: 'Student Management', icon: Smile },
     { route: 'staff-classes', label: 'Class Management', icon: Users },
+    { route: 'admin-content', label: 'Content Approval', icon: AudioLines },
     { route: 'teacher-progress', label: 'Student Progress', icon: Activity },
     { route: 'admin-roles', label: 'Role & Permissions', icon: ShieldCheck },
     { route: 'staff-accessibility', label: 'Accessibility', icon: Accessibility },

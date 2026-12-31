@@ -29,6 +29,7 @@ export type ClassroomMinAggregateOutputType = {
   classCode: string | null
   name: string | null
   teacherId: string | null
+  classType: string | null
   createdAt: Date | null
 }
 
@@ -37,6 +38,7 @@ export type ClassroomMaxAggregateOutputType = {
   classCode: string | null
   name: string | null
   teacherId: string | null
+  classType: string | null
   createdAt: Date | null
 }
 
@@ -45,6 +47,7 @@ export type ClassroomCountAggregateOutputType = {
   classCode: number
   name: number
   teacherId: number
+  classType: number
   createdAt: number
   _all: number
 }
@@ -55,6 +58,7 @@ export type ClassroomMinAggregateInputType = {
   classCode?: true
   name?: true
   teacherId?: true
+  classType?: true
   createdAt?: true
 }
 
@@ -63,6 +67,7 @@ export type ClassroomMaxAggregateInputType = {
   classCode?: true
   name?: true
   teacherId?: true
+  classType?: true
   createdAt?: true
 }
 
@@ -71,6 +76,7 @@ export type ClassroomCountAggregateInputType = {
   classCode?: true
   name?: true
   teacherId?: true
+  classType?: true
   createdAt?: true
   _all?: true
 }
@@ -152,6 +158,7 @@ export type ClassroomGroupByOutputType = {
   classCode: string
   name: string
   teacherId: string
+  classType: string
   createdAt: Date
   _count: ClassroomCountAggregateOutputType | null
   _min: ClassroomMinAggregateOutputType | null
@@ -181,6 +188,7 @@ export type ClassroomWhereInput = {
   classCode?: Prisma.StringFilter<"Classroom"> | string
   name?: Prisma.StringFilter<"Classroom"> | string
   teacherId?: Prisma.StringFilter<"Classroom"> | string
+  classType?: Prisma.StringFilter<"Classroom"> | string
   createdAt?: Prisma.DateTimeFilter<"Classroom"> | Date | string
 }
 
@@ -189,6 +197,7 @@ export type ClassroomOrderByWithRelationInput = {
   classCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   teacherId?: Prisma.SortOrder
+  classType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -200,6 +209,7 @@ export type ClassroomWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ClassroomWhereInput | Prisma.ClassroomWhereInput[]
   name?: Prisma.StringFilter<"Classroom"> | string
   teacherId?: Prisma.StringFilter<"Classroom"> | string
+  classType?: Prisma.StringFilter<"Classroom"> | string
   createdAt?: Prisma.DateTimeFilter<"Classroom"> | Date | string
 }, "id" | "classCode">
 
@@ -208,6 +218,7 @@ export type ClassroomOrderByWithAggregationInput = {
   classCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   teacherId?: Prisma.SortOrder
+  classType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ClassroomCountOrderByAggregateInput
   _max?: Prisma.ClassroomMaxOrderByAggregateInput
@@ -222,6 +233,7 @@ export type ClassroomScalarWhereWithAggregatesInput = {
   classCode?: Prisma.StringWithAggregatesFilter<"Classroom"> | string
   name?: Prisma.StringWithAggregatesFilter<"Classroom"> | string
   teacherId?: Prisma.StringWithAggregatesFilter<"Classroom"> | string
+  classType?: Prisma.StringWithAggregatesFilter<"Classroom"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Classroom"> | Date | string
 }
 
@@ -230,6 +242,7 @@ export type ClassroomCreateInput = {
   classCode: string
   name: string
   teacherId?: string
+  classType?: string
   createdAt?: Date | string
 }
 
@@ -238,6 +251,7 @@ export type ClassroomUncheckedCreateInput = {
   classCode: string
   name: string
   teacherId?: string
+  classType?: string
   createdAt?: Date | string
 }
 
@@ -246,6 +260,7 @@ export type ClassroomUpdateInput = {
   classCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  classType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -254,6 +269,7 @@ export type ClassroomUncheckedUpdateInput = {
   classCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  classType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -262,6 +278,7 @@ export type ClassroomCreateManyInput = {
   classCode: string
   name: string
   teacherId?: string
+  classType?: string
   createdAt?: Date | string
 }
 
@@ -270,6 +287,7 @@ export type ClassroomUpdateManyMutationInput = {
   classCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  classType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -278,6 +296,7 @@ export type ClassroomUncheckedUpdateManyInput = {
   classCode?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  classType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -286,6 +305,7 @@ export type ClassroomCountOrderByAggregateInput = {
   classCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   teacherId?: Prisma.SortOrder
+  classType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -294,6 +314,7 @@ export type ClassroomMaxOrderByAggregateInput = {
   classCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   teacherId?: Prisma.SortOrder
+  classType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -302,6 +323,7 @@ export type ClassroomMinOrderByAggregateInput = {
   classCode?: Prisma.SortOrder
   name?: Prisma.SortOrder
   teacherId?: Prisma.SortOrder
+  classType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -312,6 +334,7 @@ export type ClassroomSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   classCode?: boolean
   name?: boolean
   teacherId?: boolean
+  classType?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["classroom"]>
 
@@ -320,6 +343,7 @@ export type ClassroomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   classCode?: boolean
   name?: boolean
   teacherId?: boolean
+  classType?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["classroom"]>
 
@@ -328,6 +352,7 @@ export type ClassroomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   classCode?: boolean
   name?: boolean
   teacherId?: boolean
+  classType?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["classroom"]>
 
@@ -336,10 +361,11 @@ export type ClassroomSelectScalar = {
   classCode?: boolean
   name?: boolean
   teacherId?: boolean
+  classType?: boolean
   createdAt?: boolean
 }
 
-export type ClassroomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "classCode" | "name" | "teacherId" | "createdAt", ExtArgs["result"]["classroom"]>
+export type ClassroomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "classCode" | "name" | "teacherId" | "classType" | "createdAt", ExtArgs["result"]["classroom"]>
 
 export type $ClassroomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Classroom"
@@ -349,6 +375,7 @@ export type $ClassroomPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     classCode: string
     name: string
     teacherId: string
+    classType: string
     createdAt: Date
   }, ExtArgs["result"]["classroom"]>
   composites: {}
@@ -777,6 +804,7 @@ export interface ClassroomFieldRefs {
   readonly classCode: Prisma.FieldRef<"Classroom", 'String'>
   readonly name: Prisma.FieldRef<"Classroom", 'String'>
   readonly teacherId: Prisma.FieldRef<"Classroom", 'String'>
+  readonly classType: Prisma.FieldRef<"Classroom", 'String'>
   readonly createdAt: Prisma.FieldRef<"Classroom", 'DateTime'>
 }
     

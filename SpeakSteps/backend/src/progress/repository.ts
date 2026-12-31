@@ -346,6 +346,11 @@ export function createPrismaProgressRepository(
     prefSoundEnabled: boolean;
     prefHighContrast: boolean;
     prefReducedMotion: boolean;
+    prefTextToSpeech?: boolean;
+    prefAudioMode?: string;
+    prefFontScale?: number;
+    learningLevel?: string | null;
+    individualGoals?: string | null;
   }, extra?: { learningLevel?: string | null; learningGoals?: string[] }): RawStudentRecord {
     const avatar: AvatarKey = VALID_AVATARS.includes(stu.avatar as AvatarKey)
       ? (stu.avatar as AvatarKey)
@@ -357,8 +362,17 @@ export function createPrismaProgressRepository(
       ? (stu.prefAudioSpeed as AudioSpeedPref)
       : 'Slow & Clear (0.85x)';
 
+    const formatLevel = (raw: string | null | undefined): string | null => {
+      if (!raw || !raw.trim()) return null;
+      const upper = raw.trim().toUpperCase();
+      if (upper === 'BEGINNER') return 'Beginner';
+      if (upper === 'INTERMEDIATE') return 'Intermediate';
+      if (upper === 'ADVANCED') return 'Advanced';
+      return raw.trim();
+    };
+
     let cleanNotes = stu.teacherNotes;
-    let derivedLevel = extra?.learningLevel ?? null;
+    let derivedLevel = formatLevel(stu.learningLevel) ?? formatLevel(extra?.learningLevel);
     if (process.env.NODE_ENV !== 'production' && cleanNotes) {
       const levelMatch = DEMO_LEVEL_REGEX.exec(cleanNotes);
       if (levelMatch && levelMatch[1]) {
@@ -368,6 +382,32 @@ export function createPrismaProgressRepository(
         cleanNotes = cleanNotes.replace(DEMO_LEVEL_REGEX, '').trim();
       }
     }
+
+    const directGoals =
+      typeof stu.individualGoals === 'string' && stu.individualGoals.trim()
+        ? stu.individualGoals
+            .split(/[\r\n;]+/)
+            .map((g) => g.trim())
+            .filter(Boolean)
+        : [];
+    const mergedGoals = Array.from(new Set([...directGoals, ...(extra?.learningGoals ?? [])]));
+    const preferredAudioMode =
+      stu.prefAudioMode === 'REFERENCE_AUDIO' ||
+      stu.prefAudioMode === 'TEXT_TO_SPEECH' ||
+      stu.prefAudioMode === 'BOTH'
+        ? stu.prefAudioMode
+        : 'BOTH';
+    const fontScale =
+      typeof stu.prefFontScale === 'number' &&
+      Number.isFinite(stu.prefFontScale) &&
+      stu.prefFontScale >= 0.85 &&
+      stu.prefFontScale <= 1.5
+        ? stu.prefFontScale
+        : textSize === 'Standard'
+          ? 1.0
+          : textSize === 'Extra Large'
+            ? 1.28
+            : 1.125;
 
     return {
       id: stu.id,
@@ -381,7 +421,7 @@ export function createPrismaProgressRepository(
       wordsCompletedToday: stu.wordsCompletedToday,
       teacherNotes: cleanNotes,
       learningLevel: derivedLevel,
-      learningGoals: extra?.learningGoals ?? [],
+      learningGoals: mergedGoals,
       lastAccessedAt: stu.lastAccessedAt,
       preferences: {
         textSize,
@@ -389,6 +429,9 @@ export function createPrismaProgressRepository(
         soundEnabled: stu.prefSoundEnabled,
         highContrast: stu.prefHighContrast,
         reducedMotion: stu.prefReducedMotion,
+        textToSpeechEnabled: stu.prefTextToSpeech ?? true,
+        preferredAudioMode,
+        fontScale,
       },
     };
   }
@@ -403,7 +446,7 @@ export function createPrismaProgressRepository(
     const studentCols = schema.get('students');
     if (studentCols) {
       const levelCol = pickCol(studentCols, ['learningLevel', 'learning_level', 'proficiencyLevel', 'level']);
-      const goalCol = pickCol(studentCols, ['learningGoal', 'learning_goal', 'learningGoals', 'learning_goals']);
+      const goalCol = pickCol(studentCols, ['individualGoals', 'learningGoal', 'learning_goal', 'learningGoals', 'learning_goals']);
       if (levelCol || goalCol) {
         try {
           const selectParts = [
@@ -424,7 +467,9 @@ export function createPrismaProgressRepository(
                 if (typeof g === 'string' && g.trim()) learningGoals.push(g.trim());
               }
             } else if (typeof row.goals === 'string' && row.goals.trim()) {
-              learningGoals.push(row.goals.trim());
+              for (const g of row.goals.split(/[\r\n;]+/)) {
+                if (g.trim()) learningGoals.push(g.trim());
+              }
             }
           }
         } catch {
@@ -550,6 +595,12 @@ export function createPrismaProgressRepository(
           const match = DEMO_LEVEL_REGEX.exec(stu.teacherNotes);
           if (match?.[1]) learningLevel = match[1].trim();
         }
+        if (learningLevel) {
+          const upper = learningLevel.trim().toUpperCase();
+          if (upper === 'BEGINNER') learningLevel = 'Beginner';
+          else if (upper === 'INTERMEDIATE') learningLevel = 'Intermediate';
+          else if (upper === 'ADVANCED') learningLevel = 'Advanced';
+        }
 
         items.push({
           id: stu.id,
@@ -643,22 +694,25 @@ export function createPrismaProgressRepository(
       // 1. Gather Assigned Activities from lesson_activities & pronunciation_targets (single source of truth)
       const assignedActivitiesMap = new Map<string, RawAssignedActivity>();
 
-      // Explicit student/class assignment IDs from M3 lesson_plans + lesson_assignments
+      // Explicit student/class assignment IDs from M3 lesson_plans + lesson_assignments (published plans only)
       const explicitlyAssignedIds = new Set<string>();
       const hasLessonPlanTables = schema.has('lesson_plans') && schema.has('lesson_assignments');
       if (hasLessonPlanTables) {
         try {
+          const lpCols = schema.get('lesson_plans')!;
+          const statusCol = pickCol(lpCols, ['status']);
           const conditions: string[] = [`la."studentId"::text = $1`];
           const values: unknown[] = [student.id];
           if (student.classId) {
             values.push(student.classId);
             conditions.push(`la."classId"::text = $${values.length}`);
           }
+          const statusClause = statusCol ? `AND COALESCE(lp.${quoteIdent(statusCol)}, 'PUBLISHED') <> 'DRAFT'` : '';
           const res = await pool.query<{ activityIds: string[] | null }>(
             `SELECT lp."activityIds"
              FROM "lesson_assignments" la
              INNER JOIN "lesson_plans" lp ON lp."id" = la."planId"
-             WHERE ${conditions.join(' OR ')}`,
+             WHERE (${conditions.join(' OR ')}) ${statusClause}`,
             values,
           );
           for (const row of res.rows) {
@@ -673,9 +727,12 @@ export function createPrismaProgressRepository(
         }
       }
 
-      // Check Module 2: lesson_activities & pronunciation_targets
+      // Check Module 2: lesson_activities & pronunciation_targets (published & admin-approved only)
       if (schema.has('lesson_activities')) {
         try {
+          const laCols = schema.get('lesson_activities')!;
+          const approvedAtCol = pickCol(laCols, ['approvedAt', 'approved_at']);
+          const approvalClause = approvedAtCol ? `AND ${quoteIdent(approvedAtCol)} IS NOT NULL` : '';
           const laRes = await pool.query<{
             id: string;
             title: string;
@@ -688,7 +745,7 @@ export function createPrismaProgressRepository(
           }>(
             `SELECT "id"::text AS id, "title", "activityType", "difficultyLevel", "isPublished", "classIds", "createdBy"::text AS "createdBy", "createdAt"
              FROM "lesson_activities"
-             WHERE "isPublished" = true
+             WHERE "isPublished" = true ${approvalClause}
              ORDER BY "createdAt" DESC`,
           );
 
@@ -702,15 +759,13 @@ export function createPrismaProgressRepository(
                 .map((t) => t.id)
             : [];
           const matchingLessons = laRes.rows.filter((la) => {
-            if (hasLessonPlanTables) {
-              return explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy);
-            }
             const classIds = Array.isArray(la.classIds) ? la.classIds : [];
-            return isActivityForClass(
+            const inClass = isActivityForClass(
               { createdBy: la.createdBy, classIds },
               student.classId,
               classTeacherIds,
             );
+            return hasLessonPlanTables ? explicitlyAssignedIds.has(la.id) && inClass : inClass;
           });
 
           const targetMap = new Map<string, Array<{ word: string; phonemes: string[] }>>();
@@ -1123,44 +1178,75 @@ export function createPrismaProgressRepository(
         }
       }
 
-      // 4. Gather Rewards (avoid double counting; check reward_transactions if Module 4 exists)
+      // 4. Gather Rewards from M3 reward_transactions (populate explicitTransactions & sum in range)
       let transactionsInRangeStars: number | null = null;
       let transactionsCount: number | null = null;
+      const explicitTransactions: Array<{
+        id: string;
+        label: string;
+        starsEarned: number;
+        awardedAt: Date;
+      }> = [];
 
-      for (const rewardTable of ['reward_transactions', 'student_rewards']) {
-        const cols = schema.get(rewardTable);
-        if (!cols) continue;
-        const stuCol = pickCol(cols, ['studentId', 'student_id']);
-        const starsCol = pickCol(cols, ['stars', 'starsDelta', 'stars_delta', 'amount', 'points']);
-        const createdCol = pickCol(cols, ['createdAt', 'created_at', 'awardedAt']);
-        if (!stuCol || !starsCol) continue;
-
-        try {
-          const params: unknown[] = [student.id];
-          const whereParts = [`${quoteIdent(stuCol)}::text = $1`];
-          if (createdCol && dateRange.startDate) {
-            params.push(dateRange.startDate.toISOString());
-            whereParts.push(`${quoteIdent(createdCol)} >= $${params.length}::timestamptz`);
+      const rewardCols = schema.get('reward_transactions');
+      if (rewardCols) {
+        const stuCol = pickCol(rewardCols, ['studentId', 'student_id']);
+        const starsCol = pickCol(rewardCols, ['points', 'stars']);
+        const createdCol = pickCol(rewardCols, ['createdAt', 'created_at', 'awardedAt']);
+        const titleCol = pickCol(rewardCols, ['activityTitle', 'activity_title']);
+        const reasonCol = pickCol(rewardCols, ['reason']);
+        if (stuCol && starsCol) {
+          try {
+            const params: unknown[] = [student.id];
+            const whereParts = [`${quoteIdent(stuCol)}::text = $1`];
+            if (createdCol && dateRange.startDate) {
+              params.push(dateRange.startDate.toISOString());
+              whereParts.push(`${quoteIdent(createdCol)} >= $${params.length}::timestamptz`);
+            }
+            if (createdCol && dateRange.endDate) {
+              params.push(dateRange.endDate.toISOString());
+              whereParts.push(`${quoteIdent(createdCol)} <= $${params.length}::timestamptz`);
+            }
+            const res = await pool.query<{
+              id: string;
+              pts: number;
+              title: string | null;
+              reason: string | null;
+              awarded_at: Date;
+            }>(
+              `SELECT "id"::text AS id,
+                      ${quoteIdent(starsCol)} AS pts,
+                      ${titleCol ? `${quoteIdent(titleCol)}::text` : 'NULL'} AS title,
+                      ${reasonCol ? `${quoteIdent(reasonCol)}::text` : 'NULL'} AS reason,
+                      ${createdCol ? quoteIdent(createdCol) : 'NOW()'} AS awarded_at
+               FROM "reward_transactions"
+               WHERE ${whereParts.join(' AND ')}
+               ORDER BY ${createdCol ? quoteIdent(createdCol) : '"id"'} DESC`,
+              params,
+            );
+            if (res.rows.length > 0) {
+              let sum = 0;
+              for (const row of res.rows) {
+                const pts = Math.max(0, Number(row.pts ?? 0));
+                sum += pts;
+                const title = typeof row.title === 'string' && row.title.trim() ? row.title.trim() : '';
+                const reason =
+                  typeof row.reason === 'string' && row.reason.trim()
+                    ? row.reason.trim()
+                    : 'Completed pronunciation practice';
+                explicitTransactions.push({
+                  id: row.id,
+                  label: title ? `${reason}: "${title}"` : reason,
+                  starsEarned: pts,
+                  awardedAt: new Date(row.awarded_at),
+                });
+              }
+              transactionsInRangeStars = sum;
+              transactionsCount = res.rows.length;
+            }
+          } catch {
+            // Ignore optional reward table query failure
           }
-          if (createdCol && dateRange.endDate) {
-            params.push(dateRange.endDate.toISOString());
-            whereParts.push(`${quoteIdent(createdCol)} <= $${params.length}::timestamptz`);
-          }
-          const res = await pool.query<{ total_stars: string | null; cnt: string }>(
-            `SELECT COALESCE(SUM(${quoteIdent(starsCol)}), 0)::text AS total_stars,
-                    COUNT(*)::text AS cnt
-             FROM ${quoteIdent(rewardTable)}
-             WHERE ${whereParts.join(' AND ')}`,
-            params,
-          );
-          const row = res.rows[0];
-          if (row && Number(row.cnt) > 0) {
-            transactionsInRangeStars = Math.max(0, Number(row.total_stars ?? 0));
-            transactionsCount = Number(row.cnt);
-            break;
-          }
-        } catch {
-          // Ignore optional reward table query failure
         }
       }
 
@@ -1176,6 +1262,7 @@ export function createPrismaProgressRepository(
           badges: student.badges,
           transactionsInRangeStars,
           transactionsCount,
+          ...(explicitTransactions.length > 0 ? { explicitTransactions } : {}),
         },
       };
     },
@@ -1258,28 +1345,19 @@ export function createPrismaProgressRepository(
 
           const targetsByLesson = new Map<
             string,
-            Array<{ word: string; phonemes: string[]; refAudio: string | null }>
+            Array<{ word: string; phonemes: string[] }>
           >();
 
           if (visibleLessons.length > 0 && schema.has('pronunciation_targets')) {
-            const ptCols = schema.get('pronunciation_targets')!;
-            const refAudioCol = pickCol(ptCols, [
-              'referenceAudioUrl',
-              'reference_audio_url',
-              'audioUrl',
-              'audio_url',
-            ]);
             const ids = visibleLessons.map((l) => l.id);
             const ptRes = await pool.query<{
               lesson_id: string;
               target_text: string;
               phonemes: unknown;
-              ref_audio: string | null;
             }>(
               `SELECT "lessonActivityId"::text AS lesson_id,
                       "targetText" AS target_text,
-                      "phonemes",
-                      ${refAudioCol ? `${quoteIdent(refAudioCol)}::text` : 'NULL'} AS ref_audio
+                      "phonemes"
                FROM "pronunciation_targets"
                WHERE "lessonActivityId"::text = ANY($1::text[])
                ORDER BY "orderIndex" ASC`,
@@ -1290,12 +1368,8 @@ export function createPrismaProgressRepository(
               const word = (row.target_text ?? '').trim();
               if (!word) continue;
               const phonemes = parsePhonemesText(row.phonemes);
-              const refAudio =
-                typeof row.ref_audio === 'string' && row.ref_audio.trim()
-                  ? row.ref_audio.trim()
-                  : null;
               const list = targetsByLesson.get(row.lesson_id) ?? [];
-              list.push({ word, phonemes, refAudio });
+              list.push({ word, phonemes });
               targetsByLesson.set(row.lesson_id, list);
             }
           }
@@ -1315,12 +1389,11 @@ export function createPrismaProgressRepository(
 
             for (const t of targets) {
               const key = t.word.toLowerCase().replace(/\s+/g, ' ');
-              const existing = referenceMediaByWord[key];
-              if (!existing || (!existing.referenceAudioUrl && t.refAudio)) {
+              if (!referenceMediaByWord[key]) {
                 referenceMediaByWord[key] = {
                   targetWord: t.word,
                   phonemes: t.phonemes,
-                  referenceAudioUrl: t.refAudio,
+                  referenceAudioUrl: null,
                   activityType: actType,
                 };
               }
@@ -1339,13 +1412,18 @@ export function createPrismaProgressRepository(
           const createdByCol = pickCol(lpCols, ['createdBy', 'created_by']);
           const goalsCol = pickCol(lpCols, ['goals', 'goal']);
           const activityIdsCol = pickCol(lpCols, ['activityIds', 'activity_ids']);
+          const statusCol = pickCol(lpCols, ['status']);
 
           const params: unknown[] = [];
-          let whereSql = '';
+          const whereParts: string[] = [];
           if (caller.role === 'Teacher' && createdByCol) {
             params.push(caller.userId);
-            whereSql = `WHERE ${quoteIdent(createdByCol)}::text = $1`;
+            whereParts.push(`${quoteIdent(createdByCol)}::text = $1`);
           }
+          if (statusCol) {
+            whereParts.push(`COALESCE(${quoteIdent(statusCol)}, 'PUBLISHED') <> 'DRAFT'`);
+          }
+          const whereSql = whereParts.length > 0 ? `WHERE ${whereParts.join(' AND ')}` : '';
 
           const lpRes = await pool.query<{
             id: string;

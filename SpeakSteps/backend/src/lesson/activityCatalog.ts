@@ -11,6 +11,12 @@ import { MOCK_ACTIVITIES, MOCK_ACTIVITY_PREFIX, type ActivitySummary } from './m
 
 export type { ActivitySummary };
 
+export interface ResolveActivitiesOptions {
+  /** When true, only return published & admin-approved activities open to `classId` (no mock placeholders). */
+  studentVisibleOnly?: boolean;
+  classId?: string;
+}
+
 export interface ActivityCatalog {
   /** Activities a teacher may put into a plan: their own. `undefined` = everyone's (administrators). */
   listForTeacher(teacherId?: string): Promise<ActivitySummary[]>;
@@ -18,7 +24,11 @@ export interface ActivityCatalog {
    * Known activities among `ids`, in the order given. Unknown ids are dropped,
    * and so are activities by anyone outside `authorIds` when it is given.
    */
-  resolve(ids: string[], authorIds?: string[]): Promise<ActivitySummary[]>;
+  resolve(
+    ids: string[],
+    authorIds?: string[],
+    options?: ResolveActivitiesOptions,
+  ): Promise<ActivitySummary[]>;
 }
 
 type M2Row = {
@@ -51,17 +61,33 @@ export function createActivityCatalog(getPrisma: () => PrismaClient): ActivityCa
       });
       return rows.length > 0 ? rows.map(fromM2) : [...MOCK_ACTIVITIES];
     },
-    async resolve(ids, authorIds) {
+    async resolve(ids, authorIds, options) {
       const realIds = ids.filter(isUuid);
+      const studentOnly = Boolean(options?.studentVisibleOnly);
+      const classId = options?.classId;
       const rows = realIds.length
         ? await getPrisma().lessonActivity.findMany({
-            where: { id: { in: realIds }, ...(authorIds ? { createdBy: { in: authorIds } } : {}) },
+            where: {
+              id: { in: realIds },
+              ...(authorIds ? { createdBy: { in: authorIds } } : {}),
+              ...(studentOnly
+                ? {
+                    isPublished: true,
+                    approvedAt: { not: null },
+                    ...(classId
+                      ? { OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }] }
+                      : {}),
+                  }
+                : {}),
+            },
             include,
           })
         : [];
       const real = new Map(rows.map((r) => [r.id, fromM2(r)]));
       return ids
-        .map((id) => (id.startsWith(MOCK_ACTIVITY_PREFIX) ? mockById.get(id) : real.get(id)))
+        .map((id) =>
+          !studentOnly && id.startsWith(MOCK_ACTIVITY_PREFIX) ? mockById.get(id) : real.get(id),
+        )
         .filter((a): a is ActivitySummary => Boolean(a));
     },
   };

@@ -38,8 +38,6 @@ export type PronunciationTargetMinAggregateOutputType = {
   id: string | null
   lessonActivityId: string | null
   targetText: string | null
-  referenceAudioUrl: string | null
-  referenceAudioPath: string | null
   articulationGuidance: string | null
   articulationImageUrl: string | null
   articulationImagePath: string | null
@@ -55,8 +53,6 @@ export type PronunciationTargetMaxAggregateOutputType = {
   id: string | null
   lessonActivityId: string | null
   targetText: string | null
-  referenceAudioUrl: string | null
-  referenceAudioPath: string | null
   articulationGuidance: string | null
   articulationImageUrl: string | null
   articulationImagePath: string | null
@@ -73,8 +69,6 @@ export type PronunciationTargetCountAggregateOutputType = {
   lessonActivityId: number
   targetText: number
   phonemes: number
-  referenceAudioUrl: number
-  referenceAudioPath: number
   articulationGuidance: number
   articulationImageUrl: number
   articulationImagePath: number
@@ -100,8 +94,6 @@ export type PronunciationTargetMinAggregateInputType = {
   id?: true
   lessonActivityId?: true
   targetText?: true
-  referenceAudioUrl?: true
-  referenceAudioPath?: true
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
@@ -117,8 +109,6 @@ export type PronunciationTargetMaxAggregateInputType = {
   id?: true
   lessonActivityId?: true
   targetText?: true
-  referenceAudioUrl?: true
-  referenceAudioPath?: true
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
@@ -135,8 +125,6 @@ export type PronunciationTargetCountAggregateInputType = {
   lessonActivityId?: true
   targetText?: true
   phonemes?: true
-  referenceAudioUrl?: true
-  referenceAudioPath?: true
   articulationGuidance?: true
   articulationImageUrl?: true
   articulationImagePath?: true
@@ -240,8 +228,6 @@ export type PronunciationTargetGroupByOutputType = {
   lessonActivityId: string
   targetText: string
   phonemes: string[]
-  referenceAudioUrl: string
-  referenceAudioPath: string
   articulationGuidance: string
   articulationImageUrl: string
   articulationImagePath: string
@@ -281,8 +267,6 @@ export type PronunciationTargetWhereInput = {
   lessonActivityId?: Prisma.UuidFilter<"PronunciationTarget"> | string
   targetText?: Prisma.StringFilter<"PronunciationTarget"> | string
   phonemes?: Prisma.StringNullableListFilter<"PronunciationTarget">
-  referenceAudioUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
-  referenceAudioPath?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
@@ -300,8 +284,6 @@ export type PronunciationTargetOrderByWithRelationInput = {
   lessonActivityId?: Prisma.SortOrder
   targetText?: Prisma.SortOrder
   phonemes?: Prisma.SortOrder
-  referenceAudioUrl?: Prisma.SortOrder
-  referenceAudioPath?: Prisma.SortOrder
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
@@ -322,8 +304,6 @@ export type PronunciationTargetWhereUniqueInput = Prisma.AtLeast<{
   lessonActivityId?: Prisma.UuidFilter<"PronunciationTarget"> | string
   targetText?: Prisma.StringFilter<"PronunciationTarget"> | string
   phonemes?: Prisma.StringNullableListFilter<"PronunciationTarget">
-  referenceAudioUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
-  referenceAudioPath?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
@@ -341,8 +321,6 @@ export type PronunciationTargetOrderByWithAggregationInput = {
   lessonActivityId?: Prisma.SortOrder
   targetText?: Prisma.SortOrder
   phonemes?: Prisma.SortOrder
-  referenceAudioUrl?: Prisma.SortOrder
-  referenceAudioPath?: Prisma.SortOrder
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
@@ -367,8 +345,6 @@ export type PronunciationTargetScalarWhereWithAggregatesInput = {
   lessonActivityId?: Prisma.UuidWithAggregatesFilter<"PronunciationTarget"> | string
   targetText?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   phonemes?: Prisma.StringNullableListFilter<"PronunciationTarget">
-  referenceAudioUrl?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
-  referenceAudioPath?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   articulationGuidance?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringWithAggregatesFilter<"PronunciationTarget"> | string
@@ -384,8 +360,6 @@ export type PronunciationTargetCreateInput = {
   id?: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -403,8 +377,6 @@ export type PronunciationTargetUncheckedCreateInput = {
   lessonActivityId: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -420,8 +392,6 @@ export type PronunciationTargetUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -439,8 +409,6 @@ export type PronunciationTargetUncheckedUpdateInput = {
   lessonActivityId?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -457,8 +425,6 @@ export type PronunciationTargetCreateManyInput = {
   lessonActivityId: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -474,8 +440,6 @@ export type PronunciationTargetUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -492,8 +456,6 @@ export type PronunciationTargetUncheckedUpdateManyInput = {
   lessonActivityId?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -520,8 +482,6 @@ export type PronunciationTargetCountOrderByAggregateInput = {
   lessonActivityId?: Prisma.SortOrder
   targetText?: Prisma.SortOrder
   phonemes?: Prisma.SortOrder
-  referenceAudioUrl?: Prisma.SortOrder
-  referenceAudioPath?: Prisma.SortOrder
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
@@ -541,8 +501,6 @@ export type PronunciationTargetMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   lessonActivityId?: Prisma.SortOrder
   targetText?: Prisma.SortOrder
-  referenceAudioUrl?: Prisma.SortOrder
-  referenceAudioPath?: Prisma.SortOrder
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
@@ -558,8 +516,6 @@ export type PronunciationTargetMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   lessonActivityId?: Prisma.SortOrder
   targetText?: Prisma.SortOrder
-  referenceAudioUrl?: Prisma.SortOrder
-  referenceAudioPath?: Prisma.SortOrder
   articulationGuidance?: Prisma.SortOrder
   articulationImageUrl?: Prisma.SortOrder
   articulationImagePath?: Prisma.SortOrder
@@ -630,8 +586,6 @@ export type PronunciationTargetCreateWithoutLessonActivityInput = {
   id?: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -647,8 +601,6 @@ export type PronunciationTargetUncheckedCreateWithoutLessonActivityInput = {
   id?: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -694,8 +646,6 @@ export type PronunciationTargetScalarWhereInput = {
   lessonActivityId?: Prisma.UuidFilter<"PronunciationTarget"> | string
   targetText?: Prisma.StringFilter<"PronunciationTarget"> | string
   phonemes?: Prisma.StringNullableListFilter<"PronunciationTarget">
-  referenceAudioUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
-  referenceAudioPath?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationGuidance?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImageUrl?: Prisma.StringFilter<"PronunciationTarget"> | string
   articulationImagePath?: Prisma.StringFilter<"PronunciationTarget"> | string
@@ -711,8 +661,6 @@ export type PronunciationTargetCreateManyLessonActivityInput = {
   id?: string
   targetText: string
   phonemes?: Prisma.PronunciationTargetCreatephonemesInput | string[]
-  referenceAudioUrl?: string
-  referenceAudioPath?: string
   articulationGuidance: string
   articulationImageUrl?: string
   articulationImagePath?: string
@@ -728,8 +676,6 @@ export type PronunciationTargetUpdateWithoutLessonActivityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -745,8 +691,6 @@ export type PronunciationTargetUncheckedUpdateWithoutLessonActivityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -762,8 +706,6 @@ export type PronunciationTargetUncheckedUpdateManyWithoutLessonActivityInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   targetText?: Prisma.StringFieldUpdateOperationsInput | string
   phonemes?: Prisma.PronunciationTargetUpdatephonemesInput | string[]
-  referenceAudioUrl?: Prisma.StringFieldUpdateOperationsInput | string
-  referenceAudioPath?: Prisma.StringFieldUpdateOperationsInput | string
   articulationGuidance?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   articulationImagePath?: Prisma.StringFieldUpdateOperationsInput | string
@@ -782,8 +724,6 @@ export type PronunciationTargetSelect<ExtArgs extends runtime.Types.Extensions.I
   lessonActivityId?: boolean
   targetText?: boolean
   phonemes?: boolean
-  referenceAudioUrl?: boolean
-  referenceAudioPath?: boolean
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
@@ -801,8 +741,6 @@ export type PronunciationTargetSelectCreateManyAndReturn<ExtArgs extends runtime
   lessonActivityId?: boolean
   targetText?: boolean
   phonemes?: boolean
-  referenceAudioUrl?: boolean
-  referenceAudioPath?: boolean
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
@@ -820,8 +758,6 @@ export type PronunciationTargetSelectUpdateManyAndReturn<ExtArgs extends runtime
   lessonActivityId?: boolean
   targetText?: boolean
   phonemes?: boolean
-  referenceAudioUrl?: boolean
-  referenceAudioPath?: boolean
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
@@ -839,8 +775,6 @@ export type PronunciationTargetSelectScalar = {
   lessonActivityId?: boolean
   targetText?: boolean
   phonemes?: boolean
-  referenceAudioUrl?: boolean
-  referenceAudioPath?: boolean
   articulationGuidance?: boolean
   articulationImageUrl?: boolean
   articulationImagePath?: boolean
@@ -852,7 +786,7 @@ export type PronunciationTargetSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PronunciationTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "lessonActivityId" | "targetText" | "phonemes" | "referenceAudioUrl" | "referenceAudioPath" | "articulationGuidance" | "articulationImageUrl" | "articulationImagePath" | "referenceVideoUrl" | "referenceVideoPath" | "referenceVideoLink" | "orderIndex" | "createdAt" | "updatedAt", ExtArgs["result"]["pronunciationTarget"]>
+export type PronunciationTargetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "lessonActivityId" | "targetText" | "phonemes" | "articulationGuidance" | "articulationImageUrl" | "articulationImagePath" | "referenceVideoUrl" | "referenceVideoPath" | "referenceVideoLink" | "orderIndex" | "createdAt" | "updatedAt", ExtArgs["result"]["pronunciationTarget"]>
 export type PronunciationTargetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   lessonActivity?: boolean | Prisma.LessonActivityDefaultArgs<ExtArgs>
 }
@@ -873,8 +807,6 @@ export type $PronunciationTargetPayload<ExtArgs extends runtime.Types.Extensions
     lessonActivityId: string
     targetText: string
     phonemes: string[]
-    referenceAudioUrl: string
-    referenceAudioPath: string
     articulationGuidance: string
     articulationImageUrl: string
     articulationImagePath: string
@@ -1312,8 +1244,6 @@ export interface PronunciationTargetFieldRefs {
   readonly lessonActivityId: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly targetText: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly phonemes: Prisma.FieldRef<"PronunciationTarget", 'String[]'>
-  readonly referenceAudioUrl: Prisma.FieldRef<"PronunciationTarget", 'String'>
-  readonly referenceAudioPath: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly articulationGuidance: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly articulationImageUrl: Prisma.FieldRef<"PronunciationTarget", 'String'>
   readonly articulationImagePath: Prisma.FieldRef<"PronunciationTarget", 'String'>

@@ -30,7 +30,7 @@ export interface ReportClassOptionDto {
 export interface RecommendedActivityRefDto {
   id: string;
   title: string;
-  source: 'lesson_activity' | 'learning_activity';
+  source: 'lesson_activity';
   activityType: string;
   category: string;
   targetWords: string[];

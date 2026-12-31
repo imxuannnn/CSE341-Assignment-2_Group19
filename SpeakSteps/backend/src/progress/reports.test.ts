@@ -79,6 +79,9 @@ function makeStudent(
       soundEnabled: true,
       highContrast: false,
       reducedMotion: true,
+      textToSpeechEnabled: true,
+      preferredAudioMode: 'BOTH',
+      fontScale: 1.125,
     },
     ...overrides,
   };
@@ -226,7 +229,7 @@ function buildFakeRepo(): ProgressRepository {
           {
             id: 'act-legacy-ship',
             title: 'ship',
-            source: 'learning_activity',
+            source: 'lesson_activity',
             activityType: 'WORD',
             category: 'Initial Consonants',
             targetWords: ['ship'],

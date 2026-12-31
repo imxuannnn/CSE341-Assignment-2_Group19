@@ -10,7 +10,7 @@
  */
 import express from 'express';
 import type { Request, RequestHandler } from 'express';
-import type { UserRole } from '../types.ts';
+import type { LessonPlanStatus, UserRole } from '../types.ts';
 import {
   authOf,
   errorHandler,
@@ -39,6 +39,9 @@ export interface LessonPlanDto {
   description: string;
   goals: string;
   activityIds: string[];
+  startDate: string | null;
+  endDate: string | null;
+  status: LessonPlanStatus;
   activities?: ActivitySummary[];
   assignments?: Array<{
     id: string;
@@ -62,6 +65,9 @@ const planDto = (p: PlanRow, extra: Partial<LessonPlanDto> = {}): LessonPlanDto 
   description: p.description,
   goals: p.goals,
   activityIds: p.activityIds,
+  startDate: p.startDate ? p.startDate.toISOString() : null,
+  endDate: p.endDate ? p.endDate.toISOString() : null,
+  status: p.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
   createdAt: p.createdAt.toISOString(),
   updatedAt: p.updatedAt.toISOString(),
   ...extra,
@@ -176,6 +182,11 @@ export function createLessonRouter(deps: LessonRouterDeps) {
   const update = handle(async (req, res) => {
     const plan = await accessiblePlan(req, req.params.id);
     const patch = parsePlan(req.body, true);
+    const effectiveStart = patch.startDate !== undefined ? patch.startDate : (plan.startDate ?? null);
+    const effectiveEnd = patch.endDate !== undefined ? patch.endDate : (plan.endDate ?? null);
+    if (effectiveStart && effectiveEnd && effectiveEnd.getTime() < effectiveStart.getTime()) {
+      throw invalid({ endDate: 'End date must be on or after the start date.' });
+    }
     if (patch.activityIds) await assertKnownActivities(authOf(req), patch.activityIds);
     const saved = await repo.updatePlan(plan.id, patch);
     log(authOf(req), `Updated lesson plan "${saved.title}"`);
@@ -183,6 +194,26 @@ export function createLessonRouter(deps: LessonRouterDeps) {
   });
   staff.put('/:id', update);
   staff.patch('/:id', update);
+
+  staff.post(
+    '/:id/publish',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      const saved = await repo.updatePlan(plan.id, { status: 'PUBLISHED' });
+      log(authOf(req), `Published lesson plan "${saved.title}"`);
+      res.json({ plan: await planWithActivities(authOf(req), saved) });
+    }),
+  );
+
+  staff.post(
+    '/:id/unpublish',
+    handle(async (req, res) => {
+      const plan = await accessiblePlan(req, req.params.id);
+      const saved = await repo.updatePlan(plan.id, { status: 'DRAFT' });
+      log(authOf(req), `Moved lesson plan "${saved.title}" to draft`);
+      res.json({ plan: await planWithActivities(authOf(req), saved) });
+    }),
+  );
 
   staff.delete(
     '/:id',
@@ -255,8 +286,10 @@ export function createLessonRouter(deps: LessonRouterDeps) {
       const me = await scope.findStudent(authOf(req).sub);
       if (!me) throw new HttpError(404, 'Student not found.');
       const teacherIds = await scope.classTeacherIds(me.classId);
-      const rows = (await repo.listAssignmentsForStudent(me.id, me.classId)).filter((row) =>
-        teacherIds.includes(row.plan.createdBy),
+      const adminIds = scope.adminIds ? await scope.adminIds() : [];
+      const allowedPlanCreators = new Set([...teacherIds, ...adminIds]);
+      const rows = (await repo.listAssignmentsForStudent(me.id, me.classId)).filter(
+        (row) => allowedPlanCreators.has(row.plan.createdBy) && row.plan.status !== 'DRAFT',
       );
 
       // One entry per plan; a direct assignment wins over a class one.
@@ -271,7 +304,12 @@ export function createLessonRouter(deps: LessonRouterDeps) {
           assignedVia: row.studentId ? ('student' as const) : ('class' as const),
           dueDate: row.dueDate ? row.dueDate.toISOString() : null,
           status: row.status,
-          plan: planDto(row.plan, { activities: await catalog.resolve(row.plan.activityIds, teacherIds) }),
+          plan: planDto(row.plan, {
+            activities: await catalog.resolve(row.plan.activityIds, teacherIds, {
+              studentVisibleOnly: true,
+              classId: me.classId,
+            }),
+          }),
         })),
       );
       res.json({ assignments: assigned });

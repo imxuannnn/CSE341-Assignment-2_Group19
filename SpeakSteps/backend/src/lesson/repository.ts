@@ -6,6 +6,9 @@ export interface PlanRow {
   description: string;
   goals: string;
   activityIds: string[];
+  startDate?: Date | null;
+  endDate?: Date | null;
+  status?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -26,8 +29,14 @@ export interface LessonRepository {
   /** `createdBy` undefined = every plan (administrators). */
   listPlans(createdBy?: string): Promise<PlanRow[]>;
   findPlan(id: string): Promise<PlanRow | null>;
-  createPlan(data: Pick<PlanRow, 'title' | 'description' | 'goals' | 'activityIds' | 'createdBy'>): Promise<PlanRow>;
-  updatePlan(id: string, data: Partial<Pick<PlanRow, 'title' | 'description' | 'goals' | 'activityIds'>>): Promise<PlanRow>;
+  createPlan(
+    data: Pick<PlanRow, 'title' | 'description' | 'goals' | 'activityIds' | 'createdBy'> &
+      Partial<Pick<PlanRow, 'startDate' | 'endDate' | 'status'>>,
+  ): Promise<PlanRow>;
+  updatePlan(
+    id: string,
+    data: Partial<Pick<PlanRow, 'title' | 'description' | 'goals' | 'activityIds' | 'startDate' | 'endDate' | 'status'>>,
+  ): Promise<PlanRow>;
   deletePlan(id: string): Promise<void>;
 
   listAssignments(planId: string): Promise<AssignmentRow[]>;
@@ -35,7 +44,6 @@ export interface LessonRepository {
   findExistingAssignment(planId: string, target: { studentId?: string; classId?: string }): Promise<AssignmentRow | null>;
   createAssignment(data: { planId: string; studentId?: string; classId?: string; assignedBy: string; dueDate: Date | null }): Promise<AssignmentRow>;
   deleteAssignment(id: string): Promise<void>;
-  countAssignmentsByPlan(planIds: string[]): Promise<Record<string, number>>;
 
   /** Assignments reaching a student: directly, or through their class. */
   listAssignmentsForStudent(studentId: string, classId: string): Promise<(AssignmentRow & { plan: PlanRow })[]>;
@@ -65,15 +73,6 @@ export function createPrismaLessonRepository(getPrisma: () => PrismaClient): Les
     createAssignment: (data) => getPrisma().lessonAssignment.create({ data }),
     async deleteAssignment(id) {
       await getPrisma().lessonAssignment.delete({ where: { id } });
-    },
-    async countAssignmentsByPlan(planIds) {
-      if (planIds.length === 0) return {};
-      const groups = await getPrisma().lessonAssignment.groupBy({
-        by: ['planId'],
-        where: { planId: { in: planIds } },
-        _count: { _all: true },
-      });
-      return Object.fromEntries(groups.map((g) => [g.planId, g._count._all]));
     },
     listAssignmentsForStudent: (studentId, classId) =>
       getPrisma().lessonAssignment.findMany({

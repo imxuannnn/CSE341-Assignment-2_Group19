@@ -4,10 +4,10 @@
  * Stores extra per-student sections (accessibility preferences, lesson plans, reward summary, ...)
  * in the existing IndexedDB `speaksteps-offline` -> `dashboardCache` store, in a SEPARATE record
  * (key `<studentId>::extras`) so it never collides with the dashboard record that lib/offlineDb.ts
- * owns. The DB is opened without a version, so this file never triggers or conflicts with schema upgrades.
+ * owns. Uses `openOfflineDb()` from `lib/offlineDb.ts` so the v3 schema is always initialized first.
  */
+import { openOfflineDb } from '../lib/offlineDb.ts';
 
-const DB_NAME = 'speaksteps-offline';
 const STORE = 'dashboardCache';
 
 export interface CachedSection<T> {
@@ -22,23 +22,16 @@ interface ExtrasRecord {
 
 const recordKey = (studentId: string) => `${studentId}::extras`;
 
-function openDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const req = indexedDB.open(DB_NAME);
-    // Database does not exist yet: abort so we do not create an empty v1 database.
-    req.onupgradeneeded = () => req.transaction?.abort();
-    req.onsuccess = () => {
-      const db = req.result;
-      if (db.objectStoreNames.contains(STORE)) resolve(db);
-      else {
-        db.close();
-        resolve(null);
-      }
-    };
-    req.onerror = () => resolve(null);
-    req.onblocked = () => resolve(null);
-  });
+async function openDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    const db = await openOfflineDb();
+    if (db.objectStoreNames.contains(STORE)) return db;
+    db.close();
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function wrap<T>(req: IDBRequest<T>): Promise<T> {
@@ -74,17 +67,26 @@ export async function saveCachedSection<T>(
   const db = await openDb();
   if (!db) return;
   try {
-    const tx = db.transaction(STORE, 'readwrite');
-    const store = tx.objectStore(STORE);
-    const existing = (await wrap(store.get(recordKey(studentId)))) as ExtrasRecord | undefined;
-    const next: ExtrasRecord = {
-      studentId: recordKey(studentId),
-      sections: {
-        ...(existing?.sections ?? {}),
-        [section]: { data, updatedAt: new Date().toISOString() },
-      },
-    };
-    await wrap(store.put(next));
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      const getReq = store.get(recordKey(studentId));
+      getReq.onsuccess = () => {
+        const existing = getReq.result as ExtrasRecord | undefined;
+        const next: ExtrasRecord = {
+          studentId: recordKey(studentId),
+          sections: {
+            ...(existing?.sections ?? {}),
+            [section]: { data, updatedAt: new Date().toISOString() },
+          },
+        };
+        store.put(next);
+      };
+      getReq.onerror = () => reject(getReq.error);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
   } catch {
     // Caching is best effort; never break the UI.
   } finally {

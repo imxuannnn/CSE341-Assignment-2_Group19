@@ -67,7 +67,11 @@ export function StudentPinLoginPage({
     setLoading(true);
     setError('');
     try {
-      const res = await apiFetch<{ token: string; student: StudentProfile }>(
+      const res = await apiFetch<{
+        token: string;
+        accessMethod?: 'PICTURE_PIN' | 'TEACHER_ASSISTED';
+        student: StudentProfile;
+      }>(
         '/api/auth/student-login',
         {
           method: 'POST',
@@ -82,6 +86,7 @@ export function StudentPinLoginPage({
         role: 'Student',
         userId: res.student.id,
         name: res.student.name,
+        accessMethod: res.accessMethod ?? 'PICTURE_PIN',
         studentProfile: res.student,
       });
     } catch (err) {
@@ -95,6 +100,7 @@ export function StudentPinLoginPage({
   };
 
   useEffect(() => {
+    if (forgotOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key >= '0' && e.key <= '9') {
         pressDigit(e.key);
@@ -106,7 +112,7 @@ export function StudentPinLoginPage({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [forgotOpen, pin]);
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">

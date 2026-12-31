@@ -6,6 +6,8 @@ import type {
   AudioSpeedPref,
   AvatarKey,
   Classroom,
+  LearningLevel,
+  PreferredAudioMode,
   StudentProfile,
   TextSizePref,
 } from '../types.ts';
@@ -52,6 +54,24 @@ export function StudentFormPage({
   const [reducedMotion, setReducedMotion] = useState(
     student?.preferences.reducedMotion ?? true,
   );
+  const [textToSpeechEnabled, setTextToSpeechEnabled] = useState(
+    student?.preferences.textToSpeechEnabled ?? true,
+  );
+  const [preferredAudioMode, setPreferredAudioMode] = useState<PreferredAudioMode>(
+    student?.preferences.preferredAudioMode || 'BOTH',
+  );
+  const [fontScale, setFontScale] = useState<number>(
+    student?.preferences.fontScale ?? 1.125,
+  );
+  const [learningLevel, setLearningLevel] = useState<LearningLevel>(
+    student?.learningLevel || 'BEGINNER',
+  );
+  const [individualGoals, setIndividualGoals] = useState(
+    student?.individualGoals || '',
+  );
+  const [dailyGoalWords, setDailyGoalWords] = useState(
+    student?.dailyGoalWords ? String(student.dailyGoalWords) : '',
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -87,6 +107,9 @@ export function StudentFormPage({
         classId,
         personalEmail: personalEmail.trim(),
         avatar,
+        learningLevel,
+        individualGoals: individualGoals.trim(),
+        dailyGoalWords: dailyGoalWords.trim() ? Number.parseInt(dailyGoalWords.trim(), 10) : 0,
         ...(pin.trim() ? { pin: pin.trim() } : {}),
         preferences: {
           textSize,
@@ -94,6 +117,9 @@ export function StudentFormPage({
           soundEnabled,
           highContrast,
           reducedMotion,
+          textToSpeechEnabled,
+          preferredAudioMode,
+          fontScale,
         },
       };
 
@@ -185,14 +211,14 @@ export function StudentFormPage({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5">
                 <span className="font-body font-semibold text-sm text-on-surface">
-                  Student Full Name *
+                  Display Name *
                 </span>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter student full name"
+                  placeholder="Enter student display name"
                   className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
                 />
               </label>
@@ -218,7 +244,7 @@ export function StudentFormPage({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="flex flex-col gap-1.5">
                 <span className="font-body font-semibold text-sm text-on-surface">
-                  Assigned Class *
+                  Assigned Class
                 </span>
                 <select
                   value={classId}
@@ -300,6 +326,58 @@ export function StudentFormPage({
             </label>
           </section>
 
+          {/* Learning Level & Individual Goals */}
+          <section className="flex flex-col gap-4 pt-6 border-t border-outline-variant">
+            <h2 className="font-headline font-bold text-xl text-on-surface">
+              Learning Level &amp; Individual Goals
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  Learning Level
+                </span>
+                <select
+                  value={learningLevel}
+                  onChange={(e) => setLearningLevel(e.target.value as LearningLevel)}
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant"
+                >
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                  <option value="ADVANCED">Advanced</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  Daily Word Goal (optional)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={dailyGoalWords}
+                  onChange={(e) => setDailyGoalWords(e.target.value)}
+                  placeholder="e.g. 5"
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant"
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-body font-semibold text-sm text-on-surface">
+                Individual Learning Goals
+              </span>
+              <textarea
+                rows={3}
+                value={individualGoals}
+                onChange={(e) => setIndividualGoals(e.target.value)}
+                placeholder="e.g. Produce clear initial /s/ and /θ/ sounds in single words (one goal per line)"
+                className="p-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+              />
+              <span className="font-body text-xs text-on-surface-variant">
+                Shown in the student&apos;s progress dashboard and generated PDF reports.
+              </span>
+            </label>
+          </section>
+
           {/* Profile Badge Colour */}
           <section className="flex flex-col gap-4 pt-6 border-t border-outline-variant">
             <h2 className="font-headline font-bold text-xl text-on-surface">
@@ -343,7 +421,11 @@ export function StudentFormPage({
                 <span className="font-body font-semibold text-sm text-on-surface">Text Size</span>
                 <select
                   value={textSize}
-                  onChange={(e) => setTextSize(e.target.value as TextSizePref)}
+                  onChange={(e) => {
+                    const next = e.target.value as TextSizePref;
+                    setTextSize(next);
+                    setFontScale(next === 'Standard' ? 1.0 : next === 'Extra Large' ? 1.28 : 1.125);
+                  }}
                   className="min-h-[48px] px-4 rounded-xl border border-outline-variant"
                 >
                   <option value="Standard">Standard</option>
@@ -353,7 +435,7 @@ export function StudentFormPage({
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="font-body font-semibold text-sm text-on-surface">
-                  Preferred Audio Settings
+                  Preferred Audio Speed
                 </span>
                 <select
                   value={audioSpeed}
@@ -367,7 +449,53 @@ export function StudentFormPage({
               </label>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  Preferred Audio Mode
+                </span>
+                <select
+                  value={preferredAudioMode}
+                  onChange={(e) => setPreferredAudioMode(e.target.value as PreferredAudioMode)}
+                  className="min-h-[48px] px-4 rounded-xl border border-outline-variant"
+                >
+                  <option value="BOTH">Both (Reference Audio + Text-to-Speech)</option>
+                  <option value="REFERENCE_AUDIO">Reference Audio Only</option>
+                  <option value="TEXT_TO_SPEECH">Text-to-Speech Only</option>
+                </select>
+              </label>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-body font-semibold text-sm text-on-surface">
+                    Font Scale
+                  </span>
+                  <span className="font-mono text-xs font-bold text-primary tabular-nums">
+                    {Math.round(fontScale * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.85}
+                  max={1.5}
+                  step={0.05}
+                  value={fontScale}
+                  onChange={(e) => {
+                    const scale = Number(e.target.value);
+                    setFontScale(scale);
+                    setTextSize(
+                      scale <= 1.05
+                        ? 'Standard'
+                        : scale >= 1.25
+                          ? 'Extra Large'
+                          : 'Large (Recommended)',
+                    );
+                  }}
+                  className="w-full min-h-[48px] accent-primary cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-1">
               <label className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low cursor-pointer">
                 <span className="font-body font-semibold text-sm text-on-surface">
                   Sound Enabled
@@ -381,7 +509,18 @@ export function StudentFormPage({
               </label>
               <label className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low cursor-pointer">
                 <span className="font-body font-semibold text-sm text-on-surface">
-                  High-Contrast Mode
+                  Text-to-Speech
+                </span>
+                <input
+                  type="checkbox"
+                  checked={textToSpeechEnabled}
+                  onChange={(e) => setTextToSpeechEnabled(e.target.checked)}
+                  className="w-5 h-5 rounded text-primary focus:ring-primary"
+                />
+              </label>
+              <label className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low cursor-pointer">
+                <span className="font-body font-semibold text-sm text-on-surface">
+                  High-Contrast
                 </span>
                 <input
                   type="checkbox"

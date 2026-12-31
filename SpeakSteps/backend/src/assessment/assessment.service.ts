@@ -1,20 +1,20 @@
 import crypto from 'node:crypto';
-import type pg from 'pg';
 import type {
   PrismaClient,
   Student as PrismaStudent,
 } from '../generated/prisma/client.ts';
-import { getPgPool, getPrisma } from '../lib/prisma.ts';
-import { isActivityForClass, listClassTeacherIds } from '../shared/classTeachers.ts';
+import { getPrisma } from '../lib/prisma.ts';
+import {
+  isActivityForClass,
+  listClassTeacherIds,
+  listTeacherClassIds,
+} from '../shared/classTeachers.ts';
+import { isUuid } from '../shared/http.ts';
+import { advanceDailyGoalProgress, toStudentDto } from '../shared/studentDto.ts';
 import { createPrismaRewardRepository } from '../rewards/repository.ts';
-import { buildSummary, type RewardSummary } from '../rewards/service.ts';
-import type {
-  AudioSpeedPref,
-  AvatarKey,
-  StudentProfile,
-  TextSizePref,
-  UserRole,
-} from '../types.ts';
+import { badgesToUnlock, buildSummary, type RewardSummary } from '../rewards/service.ts';
+import type { StudentProfile, UserRole } from '../types.ts';
+import { recordActivityProgress } from '../progress/activityProgress.ts';
 import {
   assessmentRepository,
   toAssessmentAttemptResponseDto,
@@ -42,49 +42,8 @@ import {
   type AssessmentProvider,
 } from './speech_provider.adapter.ts';
 
-const VALID_AVATARS: AvatarKey[] = ['amina', 'daniel', 'mei', 'farhan'];
-const VALID_TEXT_SIZES: TextSizePref[] = ['Standard', 'Large (Recommended)', 'Extra Large'];
-const VALID_AUDIO_SPEEDS: AudioSpeedPref[] = [
-  'Slow & Clear (0.85x)',
-  'Normal Pace (1.0x)',
-  'Gentle Pitch + Slow',
-];
-
 export function mapPrismaStudentToProfile(student: PrismaStudent): StudentProfile {
-  const avatar: AvatarKey = VALID_AVATARS.includes(student.avatar as AvatarKey)
-    ? (student.avatar as AvatarKey)
-    : 'amina';
-  const textSize: TextSizePref = VALID_TEXT_SIZES.includes(student.prefTextSize as TextSizePref)
-    ? (student.prefTextSize as TextSizePref)
-    : 'Large (Recommended)';
-  const audioSpeed: AudioSpeedPref = VALID_AUDIO_SPEEDS.includes(
-    student.prefAudioSpeed as AudioSpeedPref,
-  )
-    ? (student.prefAudioSpeed as AudioSpeedPref)
-    : 'Slow & Clear (0.85x)';
-
-  return {
-    id: student.id,
-    studentId: student.studentId,
-    name: student.name,
-    classId: student.classId,
-    avatar,
-    pinSet: student.pinSet,
-    guardianContact: student.guardianContact,
-    teacherNotes: student.teacherNotes,
-    stars: student.stars,
-    badges: student.badges,
-    dailyGoalWords: student.dailyGoalWords,
-    wordsCompletedToday: student.wordsCompletedToday,
-    lastAccessedAt: student.lastAccessedAt.toISOString(),
-    preferences: {
-      textSize,
-      audioSpeed,
-      soundEnabled: student.prefSoundEnabled,
-      highContrast: student.prefHighContrast,
-      reducedMotion: student.prefReducedMotion,
-    },
-  };
+  return toStudentDto(student);
 }
 
 export interface AssessmentSummaryDto {
@@ -411,17 +370,32 @@ function toAssessmentSummary(attemptDto: AssessmentAttemptResponseDto): Assessme
 
 export interface ActivityLookupRecord {
   id: string;
+  title?: string;
   word: string;
   phonetic: string;
   articulationTip: string;
+  targetWords?: string[];
+}
+
+export interface AwardAttemptMeta {
+  attemptId: string;
+  activityId: string;
+  activityTitle: string;
 }
 
 export interface AssessmentDomainStore {
   findStudentById(studentId: string): Promise<StudentProfile | null>;
-  findActivityById(activityId: string): Promise<ActivityLookupRecord | null>;
-  /** False when the activity exists but was not made by a teacher of the student's class for it. */
+  findActivityById(
+    activityId: string,
+    preferredTargetText?: string | null,
+  ): Promise<ActivityLookupRecord | null>;
+  /** False when the activity exists but is not published/approved or not for the student's class. */
   isActivityForStudent(activityId: string, classId: string): Promise<boolean>;
-  awardStarsAndCompleteWord(studentId: string, starsEarned: number): Promise<StudentProfile>;
+  awardStarsAndCompleteWord(
+    studentId: string,
+    starsEarned: number,
+    meta?: AwardAttemptMeta,
+  ): Promise<StudentProfile>;
   findAttemptById(attemptId: string): Promise<PracticeAttemptWithResult | null>;
   isTeacherAssignedToStudent(teacherId: string, studentId: string): Promise<boolean>;
 }
@@ -436,38 +410,50 @@ export function createPrismaAssessmentDomainStore(
       return student ? mapPrismaStudentToProfile(student) : null;
     },
 
-    async findActivityById(activityId) {
+    async findActivityById(activityId, preferredTargetText) {
       const prisma = getPrismaFn();
 
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activityId)) {
+      if (isUuid(activityId)) {
         const lesson = await prisma.lessonActivity.findUnique({
           where: { id: activityId },
           include: {
             targets: {
               orderBy: { orderIndex: 'asc' },
-              take: 1,
             },
           },
         });
         if (lesson) {
-          const firstTarget = lesson.targets[0];
+          const wanted = preferredTargetText?.trim().toLowerCase() || '';
+          const matchedTarget =
+            (wanted
+              ? lesson.targets.find((t) => t.targetText.trim().toLowerCase() === wanted)
+              : undefined) ?? lesson.targets[0];
           return {
             id: lesson.id,
-            word: firstTarget?.targetText || lesson.title,
-            phonetic: firstTarget ? firstTarget.phonemes.join(' ') : '',
-            articulationTip: firstTarget?.articulationGuidance || lesson.description,
+            title: lesson.title,
+            word: matchedTarget?.targetText || lesson.title,
+            phonetic: matchedTarget ? matchedTarget.phonemes.join(' ') : '',
+            articulationTip: matchedTarget?.articulationGuidance || lesson.description,
+            targetWords: lesson.targets.map((t) => t.targetText),
           };
         }
 
         const target = await prisma.pronunciationTarget.findUnique({
           where: { id: activityId },
+          include: {
+            lessonActivity: {
+              include: { targets: { orderBy: { orderIndex: 'asc' } } },
+            },
+          },
         });
         if (target) {
           return {
             id: target.lessonActivityId,
+            title: target.lessonActivity.title,
             word: target.targetText,
             phonetic: target.phonemes.join(' '),
             articulationTip: target.articulationGuidance,
+            targetWords: target.lessonActivity.targets.map((t) => t.targetText),
           };
         }
       }
@@ -477,52 +463,78 @@ export function createPrismaAssessmentDomainStore(
 
     async isActivityForStudent(activityId, classId) {
       const prisma = getPrismaFn();
-      // Publication is not checked: recordings queued offline may sync after an unpublish.
       const lesson = await prisma.lessonActivity.findUnique({
         where: { id: activityId },
-        select: { createdBy: true, classIds: true },
+        select: { createdBy: true, classIds: true, isPublished: true, approvedAt: true },
       });
       return (
         lesson !== null &&
+        lesson.isPublished &&
+        lesson.approvedAt !== null &&
         isActivityForClass(lesson, classId, await listClassTeacherIds(prisma, classId))
       );
     },
 
-    async awardStarsAndCompleteWord(studentId, starsEarned) {
+    async awardStarsAndCompleteWord(studentId, starsEarned, meta) {
       const prisma = getPrismaFn();
-      const stu = await prisma.student.findUnique({ where: { id: studentId } });
-      if (!stu) {
-        throw new AssessmentServiceError({
-          statusCode: 404,
-          code: 'STUDENT_NOT_FOUND',
-          message: 'Student profile not found.',
-        });
-      }
+      const points = Math.max(0, Math.round(starsEarned));
+      const now = new Date();
 
-      const nextStars = stu.stars + Math.max(0, starsEarned);
-      const nextBadges = [...stu.badges];
-      if (nextStars >= 5 && !nextBadges.includes('First Word')) nextBadges.push('First Word');
-      if (nextStars >= 10 && !nextBadges.includes('Brave Speaker')) {
-        nextBadges.push('Brave Speaker');
-      }
-      if (nextStars >= 15 && !nextBadges.includes('Star Listener')) {
-        nextBadges.push('Star Listener');
-      }
-      if (nextStars >= 25 && !nextBadges.includes('Voice Champion')) {
-        nextBadges.push('Voice Champion');
-      }
+      const updated = await prisma.$transaction(async (tx) => {
+        const stu = await tx.student.findUnique({ where: { id: studentId } });
+        if (!stu) {
+          throw new AssessmentServiceError({
+            statusCode: 404,
+            code: 'STUDENT_NOT_FOUND',
+            message: 'Student profile not found.',
+          });
+        }
 
-      const updated = await prisma.student.update({
-        where: { id: stu.id },
-        data: {
+        const completionKey = meta?.attemptId ? `attempt:${meta.attemptId}` : null;
+        const existingTx = completionKey
+          ? await tx.rewardTransaction.findUnique({ where: { completionKey } })
+          : null;
+
+        const prevCompletions = await tx.rewardTransaction.count({ where: { studentId: stu.id } });
+        const completions = existingTx ? prevCompletions : prevCompletions + (points > 0 ? 1 : 0);
+        const nextStars = existingTx ? stu.stars : stu.stars + points;
+        const newBadges = badgesToUnlock({
           stars: nextStars,
-          badges: nextBadges,
-          wordsCompletedToday:
-            stu.dailyGoalWords > 0
-              ? Math.min(stu.dailyGoalWords, stu.wordsCompletedToday + 1)
-              : stu.wordsCompletedToday + 1,
-          lastAccessedAt: new Date(),
-        },
+          completions,
+          owned: stu.badges,
+        });
+        const nextBadges = [...stu.badges, ...newBadges];
+
+        if (!existingTx && points > 0) {
+          await tx.rewardTransaction.create({
+            data: {
+              studentId: stu.id,
+              activityRef: meta?.activityId || 'pronunciation-practice',
+              activityTitle: (meta?.activityTitle || '').slice(0, 120),
+              points,
+              reason: 'Completed pronunciation practice',
+              completionKey,
+              badgeAwarded: newBadges.length > 0 ? newBadges.join(', ') : null,
+            },
+          });
+        }
+
+        const daily = advanceDailyGoalProgress(stu, now);
+
+        return tx.student.update({
+          where: { id: stu.id },
+          data: {
+            stars: nextStars,
+            badges: nextBadges,
+            dailyGoalWords: daily.dailyGoalWords,
+            wordsCompletedToday: daily.wordsCompletedToday,
+            dailyGoalDate: daily.dailyGoalDate,
+            currentStreak: daily.currentStreak,
+            longestStreak: daily.longestStreak,
+            lastGoalCompletedDate: daily.lastGoalCompletedDate,
+            lastAccessedAt: now,
+          },
+        });
       });
 
       return mapPrismaStudentToProfile(updated);
@@ -538,17 +550,12 @@ export function createPrismaAssessmentDomainStore(
 
     async isTeacherAssignedToStudent(teacherId, studentId) {
       const prisma = getPrismaFn();
-      const [student, teacher, teacherClasses] = await Promise.all([
-        prisma.student.findUnique({ where: { id: studentId } }),
-        prisma.staffUser.findUnique({ where: { id: teacherId } }),
-        prisma.classroom.findMany({ where: { teacherId } }),
+      const [student, allowedClassIds] = await Promise.all([
+        prisma.student.findUnique({ where: { id: studentId }, select: { classId: true } }),
+        listTeacherClassIds(prisma, teacherId),
       ]);
-      if (!student || !teacher) return false;
-      const allowedClassIds = new Set<string>([
-        ...(teacher.assignedClassIds || []),
-        ...teacherClasses.map((cls) => cls.id),
-      ]);
-      return Boolean(student.classId) && allowedClassIds.has(student.classId);
+      if (!student || !student.classId) return false;
+      return allowedClassIds.includes(student.classId);
     },
   };
 }
@@ -570,7 +577,6 @@ export interface AssessmentServiceDeps {
     options?: { rejectNearSilence?: boolean },
   ) => ValidatedAudioBuffer;
   getPrismaFn?: () => PrismaClient;
-  getPoolFn?: () => pg.Pool;
   evaluateRewardsFn?: (studentId: string) => Promise<AssessmentRewardsPayload | null>;
 }
 
@@ -616,7 +622,6 @@ function parseOptionalDurationMs(raw: number | null | undefined): number | null 
 
 export function createAssessmentService(deps?: AssessmentServiceDeps): AssessmentService {
   const getPrismaFn = deps?.getPrismaFn ?? getPrisma;
-  const getPoolFn = deps?.getPoolFn ?? getPgPool;
   const repo = deps?.repo ?? assessmentRepository;
   const provider = deps?.provider ?? createSpeechProviderAdapter();
   const domainStore = deps?.store ?? createPrismaAssessmentDomainStore(getPrismaFn);
@@ -657,9 +662,9 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
         });
       }
 
-      const activity = await domainStore.findActivityById(activityId);
       const fallbackTargetText = input.targetText?.trim() || '';
-      if (!activity && !fallbackTargetText) {
+      const activity = await domainStore.findActivityById(activityId, fallbackTargetText);
+      if (!activity) {
         throw new AssessmentServiceError({
           statusCode: 404,
           code: 'ACTIVITY_NOT_FOUND',
@@ -668,18 +673,19 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
         });
       }
 
-      if (activity && !(await domainStore.isActivityForStudent(activity.id, student.classId))) {
+      if (!(await domainStore.isActivityForStudent(activity.id, student.classId))) {
         throw new AssessmentServiceError({
           statusCode: 403,
           code: 'ACTIVITY_NOT_ASSIGNED',
-          message: "This activity was not created by the student's teacher.",
+          message: "This activity is not approved and available for the student's class.",
           childMessage: 'This word is not on your list. Please go back and pick another!',
         });
       }
 
-      const targetText = fallbackTargetText || activity!.word;
-      const targetPhoneme = input.targetPhoneme?.trim() || activity?.phonetic || undefined;
-      const articulationTip = activity?.articulationTip || null;
+      const resolvedActivityId = activity.id;
+      const targetText = fallbackTargetText || activity.word;
+      const targetPhoneme = input.targetPhoneme?.trim() || activity.phonetic || undefined;
+      const articulationTip = activity.articulationTip || null;
       const locale = input.locale?.trim() || 'en-US';
       const trimmedClientId = input.clientAttemptId?.trim() || null;
 
@@ -754,8 +760,8 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
           id: attemptId,
           clientAttemptId: trimmedClientId,
           studentId: input.studentId,
-          activityId,
-          word: activity?.word ?? targetText,
+          activityId: resolvedActivityId,
+          word: targetText,
           targetText,
           targetPhonemes: targetPhoneme ?? null,
           locale,
@@ -768,6 +774,48 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
           recordedAt,
         });
       }
+
+      // Best-effort StudentActivityProgress persistence (only when Prisma client is available).
+      const syncActivityProgress = async (assessedNow: boolean) => {
+        try {
+          const prismaClient = getPrismaFn();
+          if (!prismaClient || !('studentActivityProgress' in prismaClient)) return;
+
+          let completed = false;
+          if (assessedNow) {
+            const expectedTargets = (activity.targetWords ?? [])
+              .map((w) => w.trim().toLowerCase())
+              .filter(Boolean);
+            if (expectedTargets.length <= 1) {
+              completed = true;
+            } else {
+              const assessedRows = await prismaClient.practiceAttempt.findMany({
+                where: {
+                  studentId: input.studentId,
+                  activityId: resolvedActivityId,
+                  assessmentStatus: 'Assessed',
+                },
+                select: { word: true, targetText: true },
+              });
+              const doneWords = new Set<string>([targetText.trim().toLowerCase()]);
+              for (const r of assessedRows) {
+                if (r.targetText) doneWords.add(r.targetText.trim().toLowerCase());
+                if (r.word) doneWords.add(r.word.trim().toLowerCase());
+              }
+              completed = expectedTargets.every((w) => doneWords.has(w));
+            }
+          }
+
+          await recordActivityProgress(prismaClient, {
+            studentId: input.studentId,
+            activityId: resolvedActivityId,
+            durationSeconds: durationMs ? Math.max(1, Math.round(durationMs / 1000)) : 0,
+            completed,
+          });
+        } catch {
+          // Ignore when running unit tests without a live database
+        }
+      };
 
       // Step e: Near-silent gate -> Inconclusive without wasting external API call
       if (stored.isNearSilent) {
@@ -796,6 +844,8 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
             durationMs,
           },
         });
+
+        await syncActivityProgress(false);
 
         const attemptDto = toAssessmentAttemptResponseDto(inconclusiveRecord, {
           idempotentReplay: false,
@@ -861,6 +911,8 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
           rawSummary: providerResult.rawSummary,
         });
 
+        await syncActivityProgress(false);
+
         const attemptDto = toAssessmentAttemptResponseDto(inconclusiveRecord, {
           idempotentReplay: false,
           student,
@@ -909,7 +961,14 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
       let updatedStudent = await domainStore.awardStarsAndCompleteWord(
         input.studentId,
         assessedFeedback.starsEarned,
+        {
+          attemptId,
+          activityId: resolvedActivityId,
+          activityTitle: activity.title || targetText,
+        },
       );
+
+      await syncActivityProgress(true);
 
       const rewards = await evaluateRewardsFn(input.studentId);
       const refreshedStudent = await domainStore.findStudentById(input.studentId);
