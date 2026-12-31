@@ -809,12 +809,12 @@ export function createPrismaProgressRepository(
         }
       }
 
-      // Dev-only fallback: read explicitly tagged [DEMO_PROGRESS:...] completion fixtures from activity_logs
-      // when no dedicated activity_progress table is present in the schema yet.
-      if (progressRecords.length === 0 && process.env.NODE_ENV !== 'production') {
+      // Fallback: read tagged [DEMO_PROGRESS:...] completion records from activity_logs
+      // when no dedicated activity_progress table is present in the schema.
+      if (progressRecords.length === 0) {
         const demoLogs = await prisma.activityLog.findMany({
           where: {
-            id: { startsWith: 'demo-prog-' },
+            OR: [{ id: { startsWith: 'prog-' } }, { id: { startsWith: 'demo-prog-' } }],
             action: { contains: student.id },
           },
         });

@@ -886,14 +886,18 @@ async function startServer() {
           students: visibleStudents.map(toStudentDto),
           activities: activities.map(toActivityDto),
           attempts: visibleAttempts.map(toAttemptDto),
-          activityLogs: isAdmin
-            ? logs.map((l) => ({
-                id: l.id,
-                account: l.account,
-                action: l.action,
-                timestamp: l.timestamp,
-              }))
-            : [],
+          activityLogs: (isAdmin
+            ? logs.filter((l) => !l.action.startsWith('[DEMO_PROGRESS:'))
+            : logs.filter((l) => {
+                if (!l.action.toLowerCase().includes('pin reset requested')) return false;
+                return visibleStudents.some((s) => l.action.includes(`(${s.studentId}`));
+              })
+          ).map((l) => ({
+            id: l.id,
+            account: l.account,
+            action: l.action,
+            timestamp: l.timestamp,
+          })),
           permissions: permissions.map((p) => ({
             id: p.id,
             capability: p.capability,
@@ -1375,7 +1379,7 @@ async function startServer() {
       res.json({
         ok: true,
         message:
-          'Message sent to the admin! They will send your new PIN number to your personal email.',
+          'Message sent to your teacher and admin! They will send your new PIN number to your personal email.',
       });
     } catch (error) {
       console.error('Forgot PIN request error:', error);
