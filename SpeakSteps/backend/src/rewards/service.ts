@@ -63,7 +63,11 @@ export interface RecordAwardInput {
 
 export interface RewardRepository {
   getTotals(studentId: string): Promise<{ stars: number; badges: string[] } | null>;
-  countTransactions(studentId: string): Promise<number>;
+  /** Number of different activities the student has finished (at least one star earned). */
+  countCompletions(studentId: string): Promise<number>;
+  /** Adds badges the student does not own yet. Safe to repeat. */
+  addBadges(studentId: string, badges: string[]): Promise<void>;
+  /** Newest first: stars earned by practising, plus awards made through the rewards API. */
   listRecent(studentId: string, limit: number): Promise<RewardTxRow[]>;
   findByCompletionKey(key: string): Promise<RewardTxRow | null>;
   /** Atomically: insert the transaction + bump Student.stars + merge new badges. */
@@ -126,11 +130,17 @@ export async function awardParticipation(
 export async function buildSummary(repo: RewardRepository, studentId: string) {
   const [totals, completions, recent] = await Promise.all([
     repo.getTotals(studentId),
-    repo.countTransactions(studentId),
+    repo.countCompletions(studentId),
     repo.listRecent(studentId, 10),
   ]);
   if (!totals) throw new HttpError(404, 'Student not found.');
-  const owned = new Set(totals.badges);
+  // Practising does not go through `awardParticipation`, so badges it unlocked are granted here:
+  // after every assessed attempt and whenever the rewards page opens (which also catches up
+  // students who qualified earlier).
+  const unlocked = badgesToUnlock({ stars: totals.stars, completions, owned: totals.badges });
+  if (unlocked.length > 0) await repo.addBadges(studentId, unlocked);
+  const badges = [...totals.badges, ...unlocked];
+  const owned = new Set(badges);
   const describe = (b: BadgeDefinition) => ({ name: b.name, description: b.description });
   return {
     studentId,
@@ -138,7 +148,7 @@ export async function buildSummary(repo: RewardRepository, studentId: string) {
     completions,
     pointsPerActivity: PARTICIPATION_POINTS,
     // Badges that exist outside the catalog (e.g. added by M1 later) are still shown.
-    earnedBadges: totals.badges.map((name) => {
+    earnedBadges: badges.map((name) => {
       const def = BADGES.find((b) => b.name === name);
       return { name, description: def?.description ?? '' };
     }),

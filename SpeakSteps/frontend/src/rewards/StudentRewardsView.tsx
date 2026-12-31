@@ -102,7 +102,7 @@ export function StudentRewardsView({ token, studentId, onTotalsChange }: Props) 
       <section aria-labelledby="history-h" className="flex flex-col gap-3">
         <h3 id="history-h" className="font-headline font-bold text-xl">Recent rewards</h3>
         {summary.recent.length === 0 ? (
-          <p className="font-body text-on-surface-variant">No rewards yet. Every activity you finish earns {summary.pointsPerActivity} stars.</p>
+          <p className="font-body text-on-surface-variant">No rewards yet. Practise a word to earn your first stars!</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {summary.recent.map((t) => (

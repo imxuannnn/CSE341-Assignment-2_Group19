@@ -1,5 +1,25 @@
 import type { PrismaClient } from '../generated/prisma/client.ts';
-import type { RewardRepository } from './service.ts';
+import type { RewardRepository, RewardTxRow } from './service.ts';
+
+/** Different activities finished: earned a star by practising, or awarded through the rewards API. */
+async function finishedActivityIds(
+  db: Pick<PrismaClient, 'practiceAttempt' | 'rewardTransaction'>,
+  studentId: string,
+): Promise<Set<string>> {
+  const [attempts, awards] = await Promise.all([
+    db.practiceAttempt.findMany({
+      where: { studentId, starsEarned: { gte: 1 } },
+      distinct: ['activityId'],
+      select: { activityId: true },
+    }),
+    db.rewardTransaction.findMany({
+      where: { studentId },
+      distinct: ['activityRef'],
+      select: { activityRef: true },
+    }),
+  ]);
+  return new Set([...attempts.map((a) => a.activityId), ...awards.map((a) => a.activityRef)]);
+}
 
 export function createPrismaRewardRepository(getPrisma: () => PrismaClient): RewardRepository {
   return {
@@ -23,13 +43,44 @@ export function createPrismaRewardRepository(getPrisma: () => PrismaClient): Rew
       }
       return { stars, badges: student.badges };
     },
-    countTransactions: (studentId) => getPrisma().rewardTransaction.count({ where: { studentId } }),
-    listRecent: (studentId, limit) =>
-      getPrisma().rewardTransaction.findMany({
-        where: { studentId },
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-      }),
+    countCompletions: async (studentId) => (await finishedActivityIds(getPrisma(), studentId)).size,
+    async addBadges(studentId, badges) {
+      for (const badge of badges) {
+        // The condition keeps two requests at the same time from adding a badge twice.
+        await getPrisma().student.updateMany({
+          where: { id: studentId, NOT: { badges: { has: badge } } },
+          data: { badges: { push: badge } },
+        });
+      }
+    },
+    async listRecent(studentId, limit) {
+      const prisma = getPrisma();
+      const newest = { orderBy: { createdAt: 'desc' as const }, take: limit };
+      const [awards, attempts] = await Promise.all([
+        prisma.rewardTransaction.findMany({ where: { studentId }, ...newest }),
+        prisma.practiceAttempt.findMany({
+          where: { studentId, starsEarned: { gte: 1 } },
+          select: { id: true, activityId: true, word: true, starsEarned: true, createdAt: true },
+          ...newest,
+        }),
+      ]);
+      const practice = attempts.map(
+        (a): RewardTxRow => ({
+          id: a.id,
+          studentId,
+          activityRef: a.activityId,
+          activityTitle: a.word,
+          points: a.starsEarned,
+          reason: 'Practised a word',
+          badgeAwarded: null,
+          completionKey: null,
+          createdAt: a.createdAt,
+        }),
+      );
+      return [...awards, ...practice]
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit);
+    },
     findByCompletionKey: (key) =>
       getPrisma().rewardTransaction.findUnique({ where: { completionKey: key } }),
 
@@ -39,7 +90,7 @@ export function createPrismaRewardRepository(getPrisma: () => PrismaClient): Rew
           where: { id: input.studentId },
           select: { stars: true, badges: true },
         });
-        const completions = (await tx.rewardTransaction.count({ where: { studentId: input.studentId } })) + 1;
+        const completions = (await finishedActivityIds(tx, input.studentId)).add(input.activityRef).size;
         const stars = student.stars + input.points;
         const newBadges = input.pickBadges({ stars, completions, owned: student.badges });
         const badges = [...student.badges, ...newBadges];

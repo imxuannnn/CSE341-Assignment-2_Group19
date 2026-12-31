@@ -18,7 +18,7 @@ import type {
   StudentLessonActivity,
   UserRole,
 } from '../types.ts';
-import { isActivityForClass } from '../shared/classTeachers.ts';
+import { reachesStudent } from '../shared/classTeachers.ts';
 import { checkUpload, MEDIA_LABELS, MEDIA_LIMITS, type MediaKind, type MediaStorage } from './media.ts';
 import type {
   ActivityWithTargets,
@@ -433,16 +433,8 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
     if (teacherIds.length === 0) return [];
     const rows = await repo.listPublishedByAuthors(teacherIds);
 
-    if (repo.listAssignedActivityIdsForStudent) {
-      const assignedIds = new Set(await repo.listAssignedActivityIdsForStudent(studentId, classId));
-      if (assignedIds.size === 0) return [];
-      // The plan decides, not the activity's own class list (see shared/classTeachers.ts).
-      return rows.filter(
-        (a) => a.isPublished && teacherIds.includes(a.createdBy) && assignedIds.has(a.id),
-      );
-    }
-
-    return rows.filter((a) => a.isPublished && isActivityForClass(a, classId, teacherIds));
+    const assignedIds = new Set(await repo.listAssignedActivityIdsForStudent(studentId, classId));
+    return rows.filter((a) => a.isPublished && reachesStudent(a, classId, teacherIds, assignedIds));
   }
 
   student.get(

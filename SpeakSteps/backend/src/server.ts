@@ -40,7 +40,7 @@ import { createPronunciationRouter } from './pronunciation/routes.ts';
 import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
 import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
 // M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
-import { canStudentPractise, listAssignedActivityIds, listClassTeacherIds } from './shared/classTeachers.ts';
+import { canStudentPractise, listAssignedActivityIds, listClassTeacherIds, reachesStudent } from './shared/classTeachers.ts';
 import { createPrismaStudentScope } from './shared/studentScope.ts';
 import { parseStudentLearningFields, toLearningLevel } from './shared/studentLearning.ts';
 import { createAccessibilityRouter } from './accessibility/routes.ts';
@@ -2050,7 +2050,9 @@ async function startServer() {
             : stu;
 
         const assignedActivityIds = new Set(assignedIds);
-        const activities = allActivities.filter((a) => assignedActivityIds.has(a.id));
+        const activities = allActivities.filter((a) =>
+          reachesStudent(a, stu.classId, teacherIds, assignedActivityIds),
+        );
 
         res.json({
           student: toStudentDto(syncedStu),

@@ -64,7 +64,7 @@ export interface PronunciationRepository {
   /** Published activities by these authors; the route decides which of them reach a student. */
   listPublishedByAuthors(authorIds: string[]): Promise<ActivityWithTargets[]>;
   /** Activity ids included in lesson plans assigned directly to this student or their class. */
-  listAssignedActivityIdsForStudent?(studentId: string, classId: string): Promise<string[]>;
+  listAssignedActivityIdsForStudent(studentId: string, classId: string): Promise<string[]>;
   /** Teachers of a class ('' = student has no class, so no teachers). */
   listClassTeacherIds(classId: string): Promise<string[]>;
   findStudentClassId(studentId: string): Promise<string | null>;

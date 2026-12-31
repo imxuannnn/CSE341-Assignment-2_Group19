@@ -192,7 +192,7 @@ Opening the backend address without `/api/...` shows an error. This is expected,
 
 ## Module: Pronunciation Content & Learning Activity Engine
 
-Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes and mouth & tongue guidance, with an optional picture and short video. Students see only published lessons that a teacher has assigned to them or their class through a lesson plan, and can play them offline.
+Teachers build pronunciation lessons (**LessonActivity**) made of ordered **PronunciationTarget**s. Each target has a word or phrase, phonemes and mouth & tongue guidance, with an optional picture and short video. Students see a published lesson when it is shared with their class (`classIds`) or when a teacher assigns it to them or their class through a lesson plan, and can play it offline. Lessons shared with the class also appear in **My Lesson Plan** under "Lessons from my teacher".
 
 **Database.** Two new tables, `lesson_activities` and `pronunciation_targets`. On an existing database, either run `npm run db:push` or apply `backend/prisma/migrations/20261219000000_add_pronunciation_content/migration.sql`, for example in the Supabase SQL editor. The migration contains only the new tables. Reference videos add three columns to `pronunciation_targets`: apply `20261230000000_add_reference_video` and `20261230010000_add_reference_video_link` from `backend/prisma/migrations/` in the Supabase SQL editor. **Do not run `db:push` on the shared database from a branch whose `schema.prisma` lacks other modules' tables: it drops them, and gives no warning for empty ones.**
 
@@ -228,7 +228,7 @@ Student only:
 
 | Method | Path | Notes |
 | :--- | :--- | :--- |
-| GET | `/api/student/pronunciation/activities` | Published activities assigned to me or my class through a lesson plan |
+| GET | `/api/student/pronunciation/activities` | Published activities shared with my class, or assigned to me or my class through a lesson plan |
 | GET | `/api/student/pronunciation/activities/:id` | Includes targets with guidance. 404 if unpublished or not assigned to me |
 
 **Listen button.** Words are spoken by the browser's built-in voice (Web Speech API), so teachers do not upload audio. The voice depends on the device, and offline use needs an English voice installed on it.

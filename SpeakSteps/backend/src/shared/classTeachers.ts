@@ -1,8 +1,8 @@
 /**
  * Single definition of "which teachers teach a class" and "which activities reach its students".
- * Students only receive activities authored by a teacher of their own class. Putting an activity in a
- * lesson plan for a student (or their class) delivers it even if its own `classIds` leave them out:
- * the plan is the teacher's more specific choice.
+ * Students only receive activities authored by a teacher of their own class. A published activity
+ * reaches them in either of two ways: its own `classIds` include their class, or a teacher put it in
+ * a lesson plan for them or their class (even if its `classIds` leave them out).
  */
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import { isUuid } from './http.ts';
@@ -44,9 +44,21 @@ export async function canStudentPractise(
   classId: string,
 ): Promise<boolean> {
   const teacherIds = await listClassTeacherIds(prisma, classId);
-  if (!teacherIds.includes(activity.createdBy)) return false;
-  if (isActivityForClass(activity, classId, teacherIds)) return true;
-  return (await listAssignedActivityIds(prisma, studentId, classId)).includes(activity.id);
+  const assignedIds = new Set(await listAssignedActivityIds(prisma, studentId, classId));
+  return reachesStudent(activity, classId, teacherIds, assignedIds);
+}
+
+/** The one rule for which activities a student gets. Callers check publication themselves. */
+export function reachesStudent(
+  activity: { id: string; createdBy: string; classIds: string[] },
+  classId: string,
+  classTeacherIds: string[],
+  assignedIds: ReadonlySet<string>,
+): boolean {
+  return (
+    classTeacherIds.includes(activity.createdBy) &&
+    (assignedIds.has(activity.id) || isActivityForClass(activity, classId, classTeacherIds))
+  );
 }
 
 /** An empty `classIds` means "every class of the author", never every class in the portal. */

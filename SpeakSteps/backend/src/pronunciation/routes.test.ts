@@ -28,8 +28,8 @@ const db = {
   targets: new Map<string, TargetRow>(),
   students: new Map<string, string>(),
   teacherClasses: new Map<string, string[]>(),
-  /** Lesson plan activity ids per student; undefined = plans not in use for that test. */
-  assigned: undefined as Map<string, string[]> | undefined,
+  /** Lesson plan activity ids per student. */
+  assigned: new Map<string, string[]>(),
 };
 
 function withTargets(a: LessonActivityRow): ActivityWithTargets {
@@ -110,9 +110,8 @@ const repo: PronunciationRepository = {
   async listPublishedByAuthors() {
     return [...db.activities.values()].filter((a) => a.isPublished).map(withTargets);
   },
-  get listAssignedActivityIdsForStudent() {
-    const assigned = db.assigned;
-    return assigned && (async (studentId: string) => assigned.get(studentId) ?? []);
+  async listAssignedActivityIdsForStudent(studentId) {
+    return db.assigned.get(studentId) ?? [];
   },
   async findStudentClassId(studentId) {
     return db.students.has(studentId) ? db.students.get(studentId)! : null;
@@ -591,7 +590,7 @@ describe('student access', () => {
   });
 
   test('a lesson plan delivers an activity whose class list leaves the student out', async (t) => {
-    t.after(() => (db.assigned = undefined));
+    t.after(() => db.assigned.clear());
     const { activity } = await publishedActivityWithOneTarget({ classIds: ['cls-a'] });
     db.activities.get(activity.id)!.classIds = ['cls-b'];
     const path = `/student/pronunciation/activities/${activity.id}`;
@@ -607,7 +606,7 @@ describe('student access', () => {
     assert.equal((await call('GET', path, student)).status, 200);
     assert.equal((await call('GET', path, as('Student', STUDENT_OTHER_CLASS))).status, 404);
 
-    db.assigned = new Map();
+    db.assigned.clear();
     assert.equal((await call('GET', path, student)).status, 404);
   });
 
