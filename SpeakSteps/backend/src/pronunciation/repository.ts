@@ -3,7 +3,7 @@ import type {
   PrismaClient,
   PronunciationTarget as TargetRow,
 } from '../generated/prisma/client.ts';
-import { listClassTeacherIds } from '../shared/classTeachers.ts';
+import { listAssignedActivityIds, listClassTeacherIds } from '../shared/classTeachers.ts';
 
 export type { LessonActivityRow, TargetRow };
 
@@ -61,8 +61,8 @@ export interface PronunciationRepository {
   /** Marks the activity as changed so students' offline caches refresh. */
   touchActivity(id: string): Promise<void>;
 
-  /** Published activities by these authors that are open to a class. */
-  listPublishedForClass(classId: string, authorIds: string[]): Promise<ActivityWithTargets[]>;
+  /** Published activities by these authors; the route decides which of them reach a student. */
+  listPublishedByAuthors(authorIds: string[]): Promise<ActivityWithTargets[]>;
   /** Activity ids included in lesson plans assigned directly to this student or their class. */
   listAssignedActivityIdsForStudent?(studentId: string, classId: string): Promise<string[]>;
   /** Teachers of a class ('' = student has no class, so no teachers). */
@@ -128,25 +128,18 @@ export function createPrismaPronunciationRepository(
       await getPrisma().lessonActivity.update({ where: { id }, data: { updatedAt: new Date() } });
     },
 
-    async listPublishedForClass(classId, authorIds) {
+    async listPublishedByAuthors(authorIds) {
       return getPrisma().lessonActivity.findMany({
         where: {
           isPublished: true,
           createdBy: { in: authorIds },
-          OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }],
         },
         include: { targets: targetOrder },
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       });
     },
     async listAssignedActivityIdsForStudent(studentId, classId) {
-      const assignments = await getPrisma().lessonAssignment.findMany({
-        where: {
-          OR: [{ studentId }, ...(classId ? [{ classId }] : [])],
-        },
-        select: { plan: { select: { activityIds: true } } },
-      });
-      return [...new Set(assignments.flatMap((a) => a.plan.activityIds))];
+      return listAssignedActivityIds(getPrisma(), studentId, classId);
     },
     async listClassTeacherIds(classId) {
       return listClassTeacherIds(getPrisma(), classId);

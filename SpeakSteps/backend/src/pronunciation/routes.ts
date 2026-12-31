@@ -431,12 +431,15 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
     if (classId === null) throw new HttpError(403, 'Student profile not found.');
     const teacherIds = await repo.listClassTeacherIds(classId);
     if (teacherIds.length === 0) return [];
-    const rows = await repo.listPublishedForClass(classId, teacherIds);
+    const rows = await repo.listPublishedByAuthors(teacherIds);
 
     if (repo.listAssignedActivityIdsForStudent) {
       const assignedIds = new Set(await repo.listAssignedActivityIdsForStudent(studentId, classId));
       if (assignedIds.size === 0) return [];
-      return rows.filter((a) => a.isPublished && assignedIds.has(a.id));
+      // The plan decides, not the activity's own class list (see shared/classTeachers.ts).
+      return rows.filter(
+        (a) => a.isPublished && teacherIds.includes(a.createdBy) && assignedIds.has(a.id),
+      );
     }
 
     return rows.filter((a) => a.isPublished && isActivityForClass(a, classId, teacherIds));
