@@ -202,6 +202,22 @@ export function computeAverageAccuracy(
   };
 }
 
+/** The student's own level, else the difficulty of their assigned activities, as a display label. */
+export function resolveLearningLevel(
+  student: RawStudentRecord,
+  assignedActivities: RawAssignedActivity[],
+): string | null {
+  if (student.learningLevel) return formatDifficultyLabel(student.learningLevel);
+  const levels = Array.from(
+    new Set(
+      assignedActivities
+        .map((a) => a.difficultyLevel)
+        .filter((lvl): lvl is string => Boolean(lvl && lvl.trim())),
+    ),
+  );
+  return levels.length > 0 ? levels.map(formatDifficultyLabel).join(' / ') : null;
+}
+
 export function buildStudentProfileSummary(params: {
   student: RawStudentRecord;
   classroom: RawClassRecord | null;
@@ -209,23 +225,6 @@ export function buildStudentProfileSummary(params: {
   assignedActivities: RawAssignedActivity[];
 }): StudentProfileSummaryDto {
   const { student, classroom, teacher, assignedActivities } = params;
-
-  // Derive learning level strictly from actual student record or uniform assigned LessonActivity difficulty if present
-  let learningLevel: string | null = student.learningLevel;
-  if (!learningLevel) {
-    const levels = Array.from(
-      new Set(
-        assignedActivities
-          .map((a) => a.difficultyLevel)
-          .filter((lvl): lvl is string => Boolean(lvl && lvl.trim())),
-      ),
-    );
-    if (levels.length === 1) {
-      learningLevel = formatDifficultyLabel(levels[0]!);
-    } else if (levels.length > 1) {
-      learningLevel = levels.map(formatDifficultyLabel).join(' / ');
-    }
-  }
 
   return {
     id: student.id,
@@ -246,7 +245,7 @@ export function buildStudentProfileSummary(params: {
           email: teacher.email,
         }
       : null,
-    learningLevel,
+    learningLevel: resolveLearningLevel(student, assignedActivities),
     learningGoals: {
       dailyGoalWords: student.dailyGoalWords > 0 ? student.dailyGoalWords : null,
       wordsCompletedToday: student.wordsCompletedToday,
@@ -258,7 +257,7 @@ export function buildStudentProfileSummary(params: {
   };
 }
 
-function formatDifficultyLabel(raw: string): string {
+export function formatDifficultyLabel(raw: string): string {
   const upper = raw.trim().toUpperCase();
   if (upper === 'BEGINNER') return 'Beginner';
   if (upper === 'INTERMEDIATE') return 'Intermediate';

@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { isActivityForClass } from '../shared/classTeachers.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import type { AudioSpeedPref, AvatarKey, TextSizePref, UserRole } from '../types.ts';
+import { formatDifficultyLabel } from './analytics.ts';
 import type {
   RecommendedActivityRefDto,
   ReportClassOptionDto,
@@ -403,7 +404,7 @@ export function createPrismaProgressRepository(
     const studentCols = schema.get('students');
     if (studentCols) {
       const levelCol = pickCol(studentCols, ['learningLevel', 'learning_level', 'proficiencyLevel', 'level']);
-      const goalCol = pickCol(studentCols, ['learningGoal', 'learning_goal', 'learningGoals', 'learning_goals']);
+      const goalCol = pickCol(studentCols, ['individualGoals', 'learningGoal', 'learning_goal', 'learningGoals', 'learning_goals']);
       if (levelCol || goalCol) {
         try {
           const selectParts = [
@@ -417,7 +418,7 @@ export function createPrismaProgressRepository(
           const row = res.rows[0];
           if (row) {
             if (typeof row.lvl === 'string' && row.lvl.trim()) {
-              learningLevel = row.lvl.trim();
+              learningLevel = formatDifficultyLabel(row.lvl);
             }
             if (Array.isArray(row.goals)) {
               for (const g of row.goals) {

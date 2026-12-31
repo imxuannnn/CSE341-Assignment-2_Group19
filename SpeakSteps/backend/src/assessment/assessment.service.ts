@@ -1,3 +1,4 @@
+import { toLearningLevel } from '../shared/studentLearning.ts';
 import crypto from 'node:crypto';
 import type pg from 'pg';
 import type {
@@ -72,6 +73,8 @@ export function mapPrismaStudentToProfile(student: PrismaStudent): StudentProfil
     pinSet: student.pinSet,
     guardianContact: student.guardianContact,
     teacherNotes: student.teacherNotes,
+    learningLevel: toLearningLevel(student.learningLevel),
+    individualGoals: student.individualGoals,
     stars: student.stars,
     badges: student.badges,
     dailyGoalWords: student.dailyGoalWords,

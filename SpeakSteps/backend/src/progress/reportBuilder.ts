@@ -5,6 +5,7 @@ import {
   computePracticeDuration,
   isValidAssessedAttempt,
   isWithinDateRange,
+  resolveLearningLevel,
   roundOneDecimal,
 } from './analytics.ts';
 import type { StudentProgressDataset } from './repository.ts';
@@ -1178,7 +1179,7 @@ export function buildIndividualStudentReport(params: {
       className: dataset.classroom?.name ?? 'Unassigned',
       classCode: dataset.classroom?.classCode ?? '',
       teacherName: dataset.teacher?.name ?? null,
-      learningLevel: dataset.student.learningLevel,
+      learningLevel: resolveLearningLevel(dataset.student, dataset.assignedActivities),
       reportingPeriodLabel: dateRange.label,
       totalPracticeAttempts: periodSyncedAttempts.length,
       validAssessmentCount,

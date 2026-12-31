@@ -126,6 +126,8 @@ export const StudentScalarFieldEnum = {
   personalEmail: 'personalEmail',
   guardianContact: 'guardianContact',
   teacherNotes: 'teacherNotes',
+  learningLevel: 'learningLevel',
+  individualGoals: 'individualGoals',
   stars: 'stars',
   badges: 'badges',
   dailyGoalWords: 'dailyGoalWords',

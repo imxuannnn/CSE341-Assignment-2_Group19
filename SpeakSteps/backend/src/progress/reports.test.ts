@@ -5,6 +5,8 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import express from 'express';
 import type { RequestHandler } from 'express';
 import type { UserRole } from '../types.ts';
+import type { PrismaClient } from '../generated/prisma/client.ts';
+import { resolveLearningLevel } from './analytics.ts';
 import { classifyPronunciationStatus } from './reportBuilder.ts';
 import {
   renderClassProgressReportPdf,
@@ -16,6 +18,7 @@ import type {
   IndividualStudentReportDto,
   ReportSupplementalData,
 } from './reportTypes.ts';
+import { createPrismaProgressRepository } from './repository.ts';
 import type { ProgressRepository, StudentProgressDataset } from './repository.ts';
 import { createProgressRouter } from './routes.ts';
 import type {
@@ -693,6 +696,57 @@ describe('Progress Report Generation & PDF Export Suite', () => {
         g.includes('Week 4 Fricative Focus'),
       ),
     );
+  });
+
+  test('shows learning levels as labels and falls back to assigned lessons when not set', async () => {
+    const base = { id: STU_ADAM_ID, studentId: 'STU-X', name: 'Adam' };
+    const own = makeStudent({ ...base, learningLevel: 'ADVANCED' });
+    const unset = makeStudent({ ...base, learningLevel: null });
+    assert.equal(resolveLearningLevel(own, ASSIGNED_ACTIVITIES), 'Advanced');
+    assert.equal(resolveLearningLevel(unset, ASSIGNED_ACTIVITIES), 'Beginner');
+    assert.equal(resolveLearningLevel(unset, []), null);
+
+    const original = studentsMap.get(STU_ZARA_ID)!;
+    const originalDataset = datasetsMap.get(STU_ZARA_ID);
+    const student = { ...original, learningLevel: 'INTERMEDIATE' };
+    studentsMap.set(STU_ZARA_ID, student);
+    if (originalDataset) datasetsMap.set(STU_ZARA_ID, { ...originalDataset, student });
+    const headers = { 'x-test-auth': `${TEACHER_A_ID}:Teacher` };
+    const report = (await (
+      await fetch(`${baseUrl}/api/progress/reports/student/${STU_ZARA_ID}?range=7d`, { headers })
+    ).json()) as IndividualStudentReportDto;
+    assert.equal(report.studentSummary.learningLevel, 'Intermediate');
+  });
+
+  test('reads the saved level and individual goals from the students table', async () => {
+    const id = crypto.randomUUID();
+    const row = {
+      id,
+      ...makeStudent({ id, studentId: 'STU-200', name: 'Mei' }),
+      prefTextSize: 'Standard',
+      prefAudioSpeed: 'Normal Pace (1.0x)',
+    };
+    const prisma = { student: { findUnique: async () => row } } as unknown as PrismaClient;
+    const pool = {
+      query: async (sql: string) =>
+        sql.includes('information_schema')
+          ? {
+              rows: ['learningLevel', 'individualGoals'].map((column_name) => ({
+                table_name: 'students',
+                column_name,
+              })),
+            }
+          : sql.includes('"individualGoals" AS goals')
+            ? { rows: [{ lvl: 'BEGINNER', goals: 'Say /s/ clearly' }] }
+            : { rows: [] },
+    };
+    const repo = createPrismaProgressRepository(
+      () => prisma,
+      () => pool as unknown as ReturnType<Parameters<typeof createPrismaProgressRepository>[1]>,
+    );
+    const student = await repo.findStudentRecord(id);
+    assert.equal(student?.learningLevel, 'Beginner');
+    assert.deepEqual(student?.learningGoals, ['Say /s/ clearly']);
   });
 
   test('generates Class Report with sound-pattern counts, common difficulties, and alphabetical non-ranked attention table', async () => {

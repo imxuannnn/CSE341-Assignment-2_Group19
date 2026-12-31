@@ -1330,6 +1330,12 @@ export function ReportGeneratorView({
                 </strong>
               </div>
               <div>
+                <span className="text-slate-500 block text-[11px]">Learning Level</span>
+                <strong className="text-slate-900">
+                  {studentReport.studentSummary.learningLevel || 'Not specified'}
+                </strong>
+              </div>
+              <div>
                 <span className="text-slate-500 block text-[11px]">Reporting Period</span>
                 <strong className="text-slate-900">
                   {studentReport.studentSummary.reportingPeriodLabel}
