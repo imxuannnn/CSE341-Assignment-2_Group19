@@ -6,6 +6,7 @@ import type {
   AudioSpeedPref,
   AvatarKey,
   Classroom,
+  LearningLevel,
   StudentProfile,
   TextSizePref,
 } from '../types.ts';
@@ -35,6 +36,10 @@ export function StudentFormPage({
   const [studentId, setStudentId] = useState(student?.studentId || '');
   const [classId, setClassId] = useState(student?.classId || '');
   const [personalEmail, setPersonalEmail] = useState(student?.personalEmail || '');
+  const [learningLevel, setLearningLevel] = useState<LearningLevel>(
+    student?.learningLevel || '',
+  );
+  const [individualGoals, setIndividualGoals] = useState(student?.individualGoals || '');
   const [pin, setPin] = useState('');
   const [avatar, setAvatar] = useState<AvatarKey>(student?.avatar || 'amina');
   const [textSize, setTextSize] = useState<TextSizePref>(
@@ -86,6 +91,8 @@ export function StudentFormPage({
         ...(isEditing ? { studentId: studentId.trim() } : {}),
         classId,
         personalEmail: personalEmail.trim(),
+        learningLevel,
+        individualGoals: individualGoals.trim(),
         avatar,
         ...(pin.trim() ? { pin: pin.trim() } : {}),
         preferences: {
@@ -296,6 +303,47 @@ export function StudentFormPage({
               />
               <span className="font-body text-xs text-on-surface-variant">
                 Used by Admin to send a new PIN if the student forgets their PIN.
+              </span>
+            </label>
+          </section>
+
+          {/* Learning Level & Goals */}
+          <section className="flex flex-col gap-4 pt-6 border-t border-outline-variant">
+            <h2 className="font-headline font-bold text-xl text-on-surface">
+              Learning Level &amp; Goals
+            </h2>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-body font-semibold text-sm text-on-surface">
+                Learning Level
+              </span>
+              <select
+                value={learningLevel}
+                onChange={(e) => setLearningLevel(e.target.value as LearningLevel)}
+                className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+              >
+                <option value="">Not set</option>
+                <option value="BEGINNER">Beginner</option>
+                <option value="INTERMEDIATE">Intermediate</option>
+                <option value="ADVANCED">Advanced</option>
+              </select>
+              <span className="font-body text-xs text-on-surface-variant">
+                For information only. It does not change which lessons the student can open.
+              </span>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-body font-semibold text-sm text-on-surface">
+                Individual Goals (optional)
+              </span>
+              <textarea
+                rows={4}
+                maxLength={1000}
+                value={individualGoals}
+                onChange={(e) => setIndividualGoals(e.target.value)}
+                placeholder="e.g. Say the /s/ sound clearly in short words"
+                className="px-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
+              />
+              <span className="font-body text-xs text-on-surface-variant">
+                {individualGoals.length}/1000 characters. Shown in the student&apos;s reports.
               </span>
             </label>
           </section>

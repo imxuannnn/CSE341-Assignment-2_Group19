@@ -42,6 +42,7 @@ import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciatio
 // M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
 import { isActivityForClass, listClassTeacherIds } from './shared/classTeachers.ts';
 import { createPrismaStudentScope } from './shared/studentScope.ts';
+import { parseStudentLearningFields, toLearningLevel } from './shared/studentLearning.ts';
 import { createAccessibilityRouter } from './accessibility/routes.ts';
 import { createPrismaAccessibilityRepository } from './accessibility/repository.ts';
 import { createLessonRouter } from './lesson/routes.ts';
@@ -166,6 +167,8 @@ function toStudentDto(student: PrismaStudent): StudentProfile {
     personalEmail: student.personalEmail || '',
     guardianContact: student.guardianContact,
     teacherNotes: student.teacherNotes,
+    learningLevel: toLearningLevel(student.learningLevel),
+    individualGoals: student.individualGoals,
     stars: student.stars,
     badges: student.badges,
     dailyGoalWords: student.dailyGoalWords,
@@ -1630,6 +1633,12 @@ async function startServer() {
           return;
         }
 
+        const learning = parseStudentLearningFields(req.body);
+        if (learning.ok === false) {
+          res.status(400).json({ error: learning.error });
+          return;
+        }
+
         // Auto-generate sequential Student ID (e.g. STU-109 -> STU-110)
         const existingIds = await prisma.student.findMany({ select: { studentId: true } });
         let maxNum = 100;
@@ -1681,6 +1690,8 @@ async function startServer() {
               typeof req.body?.guardianContact === 'string' ? req.body.guardianContact.trim() : '',
             teacherNotes:
               typeof req.body?.teacherNotes === 'string' ? req.body.teacherNotes.trim() : '',
+            learningLevel: learning.fields.learningLevel ?? '',
+            individualGoals: learning.fields.individualGoals ?? '',
             stars: 0,
             badges: [],
             dailyGoalWords: 0,
@@ -1739,6 +1750,12 @@ async function startServer() {
           }
         }
 
+        const learning = parseStudentLearningFields(req.body);
+        if (learning.ok === false) {
+          res.status(400).json({ error: learning.error });
+          return;
+        }
+
         const updateData: {
           name?: string;
           fullName?: string;
@@ -1750,6 +1767,8 @@ async function startServer() {
           personalEmail?: string;
           guardianContact?: string;
           teacherNotes?: string;
+          learningLevel?: string;
+          individualGoals?: string;
           pinHash?: string;
           pinSet?: boolean;
           prefTextSize?: string;
@@ -1758,7 +1777,7 @@ async function startServer() {
           prefHighContrast?: boolean;
           prefReducedMotion?: boolean;
           lastAccessedAt: Date;
-        } = { lastAccessedAt: new Date() };
+        } = { lastAccessedAt: new Date(), ...learning.fields };
 
         if (typeof req.body?.name === 'string' && req.body.name.trim()) {
           updateData.name = req.body.name.trim();

@@ -55,6 +55,8 @@ export type StudentMinAggregateOutputType = {
   personalEmail: string | null
   guardianContact: string | null
   teacherNotes: string | null
+  learningLevel: string | null
+  individualGoals: string | null
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
@@ -82,6 +84,8 @@ export type StudentMaxAggregateOutputType = {
   personalEmail: string | null
   guardianContact: string | null
   teacherNotes: string | null
+  learningLevel: string | null
+  individualGoals: string | null
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
@@ -109,6 +113,8 @@ export type StudentCountAggregateOutputType = {
   personalEmail: number
   guardianContact: number
   teacherNotes: number
+  learningLevel: number
+  individualGoals: number
   stars: number
   badges: number
   dailyGoalWords: number
@@ -153,6 +159,8 @@ export type StudentMinAggregateInputType = {
   personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
+  learningLevel?: true
+  individualGoals?: true
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
@@ -180,6 +188,8 @@ export type StudentMaxAggregateInputType = {
   personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
+  learningLevel?: true
+  individualGoals?: true
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
@@ -207,6 +217,8 @@ export type StudentCountAggregateInputType = {
   personalEmail?: true
   guardianContact?: true
   teacherNotes?: true
+  learningLevel?: true
+  individualGoals?: true
   stars?: true
   badges?: true
   dailyGoalWords?: true
@@ -322,6 +334,8 @@ export type StudentGroupByOutputType = {
   personalEmail: string
   guardianContact: string
   teacherNotes: string
+  learningLevel: string
+  individualGoals: string
   stars: number
   badges: string[]
   dailyGoalWords: number
@@ -373,6 +387,8 @@ export type StudentWhereInput = {
   personalEmail?: Prisma.StringFilter<"Student"> | string
   guardianContact?: Prisma.StringFilter<"Student"> | string
   teacherNotes?: Prisma.StringFilter<"Student"> | string
+  learningLevel?: Prisma.StringFilter<"Student"> | string
+  individualGoals?: Prisma.StringFilter<"Student"> | string
   stars?: Prisma.IntFilter<"Student"> | number
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntFilter<"Student"> | number
@@ -401,6 +417,8 @@ export type StudentOrderByWithRelationInput = {
   personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
+  learningLevel?: Prisma.SortOrder
+  individualGoals?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
@@ -432,6 +450,8 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   personalEmail?: Prisma.StringFilter<"Student"> | string
   guardianContact?: Prisma.StringFilter<"Student"> | string
   teacherNotes?: Prisma.StringFilter<"Student"> | string
+  learningLevel?: Prisma.StringFilter<"Student"> | string
+  individualGoals?: Prisma.StringFilter<"Student"> | string
   stars?: Prisma.IntFilter<"Student"> | number
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntFilter<"Student"> | number
@@ -460,6 +480,8 @@ export type StudentOrderByWithAggregationInput = {
   personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
+  learningLevel?: Prisma.SortOrder
+  individualGoals?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
@@ -496,6 +518,8 @@ export type StudentScalarWhereWithAggregatesInput = {
   personalEmail?: Prisma.StringWithAggregatesFilter<"Student"> | string
   guardianContact?: Prisma.StringWithAggregatesFilter<"Student"> | string
   teacherNotes?: Prisma.StringWithAggregatesFilter<"Student"> | string
+  learningLevel?: Prisma.StringWithAggregatesFilter<"Student"> | string
+  individualGoals?: Prisma.StringWithAggregatesFilter<"Student"> | string
   stars?: Prisma.IntWithAggregatesFilter<"Student"> | number
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntWithAggregatesFilter<"Student"> | number
@@ -524,6 +548,8 @@ export type StudentCreateInput = {
   personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
+  learningLevel?: string
+  individualGoals?: string
   stars?: number
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
@@ -552,6 +578,8 @@ export type StudentUncheckedCreateInput = {
   personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
+  learningLevel?: string
+  individualGoals?: string
   stars?: number
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
@@ -580,6 +608,8 @@ export type StudentUpdateInput = {
   personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
+  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
+  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
@@ -608,6 +638,8 @@ export type StudentUncheckedUpdateInput = {
   personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
+  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
+  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
@@ -636,6 +668,8 @@ export type StudentCreateManyInput = {
   personalEmail?: string
   guardianContact?: string
   teacherNotes?: string
+  learningLevel?: string
+  individualGoals?: string
   stars?: number
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
@@ -664,6 +698,8 @@ export type StudentUpdateManyMutationInput = {
   personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
+  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
+  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
@@ -692,6 +728,8 @@ export type StudentUncheckedUpdateManyInput = {
   personalEmail?: Prisma.StringFieldUpdateOperationsInput | string
   guardianContact?: Prisma.StringFieldUpdateOperationsInput | string
   teacherNotes?: Prisma.StringFieldUpdateOperationsInput | string
+  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
+  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
   stars?: Prisma.IntFieldUpdateOperationsInput | number
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
@@ -720,6 +758,8 @@ export type StudentCountOrderByAggregateInput = {
   personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
+  learningLevel?: Prisma.SortOrder
+  individualGoals?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
@@ -755,6 +795,8 @@ export type StudentMaxOrderByAggregateInput = {
   personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
+  learningLevel?: Prisma.SortOrder
+  individualGoals?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
@@ -782,6 +824,8 @@ export type StudentMinOrderByAggregateInput = {
   personalEmail?: Prisma.SortOrder
   guardianContact?: Prisma.SortOrder
   teacherNotes?: Prisma.SortOrder
+  learningLevel?: Prisma.SortOrder
+  individualGoals?: Prisma.SortOrder
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
@@ -847,6 +891,8 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
+  learningLevel?: boolean
+  individualGoals?: boolean
   stars?: boolean
   badges?: boolean
   dailyGoalWords?: boolean
@@ -875,6 +921,8 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
+  learningLevel?: boolean
+  individualGoals?: boolean
   stars?: boolean
   badges?: boolean
   dailyGoalWords?: boolean
@@ -903,6 +951,8 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
+  learningLevel?: boolean
+  individualGoals?: boolean
   stars?: boolean
   badges?: boolean
   dailyGoalWords?: boolean
@@ -931,6 +981,8 @@ export type StudentSelectScalar = {
   personalEmail?: boolean
   guardianContact?: boolean
   teacherNotes?: boolean
+  learningLevel?: boolean
+  individualGoals?: boolean
   stars?: boolean
   badges?: boolean
   dailyGoalWords?: boolean
@@ -944,7 +996,7 @@ export type StudentSelectScalar = {
   prefReducedMotion?: boolean
 }
 
-export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "fullName" | "age" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "personalEmail" | "guardianContact" | "teacherNotes" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion", ExtArgs["result"]["student"]>
+export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "fullName" | "age" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "personalEmail" | "guardianContact" | "teacherNotes" | "learningLevel" | "individualGoals" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion", ExtArgs["result"]["student"]>
 
 export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Student"
@@ -964,6 +1016,8 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     personalEmail: string
     guardianContact: string
     teacherNotes: string
+    learningLevel: string
+    individualGoals: string
     stars: number
     badges: string[]
     dailyGoalWords: number
@@ -1412,6 +1466,8 @@ export interface StudentFieldRefs {
   readonly personalEmail: Prisma.FieldRef<"Student", 'String'>
   readonly guardianContact: Prisma.FieldRef<"Student", 'String'>
   readonly teacherNotes: Prisma.FieldRef<"Student", 'String'>
+  readonly learningLevel: Prisma.FieldRef<"Student", 'String'>
+  readonly individualGoals: Prisma.FieldRef<"Student", 'String'>
   readonly stars: Prisma.FieldRef<"Student", 'Int'>
   readonly badges: Prisma.FieldRef<"Student", 'String[]'>
   readonly dailyGoalWords: Prisma.FieldRef<"Student", 'Int'>

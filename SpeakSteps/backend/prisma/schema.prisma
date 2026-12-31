@@ -50,6 +50,8 @@ model Student {
   personalEmail       String   @default("")
   guardianContact     String   @default("")
   teacherNotes        String   @default("")
+  learningLevel       String   @default("")
+  individualGoals     String   @default("")
   stars               Int      @default(0)
   badges              String[] @default([])
   dailyGoalWords      Int      @default(0)

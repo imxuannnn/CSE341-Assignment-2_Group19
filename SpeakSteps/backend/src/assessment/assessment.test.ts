@@ -329,6 +329,8 @@ function makeStudentProfile(overrides: Partial<StudentProfile> & { id: string })
     pinSet: true,
     guardianContact: '012-3456789',
     teacherNotes: 'Practising initial sounds',
+    learningLevel: '',
+    individualGoals: '',
     stars: 10,
     badges: ['First Word'],
     dailyGoalWords: 5,

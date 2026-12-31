@@ -934,6 +934,7 @@ export async function renderIndividualStudentReportPdf(
     [
       { label: 'Student Name', value: `${s.studentName} (${s.studentCode})` },
       { label: 'Class', value: `${s.className}${s.classCode ? ` (${s.classCode})` : ''}` },
+      { label: 'Learning Level', value: s.learningLevel || 'Not specified' },
       { label: 'Reporting Period', value: s.reportingPeriodLabel },
       {
         label: 'Practice Attempts',

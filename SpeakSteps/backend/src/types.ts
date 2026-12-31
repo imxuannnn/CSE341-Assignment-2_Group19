@@ -3,6 +3,8 @@ export type AccountStatus = 'Active' | 'Inactive' | 'Pending';
 export type AvatarKey = 'amina' | 'daniel' | 'mei' | 'farhan';
 export type TextSizePref = 'Standard' | 'Large (Recommended)' | 'Extra Large';
 export type AudioSpeedPref = 'Slow & Clear (0.85x)' | 'Normal Pace (1.0x)' | 'Gentle Pitch + Slow';
+/** '' = not set. Information only; never used to lock or filter lessons. */
+export type LearningLevel = '' | 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
 export interface StaffUser {
   id: string;
@@ -36,6 +38,8 @@ export interface StudentProfile {
   personalEmail?: string;
   guardianContact: string;
   teacherNotes: string;
+  learningLevel: LearningLevel;
+  individualGoals: string;
   stars: number;
   badges: string[];
   dailyGoalWords: number;
