@@ -188,6 +188,7 @@ export function createAssessmentRouter(deps: AssessmentRouterDeps): Router {
     deps.service ??
     createAssessmentService({
       getPrismaFn: deps.getPrisma ?? getPrisma,
+      getPoolFn: deps.getPool ?? getPgPool,
     });
   const resolveLocalFn = deps.resolveLocalRecordingFn ?? resolveLocalRecording;
   const fetchSupabaseFn = deps.fetchSupabaseRecordingFn ?? defaultFetchSupabaseRecording;

@@ -54,6 +54,7 @@ export const ModelName = {
   StaffUser: 'StaffUser',
   Classroom: 'Classroom',
   Student: 'Student',
+  LearningActivity: 'LearningActivity',
   LessonActivity: 'LessonActivity',
   PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
@@ -63,8 +64,7 @@ export const ModelName = {
   PortalSettings: 'PortalSettings',
   LessonPlan: 'LessonPlan',
   LessonAssignment: 'LessonAssignment',
-  RewardTransaction: 'RewardTransaction',
-  StudentActivityProgress: 'StudentActivityProgress'
+  RewardTransaction: 'RewardTransaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -105,7 +105,6 @@ export const ClassroomScalarFieldEnum = {
   classCode: 'classCode',
   name: 'name',
   teacherId: 'teacherId',
-  classType: 'classType',
   createdAt: 'createdAt'
 } as const
 
@@ -131,26 +130,31 @@ export const StudentScalarFieldEnum = {
   badges: 'badges',
   dailyGoalWords: 'dailyGoalWords',
   wordsCompletedToday: 'wordsCompletedToday',
-  dailyGoalDate: 'dailyGoalDate',
-  currentStreak: 'currentStreak',
-  longestStreak: 'longestStreak',
-  lastGoalCompletedDate: 'lastGoalCompletedDate',
   createdAt: 'createdAt',
   lastAccessedAt: 'lastAccessedAt',
   prefTextSize: 'prefTextSize',
   prefAudioSpeed: 'prefAudioSpeed',
   prefSoundEnabled: 'prefSoundEnabled',
   prefHighContrast: 'prefHighContrast',
-  prefReducedMotion: 'prefReducedMotion',
-  prefTextToSpeech: 'prefTextToSpeech',
-  prefAudioMode: 'prefAudioMode',
-  prefFontScale: 'prefFontScale',
-  learningLevel: 'learningLevel',
-  individualGoals: 'individualGoals',
-  accessMethod: 'accessMethod'
+  prefReducedMotion: 'prefReducedMotion'
 } as const
 
 export type StudentScalarFieldEnum = (typeof StudentScalarFieldEnum)[keyof typeof StudentScalarFieldEnum]
+
+
+export const LearningActivityScalarFieldEnum = {
+  id: 'id',
+  word: 'word',
+  category: 'category',
+  phonetic: 'phonetic',
+  articulationTip: 'articulationTip',
+  exampleSentence: 'exampleSentence',
+  classIds: 'classIds',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt'
+} as const
+
+export type LearningActivityScalarFieldEnum = (typeof LearningActivityScalarFieldEnum)[keyof typeof LearningActivityScalarFieldEnum]
 
 
 export const LessonActivityScalarFieldEnum = {
@@ -161,8 +165,6 @@ export const LessonActivityScalarFieldEnum = {
   difficultyLevel: 'difficultyLevel',
   isPublished: 'isPublished',
   publishedAt: 'publishedAt',
-  approvedBy: 'approvedBy',
-  approvedAt: 'approvedAt',
   classIds: 'classIds',
   createdBy: 'createdBy',
   createdAt: 'createdAt',
@@ -177,6 +179,8 @@ export const PronunciationTargetScalarFieldEnum = {
   lessonActivityId: 'lessonActivityId',
   targetText: 'targetText',
   phonemes: 'phonemes',
+  referenceAudioUrl: 'referenceAudioUrl',
+  referenceAudioPath: 'referenceAudioPath',
   articulationGuidance: 'articulationGuidance',
   articulationImageUrl: 'articulationImageUrl',
   articulationImagePath: 'articulationImagePath',
@@ -291,9 +295,6 @@ export const LessonPlanScalarFieldEnum = {
   description: 'description',
   goals: 'goals',
   activityIds: 'activityIds',
-  startDate: 'startDate',
-  endDate: 'endDate',
-  status: 'status',
   createdBy: 'createdBy',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -329,21 +330,6 @@ export const RewardTransactionScalarFieldEnum = {
 } as const
 
 export type RewardTransactionScalarFieldEnum = (typeof RewardTransactionScalarFieldEnum)[keyof typeof RewardTransactionScalarFieldEnum]
-
-
-export const StudentActivityProgressScalarFieldEnum = {
-  id: 'id',
-  studentId: 'studentId',
-  activityId: 'activityId',
-  progressStatus: 'progressStatus',
-  timeSpentSeconds: 'timeSpentSeconds',
-  attemptCount: 'attemptCount',
-  startedAt: 'startedAt',
-  completedAt: 'completedAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type StudentActivityProgressScalarFieldEnum = (typeof StudentActivityProgressScalarFieldEnum)[keyof typeof StudentActivityProgressScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, Contrast, Gauge, Headphones, MessageSquareText, Sparkles, Type, Volume2 } from 'lucide-react';
+import { Check, Contrast, Gauge, Sparkles, Type, Volume2 } from 'lucide-react';
 import { useAccessibility } from './AccessibilityProvider.tsx';
 import { saveStudentSettings, staffAccessibilityApi } from './accessibilityApi.ts';
-import {
-  AUDIO_MODE_OPTIONS,
-  AUDIO_SPEED_OPTIONS,
-  FONT_SCALE_MAX,
-  FONT_SCALE_MIN,
-  TEXT_SIZE_OPTIONS,
-  TEXT_SIZE_TO_SCALE,
-  type AccessibilitySettings,
-  type TextSize,
-} from './types.ts';
-import type { AudioSpeedPref } from '../types.ts';
+import { TEXT_SIZE_OPTIONS, type AccessibilitySettings, type TextSize } from './types.ts';
 
 // ---------- Presentational controls (tablet-friendly: 64px touch targets) ----------
 
@@ -88,9 +78,7 @@ export function SettingsControls({ value, onChange, disabled }: ControlsProps) {
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                onClick={() =>
-                  onChange({ textSize: opt.value, fontScale: TEXT_SIZE_TO_SCALE[opt.value] })
-                }
+                onClick={() => onChange({ textSize: opt.value })}
                 className={`a11y-target flex flex-col items-center justify-center gap-1 rounded-3xl border-2 px-2 py-3 cursor-pointer focus-visible:outline-4 focus-visible:outline-primary ${
                   selected
                     ? 'bg-primary text-on-primary border-primary'
@@ -105,38 +93,6 @@ export function SettingsControls({ value, onChange, disabled }: ControlsProps) {
               </button>
             );
           })}
-        </div>
-        <div className="rounded-3xl border-2 border-outline-variant bg-surface-container-lowest px-5 py-4 flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="a11y-font-scale" className="font-headline font-bold text-base text-on-surface">
-              Fine-tune font scale
-            </label>
-            <span className="font-mono font-bold text-sm text-primary tabular-nums">
-              {Math.round(value.fontScale * 100)}%
-            </span>
-          </div>
-          <input
-            id="a11y-font-scale"
-            type="range"
-            min={FONT_SCALE_MIN}
-            max={FONT_SCALE_MAX}
-            step={0.05}
-            disabled={disabled}
-            value={value.fontScale}
-            onChange={(e) => {
-              const scale = Number(e.target.value);
-              const textSize: TextSize =
-                scale <= 1.05 ? 'normal' : scale >= 1.25 ? 'extra-large' : 'large';
-              onChange({ fontScale: scale, textSize });
-            }}
-            className="w-full accent-primary cursor-pointer"
-          />
-          <div className="flex justify-between text-xs font-body text-on-surface-variant">
-            <span>85%</span>
-            <span>100%</span>
-            <span>125%</span>
-            <span>150%</span>
-          </div>
         </div>
       </fieldset>
 
@@ -164,64 +120,6 @@ export function SettingsControls({ value, onChange, disabled }: ControlsProps) {
         onChange={(v) => onChange({ soundEnabled: v })}
         disabled={disabled}
       />
-      <Toggle
-        label="Text-to-speech"
-        help="Read target words aloud automatically with speech synthesis"
-        icon={MessageSquareText}
-        checked={value.textToSpeechEnabled}
-        onChange={(v) => onChange({ textToSpeechEnabled: v })}
-        disabled={disabled}
-      />
-
-      <fieldset className="flex flex-col gap-3" disabled={disabled}>
-        <legend className="flex items-center gap-2 font-headline font-bold text-lg text-on-surface mb-1">
-          <Headphones className="w-5 h-5" aria-hidden="true" /> Preferred audio mode &amp; speed
-        </legend>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Preferred audio mode">
-          {AUDIO_MODE_OPTIONS.map((opt) => {
-            const selected = value.preferredAudioMode === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onChange({ preferredAudioMode: opt.value })}
-                className={`a11y-target flex flex-col items-start justify-center gap-1 rounded-3xl border-2 px-4 py-3 text-left cursor-pointer focus-visible:outline-4 focus-visible:outline-primary ${
-                  selected
-                    ? 'bg-primary text-on-primary border-primary'
-                    : 'bg-surface-container-lowest text-on-surface border-outline-variant'
-                }`}
-              >
-                <span className="font-headline font-bold text-sm flex items-center gap-1">
-                  {selected ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> : null}
-                  {opt.label}
-                </span>
-                <span className={`font-body text-xs ${selected ? 'text-on-primary/90' : 'text-on-surface-variant'}`}>
-                  {opt.help}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <label className="flex flex-col gap-1.5 rounded-3xl border-2 border-outline-variant bg-surface-container-lowest px-5 py-4">
-          <span className="font-headline font-bold text-base text-on-surface">
-            Voice playback speed
-          </span>
-          <select
-            value={value.audioSpeed}
-            disabled={disabled}
-            onChange={(e) => onChange({ audioSpeed: e.target.value as AudioSpeedPref })}
-            className="min-h-[44px] px-4 rounded-xl border border-outline-variant bg-surface-container-low font-body text-sm text-on-surface"
-          >
-            {AUDIO_SPEED_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
     </div>
   );
 }
@@ -253,21 +151,13 @@ function StatusLine({ status }: { status: Status }) {
 }
 
 /** A student's own settings: applied live, saved to the API, cached for offline. */
-function StudentPanel({
-  token,
-  studentId,
-  onSettingsChanged,
-}: {
-  token: string;
-  studentId: string;
-  onSettingsChanged?: (next: AccessibilitySettings) => void;
-}) {
-  const { settings, updateAndGet, lastApplyMs } = useAccessibility();
+function StudentPanel({ token, studentId }: { token: string; studentId: string }) {
+  const { settings, update, lastApplyMs } = useAccessibility();
   const [status, setStatus] = useState<Status>(IDLE);
 
   const onChange = (patch: Partial<AccessibilitySettings>) => {
-    const next = updateAndGet(patch); // instant, before any network
-    onSettingsChanged?.(next);
+    update(patch); // instant, before any network
+    const next = { ...settings, ...patch };
     saveStudentSettings(studentId, token, next)
       .then((r) =>
         setStatus(
@@ -289,15 +179,7 @@ function StudentPanel({
 }
 
 /** Teacher/admin: tune a student's settings, plus the display of this device. */
-function StaffPanel({
-  token,
-  students,
-  onStudentUpdated,
-}: {
-  token: string;
-  students: { id: string; name: string }[];
-  onStudentUpdated?: () => void;
-}) {
+function StaffPanel({ token, students }: { token: string; students: { id: string; name: string }[] }) {
   const { settings, update, lastApplyMs } = useAccessibility();
   const [studentId, setStudentId] = useState(students[0]?.id ?? '');
   const [studentSettings, setStudentSettings] = useState<AccessibilitySettings | null>(null);
@@ -344,7 +226,6 @@ function StaffPanel({
       .then((s) => {
         setStudentSettings(s);
         setStatus({ kind: 'saved', message: 'Saved for this student.' });
-        onStudentUpdated?.();
       })
       .catch((e: Error) => setStatus({ kind: 'error', message: e.message }));
   };
@@ -390,31 +271,13 @@ function StaffPanel({
 }
 
 export type AccessibilityPanelProps =
-  | {
-      role: 'Student';
-      token: string;
-      studentId: string;
-      onSettingsChanged?: (next: AccessibilitySettings) => void;
-    }
-  | {
-      role: 'Teacher' | 'Administrator';
-      token: string;
-      students: { id: string; name: string }[];
-      onStudentUpdated?: () => void;
-    };
+  | { role: 'Student'; token: string; studentId: string }
+  | { role: 'Teacher' | 'Administrator'; token: string; students: { id: string; name: string }[] };
 
 export function AccessibilityPanel(props: AccessibilityPanelProps) {
   return props.role === 'Student' ? (
-    <StudentPanel
-      token={props.token}
-      studentId={props.studentId}
-      onSettingsChanged={props.onSettingsChanged}
-    />
+    <StudentPanel token={props.token} studentId={props.studentId} />
   ) : (
-    <StaffPanel
-      token={props.token}
-      students={props.students}
-      onStudentUpdated={props.onStudentUpdated}
-    />
+    <StaffPanel token={props.token} students={props.students} />
   );
 }

@@ -30,8 +30,6 @@ model Classroom {
   classCode String   @unique
   name      String
   teacherId String   @default("")
-  // Report: ClassGroup.field type (e.g. Speech support, Mixed ability). Free text.
-  classType String   @default("")
   createdAt DateTime @default(now())
 
   @@map("classes")
@@ -54,33 +52,37 @@ model Student {
   teacherNotes        String   @default("")
   stars               Int      @default(0)
   badges              String[] @default([])
-  dailyGoalWords        Int      @default(3)
-  wordsCompletedToday   Int      @default(0)
-  dailyGoalDate         String   @default("")
-  currentStreak         Int      @default(0)
-  longestStreak         Int      @default(0)
-  lastGoalCompletedDate String   @default("")
-  createdAt             DateTime @default(now())
+  dailyGoalWords      Int      @default(0)
+  wordsCompletedToday Int      @default(0)
+  createdAt           DateTime @default(now())
   lastAccessedAt      DateTime @default(now())
   prefTextSize        String   @default("Large (Recommended)")
   prefAudioSpeed      String   @default("Slow & Clear (0.85x)")
   prefSoundEnabled    Boolean  @default(true)
   prefHighContrast    Boolean  @default(false)
   prefReducedMotion   Boolean  @default(true)
-  // Report: LearnerPreference.textToSpeechEnabled / preferredAudioMode / fontScale.
-  prefTextToSpeech    Boolean  @default(true)
-  prefAudioMode       String   @default("BOTH")
-  prefFontScale       Float    @default(1.125)
-  // Report: Student.learningLevel / individualGoals and the StudentAccessMethod enum.
-  learningLevel       String   @default("BEGINNER")
-  individualGoals     String   @default("")
-  accessMethod        String   @default("PICTURE_PIN")
 
   @@map("students")
 }
 
+model LearningActivity {
+  id              String   @id
+  word            String
+  category        String
+  phonetic        String
+  articulationTip String
+  exampleSentence String
+  classIds        String[] @default([])
+  createdBy       String
+  createdAt       DateTime @default(now())
+
+  @@map("learning_activities")
+}
+
 // --- Pronunciation Content & Learning Activity Engine ---
 // A teacher-authored lesson made of ordered pronunciation targets.
+// Kept separate from the legacy single-word LearningActivity table, which the
+// student dashboard and practice attempts still use.
 model LessonActivity {
   id              String                @id @default(uuid()) @db.Uuid
   title           String
@@ -89,10 +91,8 @@ model LessonActivity {
   difficultyLevel String                @default("BEGINNER")
   isPublished     Boolean               @default(false)
   publishedAt     DateTime?
-  // Administrator.approveContent(): who approved this content and when (null = not yet approved).
-  approvedBy      String?               @db.Uuid
-  approvedAt      DateTime?
-  // Empty = every class owned by the authoring teacher.
+  // Same convention as LearningActivity.classIds: empty = every class.
+  // TODO: replace with a LessonAssignment table once the assignment module lands.
   classIds        String[]              @default([])
   // StaffUser.id of the authoring teacher (plain id, matching existing tables).
   createdBy       String                @db.Uuid
@@ -110,6 +110,8 @@ model PronunciationTarget {
   lessonActivityId      String         @db.Uuid
   targetText            String
   phonemes              String[]       @default([])
+  referenceAudioUrl     String         @default("")
+  referenceAudioPath    String         @default("")
   articulationGuidance  String
   articulationImageUrl  String         @default("")
   articulationImagePath String         @default("")
@@ -231,10 +233,6 @@ model LessonPlan {
   goals       String             @default("")
   // M2 LessonActivity ids (uuid) or placeholder ids (mock-*). Resolved by lesson/activityCatalog.ts.
   activityIds String[]           @default([])
-  // Report: LessonPlan.schedule (DateRange) and status (PlanStatus: DRAFT | PUBLISHED).
-  startDate   DateTime?
-  endDate     DateTime?
-  status      String             @default("PUBLISHED")
   createdBy   String             @db.Uuid
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @default(now()) @updatedAt
@@ -276,24 +274,4 @@ model RewardTransaction {
 
   @@index([studentId, createdAt])
   @@map("reward_transactions")
-}
-
-// --- Progress & Reports ---
-// Report: StudentActivityProgress. Stored entity per student per activity, updated whenever an
-// attempt is recorded or assessed (see progress/activityProgress.ts).
-model StudentActivityProgress {
-  id               String    @id @default(uuid()) @db.Uuid
-  studentId        String    @db.Uuid
-  activityId       String
-  // NOT_STARTED | IN_PROGRESS | COMPLETED (ProgressStatus enum in the report)
-  progressStatus   String    @default("NOT_STARTED")
-  timeSpentSeconds Int       @default(0)
-  attemptCount     Int       @default(0)
-  startedAt        DateTime?
-  completedAt      DateTime?
-  updatedAt        DateTime  @default(now()) @updatedAt
-
-  @@unique([studentId, activityId])
-  @@index([studentId])
-  @@map("student_activity_progress")
 }

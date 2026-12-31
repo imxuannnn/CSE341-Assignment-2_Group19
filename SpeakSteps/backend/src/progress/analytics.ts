@@ -444,14 +444,14 @@ export function buildLearningProgressSummary(params: {
   const { average, validCount } = computeAverageAccuracy(syncedPeriodAttempts);
   const duration = computePracticeDuration(syncedPeriodAttempts);
 
-  // Avoid double-counting rewards while never letting partial reward_transactions hide real attempt stars.
+  // Avoid double-counting rewards: if explicit reward_transactions in range exist, use them; otherwise sum starsEarned on attempts in period
   const attemptPeriodStars = syncedPeriodAttempts.reduce(
     (sum, a) => sum + Math.max(0, a.starsEarned || 0),
     0,
   );
   const periodStarsEarned =
     typeof rewards.transactionsInRangeStars === 'number'
-      ? Math.max(rewards.transactionsInRangeStars, attemptPeriodStars)
+      ? rewards.transactionsInRangeStars
       : attemptPeriodStars;
 
   return {
@@ -476,13 +476,10 @@ export function buildLearningProgressSummary(params: {
 }
 
 const PLATFORM_BADGE_DESCRIPTIONS: Readonly<Record<string, string>> = {
-  'First Step': 'Milestone badge unlocked upon completing your first activity.',
   'First Word': 'Milestone badge unlocked upon earning 5 pronunciation stars.',
   'Brave Speaker': 'Milestone badge unlocked upon earning 10 pronunciation stars.',
-  'Practice Pal': 'Milestone badge unlocked upon completing 5 activities.',
   'Star Listener': 'Milestone badge unlocked upon earning 15 pronunciation stars.',
   'Voice Champion': 'Milestone badge unlocked upon earning 25 pronunciation stars.',
-  'Super Speaker': 'Milestone badge unlocked upon completing 10 activities.',
 };
 
 export function buildRewardsDetail(params: {
@@ -537,7 +534,7 @@ export function buildRewardsDetail(params: {
   );
   const periodStarsEarned =
     typeof rewards.transactionsInRangeStars === 'number'
-      ? Math.max(rewards.transactionsInRangeStars, attemptPeriodStars)
+      ? rewards.transactionsInRangeStars
       : attemptPeriodStars;
 
   return {
@@ -803,7 +800,7 @@ export function buildEngagementStatistics(params: {
   const attemptPeriodStars = synced.reduce((s, a) => s + Math.max(0, a.starsEarned || 0), 0);
   const periodStarsEarned =
     typeof rewards.transactionsInRangeStars === 'number'
-      ? Math.max(rewards.transactionsInRangeStars, attemptPeriodStars)
+      ? rewards.transactionsInRangeStars
       : attemptPeriodStars;
 
   return {

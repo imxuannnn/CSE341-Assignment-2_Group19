@@ -1,6 +1,5 @@
 import { apiFetch } from '../lib/api.ts';
 import { fetchWithCache } from '../offline/dashboardExtras.ts';
-import type { LessonPlanStatus } from '../types.ts';
 
 export interface ActivitySummary {
   id: string;
@@ -16,9 +15,6 @@ export interface LessonPlan {
   description: string;
   goals: string;
   activityIds: string[];
-  startDate: string | null;
-  endDate: string | null;
-  status: LessonPlanStatus;
   activities?: ActivitySummary[];
   assignments?: PlanAssignment[];
   assignmentCount?: number;
@@ -31,9 +27,6 @@ export interface PlanInput {
   description: string;
   goals: string;
   activityIds: string[];
-  startDate?: string | null;
-  endDate?: string | null;
-  status?: LessonPlanStatus;
 }
 
 export interface PlanAssignment {

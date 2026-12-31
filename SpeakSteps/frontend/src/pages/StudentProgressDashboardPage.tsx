@@ -13,12 +13,10 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  Target,
   UserCheck,
   X,
 } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
-import { apiFetch } from '../lib/api.ts';
 import { ActivitiesAndAttemptsView } from '../components/progress/ActivitiesAndAttemptsView.tsx';
 import { AllStudentsAndClassesView } from '../components/progress/AllStudentsAndClassesView.tsx';
 import { AssessmentDetailModal } from '../components/progress/AssessmentDetailModal.tsx';
@@ -50,14 +48,13 @@ import {
   type StudentAnalyticsResponseDto,
   type StudentProgressResponseDto,
 } from '../lib/progressApi.ts';
-import type { LearningLevel, StudentProfile } from '../types.ts';
+import type { StudentProfile } from '../types.ts';
 
 interface StudentProgressDashboardPageProps {
   token: string;
   students: StudentProfile[];
   initialSelectedStudentId?: string | null;
   onViewStudentProfile?: (student: StudentProfile) => void;
-  onRefreshWorkspace?: () => Promise<void>;
 }
 
 export type ProgressSubView =
@@ -71,7 +68,6 @@ export function StudentProgressDashboardPage({
   students: workspaceStudents,
   initialSelectedStudentId,
   onViewStudentProfile,
-  onRefreshWorkspace,
 }: StudentProgressDashboardPageProps) {
   // --- 3-Level Drill-Down Scope ('all' | 'class' | 'student') ---
   const [dashboardScope, setDashboardScope] = useState<'all' | 'class' | 'student'>(
@@ -131,63 +127,6 @@ export function StudentProgressDashboardPage({
     classId: null,
     studentId: null,
   });
-
-  // --- Teacher Learning Goals Editor Modal (Teacher.setLearningGoals) ---
-  const [goalsModalOpen, setGoalsModalOpen] = useState(false);
-  const [goalsLevel, setGoalsLevel] = useState<LearningLevel>('BEGINNER');
-  const [goalsText, setGoalsText] = useState('');
-  const [goalsDailyWords, setGoalsDailyWords] = useState('');
-  const [savingGoals, setSavingGoals] = useState(false);
-  const [goalsError, setGoalsError] = useState('');
-
-  const openGoalsModal = () => {
-    const levelRaw = (
-      matchingWorkspaceStudent?.learningLevel ||
-      progressData?.student.learningLevel ||
-      'BEGINNER'
-    ).toUpperCase();
-    setGoalsLevel(
-      levelRaw === 'INTERMEDIATE' || levelRaw === 'ADVANCED' ? levelRaw : 'BEGINNER',
-    );
-    setGoalsText(matchingWorkspaceStudent?.individualGoals || '');
-    const dw =
-      matchingWorkspaceStudent?.dailyGoalWords ??
-      progressData?.student.learningGoals.dailyGoalWords ??
-      0;
-    setGoalsDailyWords(dw ? String(dw) : '');
-    setGoalsError('');
-    setGoalsModalOpen(true);
-  };
-
-  const handleSaveLearningGoals = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudentId) return;
-    setSavingGoals(true);
-    setGoalsError('');
-    try {
-      await apiFetch(
-        `/api/staff/students/${selectedStudentId}/learning-goals`,
-        {
-          method: 'PUT',
-          body: JSON.stringify({
-            learningLevel: goalsLevel,
-            individualGoals: goalsText.trim(),
-            dailyGoalWords: goalsDailyWords.trim()
-              ? Number.parseInt(goalsDailyWords.trim(), 10)
-              : 0,
-          }),
-        },
-        token,
-      );
-      setGoalsModalOpen(false);
-      setRefreshTrigger((n) => n + 1);
-      await Promise.all([loadDashboardData(), onRefreshWorkspace?.()]);
-    } catch (err) {
-      setGoalsError(err instanceof Error ? err.message : 'Unable to save learning goals.');
-    } finally {
-      setSavingGoals(false);
-    }
-  };
 
   // Close student dropdown when clicking outside
   useEffect(() => {
@@ -904,12 +843,6 @@ export function StudentProgressDashboardPage({
                   {profile.assignedTeacher ? profile.assignedTeacher.name : 'Not assigned'}
                 </span>
               </div>
-              {profile.learningGoals.planGoals.length > 0 ? (
-                <p className="font-body text-xs text-on-surface-variant pt-1">
-                  <strong className="font-semibold text-on-surface">Learning Goals:</strong>{' '}
-                  {profile.learningGoals.planGoals.join(' · ')}
-                </p>
-              ) : null}
             </div>
           </div>
 
@@ -923,15 +856,6 @@ export function StudentProgressDashboardPage({
                 </span>
               </span>
             ) : null}
-
-            <button
-              type="button"
-              onClick={openGoalsModal}
-              className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
-            >
-              <Target className="w-4 h-4" aria-hidden="true" />
-              <span>Set Learning Goals</span>
-            </button>
 
             {onViewStudentProfile && matchingWorkspaceStudent ? (
               <button
@@ -1083,102 +1007,6 @@ export function StudentProgressDashboardPage({
             </div>
           </button>
         </section>
-      ) : null}
-
-      {goalsModalOpen && profile ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/35"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="set-goals-heading"
-        >
-          <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-6 shadow-xl max-w-lg w-full text-on-surface">
-            <header className="flex items-start justify-between gap-3 mb-4">
-              <div>
-                <h2 id="set-goals-heading" className="font-headline font-bold text-xl">
-                  Set Learning Goals · {profile.name}
-                </h2>
-                <p className="font-body text-sm text-on-surface-variant">
-                  Update this student&apos;s learning level and individual pronunciation goals.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setGoalsModalOpen(false)}
-                aria-label="Close"
-                className="w-9 h-9 rounded-full hover:bg-surface-container-low inline-flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </header>
-
-            {goalsError ? (
-              <div role="alert" className="mb-4 p-3 rounded-xl bg-error-container text-on-error-container text-sm">
-                {goalsError}
-              </div>
-            ) : null}
-
-            <form onSubmit={handleSaveLearningGoals} className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex flex-col gap-1">
-                  <span className="text-sm font-semibold">Learning Level</span>
-                  <select
-                    value={goalsLevel}
-                    onChange={(e) => setGoalsLevel(e.target.value as LearningLevel)}
-                    className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
-                  >
-                    <option value="BEGINNER">Beginner</option>
-                    <option value="INTERMEDIATE">Intermediate</option>
-                    <option value="ADVANCED">Advanced</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-sm font-semibold">Daily Word Goal</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={goalsDailyWords}
-                    onChange={(e) => setGoalsDailyWords(e.target.value)}
-                    placeholder="e.g. 5"
-                    className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
-                  />
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1">
-                <span className="text-sm font-semibold">Individual Learning Goals</span>
-                <textarea
-                  rows={4}
-                  value={goalsText}
-                  onChange={(e) => setGoalsText(e.target.value)}
-                  placeholder="Enter one learning goal per line..."
-                  className="p-3 rounded-xl border border-outline-variant"
-                />
-                <span className="text-xs text-on-surface-variant">
-                  Displayed on the progress overview and included in generated PDF reports.
-                </span>
-              </label>
-
-              <footer className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setGoalsModalOpen(false)}
-                  className="min-h-[44px] px-5 rounded-full bg-surface-container-low font-headline font-bold text-sm cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingGoals}
-                  className="min-h-[44px] px-6 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer disabled:opacity-60"
-                >
-                  {savingGoals ? 'Saving...' : 'Save Goals'}
-                </button>
-              </footer>
-            </form>
-          </div>
-        </div>
       ) : null}
     </div>
   );

@@ -217,6 +217,10 @@ export interface AssessmentRepository {
     input: MarkInconclusiveInput,
   ): Promise<PracticeAttemptWithResult>;
   markFailed(attemptId: string, input: MarkFailedInput): Promise<PracticeAttemptWithResult>;
+  findAttemptByIdForStudent(
+    attemptId: string,
+    studentId: string,
+  ): Promise<PracticeAttemptWithResult | null>;
   listStudentAttempts(
     studentId: string,
     options?: ListStudentAttemptsOptions,
@@ -521,6 +525,14 @@ export function createAssessmentRepository(deps?: {
       });
     },
 
+    async findAttemptByIdForStudent(attemptId, studentId) {
+      const prisma = resolvePrisma();
+      return prisma.practiceAttempt.findFirst({
+        where: { id: attemptId, studentId },
+        include: { assessmentResult: true },
+      });
+    },
+
     async listStudentAttempts(studentId, options) {
       const prisma = resolvePrisma();
       const rawLimit = options?.limit ?? 50;
@@ -544,3 +556,40 @@ export function createAssessmentRepository(deps?: {
 }
 
 export const assessmentRepository = createAssessmentRepository();
+
+export const findByClientAttemptId = (
+  clientAttemptId: string,
+  studentId?: string,
+): Promise<PracticeAttemptWithResult | null> =>
+  assessmentRepository.findByClientAttemptId(clientAttemptId, studentId);
+
+export const createPendingAttempt = (
+  input: CreatePendingAttemptInput,
+): Promise<PracticeAttemptWithResult> => assessmentRepository.createPendingAttempt(input);
+
+export const markAssessed = (
+  attemptId: string,
+  input: MarkAssessedInput,
+): Promise<PracticeAttemptWithResult> => assessmentRepository.markAssessed(attemptId, input);
+
+export const markInconclusive = (
+  attemptId: string,
+  input: MarkInconclusiveInput,
+): Promise<PracticeAttemptWithResult> => assessmentRepository.markInconclusive(attemptId, input);
+
+export const markFailed = (
+  attemptId: string,
+  input: MarkFailedInput,
+): Promise<PracticeAttemptWithResult> => assessmentRepository.markFailed(attemptId, input);
+
+export const findAttemptByIdForStudent = (
+  attemptId: string,
+  studentId: string,
+): Promise<PracticeAttemptWithResult | null> =>
+  assessmentRepository.findAttemptByIdForStudent(attemptId, studentId);
+
+export const listStudentAttempts = (
+  studentId: string,
+  options?: ListStudentAttemptsOptions,
+): Promise<PracticeAttemptWithResult[]> =>
+  assessmentRepository.listStudentAttempts(studentId, options);

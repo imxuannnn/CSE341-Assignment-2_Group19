@@ -1,5 +1,5 @@
 import { apiFetch } from './api.ts';
-import type { RewardSummary } from '../rewards/rewardsApi.ts';
+import type { StudentRewardsOverviewDto } from './rewardsApi.ts';
 import type {
   AssessmentAttemptResponseDto,
   AssessmentStatus,
@@ -28,7 +28,7 @@ export interface SubmitAudioAttemptResponse {
   assessment: AssessmentSummaryDto;
   feedback: StudentFeedbackDto;
   student: StudentProfile;
-  rewards: RewardSummary | null;
+  rewards: StudentRewardsOverviewDto | null;
   idempotentReplay?: boolean;
 }
 

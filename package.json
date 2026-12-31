@@ -10,8 +10,6 @@
     "start": "npm run start --prefix SpeakSteps",
     "install:all": "npm run install:all --prefix SpeakSteps",
     "db:generate": "npm run db:generate --prefix SpeakSteps",
-    "db:push": "npm run db:push --prefix SpeakSteps",
-    "lint": "npm run lint --prefix SpeakSteps",
-    "test": "npm run test --prefix SpeakSteps"
+    "db:push": "npm run db:push --prefix SpeakSteps"
   }
 }

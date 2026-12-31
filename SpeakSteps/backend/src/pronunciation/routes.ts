@@ -98,7 +98,6 @@ export function toTargetDto(t: TargetRow): PronunciationTarget {
 }
 
 function toTeacherActivityDto(a: LessonActivityRow, targets: TargetRow[], withTargets: boolean): LessonActivity {
-  const withApproval = a as LessonActivityRow & { approvedBy?: string | null; approvedAt?: Date | null };
   return {
     id: a.id,
     title: a.title,
@@ -107,8 +106,6 @@ function toTeacherActivityDto(a: LessonActivityRow, targets: TargetRow[], withTa
     difficultyLevel: a.difficultyLevel as DifficultyLevel,
     isPublished: a.isPublished,
     publishedAt: a.publishedAt ? a.publishedAt.toISOString() : null,
-    approvedBy: withApproval.approvedBy ?? null,
-    approvedAt: withApproval.approvedAt ? withApproval.approvedAt.toISOString() : null,
     classIds: a.classIds,
     createdBy: a.createdBy,
     createdAt: a.createdAt.toISOString(),
@@ -228,12 +225,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       const parsed = parseActivityUpdate(req.body);
       if (parsed.ok === false) throw invalid(parsed.fields);
       await assertTeacherClasses(auth.sub, parsed.value.classIds);
-      // Editing an approved lesson resets approval so an Administrator re-reviews changes.
-      await repo.updateActivity(activity.id, {
-        ...parsed.value,
-        approvedBy: null,
-        approvedAt: null,
-      });
+      await repo.updateActivity(activity.id, parsed.value);
       res.json({ activity: await detail(activity.id) });
     }),
   );
@@ -245,6 +237,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       const activity = await ownedActivity(req, String(req.params.id));
       await repo.deleteActivity(activity.id); // targets cascade
       for (const t of activity.targets) {
+        removeMedia(t.referenceAudioPath); // recordings from before audio uploads were removed
         removeMedia(t.articulationImagePath);
         removeMedia(t.referenceVideoPath);
       }
@@ -337,6 +330,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
       const target = await ownedTarget(req, String(req.params.targetId));
       await repo.deleteTarget(target.id);
       await repo.touchActivity(target.lessonActivityId);
+      removeMedia(target.referenceAudioPath);
       removeMedia(target.articulationImagePath);
       removeMedia(target.referenceVideoPath);
       res.json({ ok: true });
@@ -427,52 +421,6 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
 
   router.use('/staff/pronunciation', teacher);
 
-  // ===== Administrator Content Approval (Administrator.approveContent) =====
-  const admin = express.Router();
-  admin.use(deps.requireAuth(['Administrator']));
-
-  admin.get(
-    '/activities',
-    handle(async (_req, res) => {
-      const rows = repo.listAllActivities ? await repo.listAllActivities() : [];
-      res.json({ activities: rows.map((a) => toTeacherActivityDto(a, a.targets, true)) });
-    }),
-  );
-
-  admin.post(
-    '/activities/:id/approve',
-    handle(async (req, res) => {
-      const id = String(req.params.id);
-      if (!isUuid(id)) throw notFound('Activity');
-      const activity = await repo.findActivity(id);
-      if (!activity) throw notFound('Activity');
-      const problems = publishProblems(activity.targets);
-      if (problems.length > 0) {
-        throw new HttpError(422, 'Add at least one target word before approving.');
-      }
-      const auth = authOf(req);
-      await repo.updateActivity(activity.id, { approvedBy: auth.sub, approvedAt: new Date() });
-      log(auth.name, `Approved pronunciation lesson "${activity.title}"`);
-      res.json({ activity: await detail(activity.id) });
-    }),
-  );
-
-  admin.post(
-    '/activities/:id/unapprove',
-    handle(async (req, res) => {
-      const id = String(req.params.id);
-      if (!isUuid(id)) throw notFound('Activity');
-      const activity = await repo.findActivity(id);
-      if (!activity) throw notFound('Activity');
-      const auth = authOf(req);
-      await repo.updateActivity(activity.id, { approvedBy: null, approvedAt: null });
-      log(auth.name, `Revoked approval for pronunciation lesson "${activity.title}"`);
-      res.json({ activity: await detail(activity.id) });
-    }),
-  );
-
-  router.use('/admin/pronunciation', admin);
-
   // ===== Student =====
   const student = express.Router();
   student.use(deps.requireAuth(['Student']));
@@ -488,18 +436,10 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
     if (repo.listAssignedActivityIdsForStudent) {
       const assignedIds = new Set(await repo.listAssignedActivityIdsForStudent(studentId, classId));
       if (assignedIds.size === 0) return [];
-      return rows.filter(
-        (a) =>
-          a.isPublished &&
-          Boolean(a.approvedAt) &&
-          assignedIds.has(a.id) &&
-          isActivityForClass(a, classId, teacherIds),
-      );
+      return rows.filter((a) => a.isPublished && assignedIds.has(a.id));
     }
 
-    return rows.filter(
-      (a) => a.isPublished && Boolean(a.approvedAt) && isActivityForClass(a, classId, teacherIds),
-    );
+    return rows.filter((a) => a.isPublished && isActivityForClass(a, classId, teacherIds));
   }
 
   student.get(
@@ -525,7 +465,7 @@ export function createPronunciationRouter(deps: PronunciationRouterDeps): expres
 
   // Error handler scoped to this module's routes.
   router.use(
-    ['/staff/pronunciation', '/admin/pronunciation', '/student/pronunciation'],
+    ['/staff/pronunciation', '/student/pronunciation'],
     // Express identifies error handlers by arity, so `_next` must stay.
     (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
       if (err instanceof HttpError) {

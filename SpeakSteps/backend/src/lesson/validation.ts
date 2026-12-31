@@ -1,17 +1,12 @@
 import { invalid, isUuid, type FieldErrors } from '../shared/http.ts';
-import type { LessonPlanStatus } from '../types.ts';
 
 export const LIMITS = { title: 120, description: 1000, goals: 1000, activities: 50 } as const;
-export const PLAN_STATUSES: readonly LessonPlanStatus[] = ['DRAFT', 'PUBLISHED'];
 
 export interface PlanInput {
   title: string;
   description: string;
   goals: string;
   activityIds: string[];
-  startDate: Date | null;
-  endDate: Date | null;
-  status: LessonPlanStatus;
 }
 
 function str(v: unknown): string | undefined {
@@ -49,31 +44,6 @@ export function parsePlan(body: unknown, partial = false): Partial<PlanInput> {
     } else {
       out.activityIds = [...new Set(ids as string[])];
     }
-  }
-  for (const dateKey of ['startDate', 'endDate'] as const) {
-    if (src[dateKey] === undefined) {
-      if (!partial) out[dateKey] = null;
-      continue;
-    }
-    if (src[dateKey] === null || src[dateKey] === '') {
-      out[dateKey] = null;
-    } else {
-      const d = new Date(String(src[dateKey]));
-      if (Number.isNaN(d.getTime())) errors[dateKey] = `Invalid ${dateKey === 'startDate' ? 'start' : 'end'} date.`;
-      else out[dateKey] = d;
-    }
-  }
-  if (out.startDate && out.endDate && out.endDate.getTime() < out.startDate.getTime()) {
-    errors.endDate = 'End date must be on or after the start date.';
-  }
-  if (src.status !== undefined) {
-    if (PLAN_STATUSES.includes(src.status as LessonPlanStatus)) {
-      out.status = src.status as LessonPlanStatus;
-    } else {
-      errors.status = 'Status must be DRAFT or PUBLISHED.';
-    }
-  } else if (!partial) {
-    out.status = 'PUBLISHED';
   }
   if (Object.keys(errors).length > 0) throw invalid(errors);
   return out;

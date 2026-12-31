@@ -81,6 +81,10 @@ export function getDatabaseDiagnostics(): DatabaseDiagnostics {
   }
 }
 
+export function isDirectSupabaseHost(): boolean {
+  return getDatabaseDiagnostics().hostKind === 'supabase-direct';
+}
+
 function buildPoolConfig(connectionString: string): pg.PoolConfig {
   const parsed = new URL(connectionString);
   const host = parsed.hostname.toLowerCase();
@@ -191,7 +195,7 @@ export async function ensureSeeded(): Promise<void> {
           },
           {
             id: 'perm-3',
-            capability: 'Delete Students & Classes, Manage All Records',
+            capability: 'Manage All Students & Classes',
             admin: true,
             teacher: false,
             student: false,
@@ -199,7 +203,7 @@ export async function ensureSeeded(): Promise<void> {
           },
           {
             id: 'perm-4',
-            capability: 'Manage Assigned Students, Classes & Learning Goals',
+            capability: 'Edit Student Profiles (Assigned Classes Only)',
             admin: true,
             teacher: true,
             student: false,
@@ -207,7 +211,7 @@ export async function ensureSeeded(): Promise<void> {
           },
           {
             id: 'perm-5',
-            capability: 'Author Pronunciation Content, Plan Lessons & Monitor Progress',
+            capability: 'Manage Learning Activities & Monitor Progress',
             admin: true,
             teacher: true,
             student: false,
@@ -215,19 +219,11 @@ export async function ensureSeeded(): Promise<void> {
           },
           {
             id: 'perm-6',
-            capability: 'Approve Pronunciation Content for Learners',
-            admin: true,
-            teacher: false,
-            student: false,
-            sortOrder: 6,
-          },
-          {
-            id: 'perm-7',
-            capability: 'Access Own Student Dashboard, Pronunciation Practice & Preferences',
+            capability: 'Access Own Student Dashboard & Pronunciation Practice',
             admin: false,
             teacher: false,
             student: true,
-            sortOrder: 7,
+            sortOrder: 6,
           },
         ],
         skipDuplicates: true,

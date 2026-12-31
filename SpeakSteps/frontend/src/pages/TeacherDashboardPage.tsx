@@ -21,9 +21,6 @@ export function TeacherDashboardPage({
   onViewStudent,
 }: TeacherDashboardPageProps) {
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
-  const recentStudents = [...students]
-    .sort((a, b) => new Date(b.lastAccessedAt).getTime() - new Date(a.lastAccessedAt).getTime())
-    .slice(0, 4);
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,7 +70,7 @@ export function TeacherDashboardPage({
           <header className="flex items-start justify-between">
             <div>
               <h2 className="font-headline font-semibold text-lg text-on-surface-variant">
-                Published Lessons
+                Assigned Activities
               </h2>
               <p className="font-body text-sm text-on-surface-variant">
                 Active speech modules
@@ -144,7 +141,7 @@ export function TeacherDashboardPage({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {recentStudents.map((stu) => (
+            {students.slice(0, 4).map((stu) => (
               <button
                 key={stu.id}
                 type="button"

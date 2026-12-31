@@ -6,7 +6,6 @@ import {
   Award,
   ClipboardList,
   CloudOff,
-  Flame,
   Gamepad2,
   LogOut,
   Mic,
@@ -17,9 +16,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { AccessibilityPanel } from '../accessibility/AccessibilityPanel.tsx';
-import { useAccessibility } from '../accessibility/AccessibilityProvider.tsx';
 import { StudentAccessibilityBridge } from '../accessibility/StudentAccessibilityBridge.tsx';
-import type { AccessibilitySettings } from '../accessibility/types.ts';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { PracticeSession } from '../components/audio/PracticeSession.tsx';
 import type { PracticeSlotProps } from '../components/pronunciation/PracticeSlot.tsx';
@@ -32,10 +29,7 @@ import {
   getDashboardCache,
   saveDashboardCache,
 } from '../lib/offlineDb.ts';
-import {
-  ACTIVITY_TYPE_LABELS,
-  PronunciationApiError,
-} from '../lib/pronunciationApi.ts';
+import { PronunciationApiError } from '../lib/pronunciationApi.ts';
 import {
   OFFLINE_SYNC_CHANGED_EVENT,
   syncPendingAudioAttempts,
@@ -45,7 +39,6 @@ import { StudentRewardsView } from '../rewards/StudentRewardsView.tsx';
 import type {
   LearningActivity,
   PracticeAttempt,
-  StudentAccessMethod,
   StudentLessonActivity,
   StudentProfile,
 } from '../types.ts';
@@ -53,8 +46,6 @@ import type {
 interface StudentDashboardPageProps {
   token: string;
   initialStudent: StudentProfile;
-  accessMethod?: StudentAccessMethod;
-  assistedBy?: string;
   onLogout: () => void;
 }
 
@@ -121,8 +112,6 @@ function formatAttemptDisplay(clarityLabel: string, feedbackMessage: string) {
 export function StudentDashboardPage({
   token,
   initialStudent,
-  accessMethod,
-  assistedBy,
   onLogout,
 }: StudentDashboardPageProps) {
   const [student, setStudent] = useState<StudentProfile>(initialStudent);
@@ -130,6 +119,9 @@ export function StudentDashboardPage({
   const [activities, setActivities] = useState<LearningActivity[]>([]);
   const [attempts, setAttempts] = useState<PracticeAttempt[]>([]);
   const [activeTab, setActiveTab] = useState<StudentTab>('home');
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(
+    null,
+  );
   const [assignedTab, setAssignedTab] = useState<'todo' | 'finished'>('todo');
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
@@ -330,8 +322,17 @@ export function StudentDashboardPage({
     return () => window.clearInterval(timer);
   }, [isOffline, loadDashboard, loadLessons]);
 
-  const { settings: a11y } = useAccessibility();
-  const reducedMotion = a11y.reducedAnimation;
+  // Text size / contrast / motion are applied app-wide, live, by the M3 AccessibilityProvider
+  // (see StudentAccessibilityBridge below), so no per-page classes are needed here.
+  const reducedMotion = student.preferences.reducedMotion;
+
+  const selectedActivityIndex = selectedActivityId
+    ? activities.findIndex((a) => a.id === selectedActivityId)
+    : -1;
+  const selectedActivity =
+    selectedActivityIndex >= 0 ? activities[selectedActivityIndex] : null;
+  const hasNextWord =
+    selectedActivityIndex >= 0 && selectedActivityIndex < activities.length - 1;
 
   const { unsolvedLessons, solvedLessons } = useMemo(() => {
     const practisedWords = new Set(
@@ -350,49 +351,30 @@ export function StudentDashboardPage({
     return { unsolvedLessons: todo, solvedLessons: finished };
   }, [attempts, lessons]);
 
-  const completedWords = student.wordsCompletedToday ?? 0;
-  const totalGoalWords = student.dailyGoalWords > 0 ? student.dailyGoalWords : 3;
+  const completedWords =
+    lessons.length > 0 ? solvedLessons.length : student.wordsCompletedToday;
+  const totalGoalWords =
+    lessons.length > 0 ? lessons.length : student.dailyGoalWords;
   const goalPct =
     totalGoalWords > 0
       ? Math.min(100, Math.round((completedWords / totalGoalWords) * 100))
       : 0;
-  const dailyGoalReached = completedWords >= totalGoalWords;
-  const currentStreak = student.currentStreak ?? 0;
-  const longestStreak = Math.max(student.longestStreak ?? 0, currentStreak);
 
-  const handleOpenPlanActivity = useCallback(
-    (activityId: string) => {
-      const match = lessons.find((l) => l.id === activityId);
-      if (match) {
-        setOpenLesson(match);
-      } else {
-        setActiveTab('activities');
-      }
-    },
-    [lessons],
-  );
-
-  const handleAccessibilitySynced = useCallback((next: AccessibilitySettings) => {
-    setStudent((prev) => ({
-      ...prev,
-      preferences: {
-        ...prev.preferences,
-        textSize:
-          next.textSize === 'extra-large'
-            ? 'Extra Large'
-            : next.textSize === 'normal'
-              ? 'Standard'
-              : 'Large (Recommended)',
-        audioSpeed: next.audioSpeed,
-        soundEnabled: next.soundEnabled,
-        highContrast: next.highContrast,
-        reducedMotion: next.reducedAnimation,
-        textToSpeechEnabled: next.textToSpeechEnabled,
-        preferredAudioMode: next.preferredAudioMode,
-        fontScale: next.fontScale,
-      },
-    }));
+  const handleOpenActivity = useCallback((activityId: string) => {
+    setSelectedActivityId(activityId);
+    setActiveTab('practise');
   }, []);
+
+  const handleNextWord = useCallback(() => {
+    if (
+      selectedActivityIndex >= 0 &&
+      selectedActivityIndex < activities.length - 1
+    ) {
+      setSelectedActivityId(activities[selectedActivityIndex + 1].id);
+    } else {
+      setSelectedActivityId(null);
+    }
+  }, [activities, selectedActivityIndex]);
 
   const handleAttemptCompleted = useCallback(
     (updatedStudent: StudentProfile) => {
@@ -460,24 +442,6 @@ export function StudentDashboardPage({
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       <StudentAccessibilityBridge token={token} student={initialStudent} />
-      {accessMethod === 'TEACHER_ASSISTED' ? (
-        <div
-          role="status"
-          className="bg-tertiary-container text-on-tertiary-container border-b border-outline-variant px-4 md:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3"
-        >
-          <p className="font-headline font-bold text-sm">
-            Teacher-Assisted Session{assistedBy ? ` · Guided by ${assistedBy}` : ''}
-          </p>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-4 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant font-headline font-bold text-xs hover:opacity-90 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Return to Teacher Portal</span>
-          </button>
-        </div>
-      ) : null}
       {/* Simple Child-Friendly Top Bar */}
       <header className="bg-surface-container-lowest border-b border-outline-variant px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
@@ -624,8 +588,8 @@ export function StudentDashboardPage({
           </div>
         )}
 
-        {/* Stars, Badges, Today's Goal & Daily Goal Streak */}
-        <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-center">
+        {/* Stars, Badges & Daily Progress */}
+        <section className="bg-surface-container-lowest border-2 border-outline-variant rounded-3xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-warning-container text-warning shrink-0">
               <Star className="w-7 h-7 fill-current" aria-hidden="true" />
@@ -635,9 +599,7 @@ export function StudentDashboardPage({
                 {student.stars} Stars
               </p>
               <p className="font-body text-sm text-on-surface-variant">
-                {student.stars > 0
-                  ? 'Keep practising to earn more!'
-                  : 'Start practising to earn stars'}
+                Start practising to earn stars
               </p>
             </div>
           </div>
@@ -655,6 +617,7 @@ export function StudentDashboardPage({
                 type="button"
                 onClick={() => {
                   setOpenLesson(null);
+                  setSelectedActivityId(null);
                   setActiveTab('rewards');
                 }}
                 className="inline-flex items-center gap-1 font-headline font-bold text-sm text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary cursor-pointer"
@@ -669,48 +632,14 @@ export function StudentDashboardPage({
             <div className="flex justify-between font-headline font-bold text-sm text-on-surface">
               <span>Today&apos;s Goal</span>
               <span className="tabular-nums">
-                {Math.min(completedWords, totalGoalWords)} / {totalGoalWords} Words
+                {completedWords} / {totalGoalWords} Words
               </span>
             </div>
             <div className="w-full h-4 rounded-full bg-surface-container-high overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${
-                  dailyGoalReached ? 'bg-success' : 'bg-primary'
-                }`}
+                className="h-full bg-primary rounded-full transition-all"
                 style={{ width: `${goalPct}%` }}
               />
-            </div>
-            <p className="font-body text-xs text-on-surface-variant">
-              {dailyGoalReached
-                ? 'Daily goal complete! Great work today!'
-                : `${Math.max(0, totalGoalWords - completedWords)} more ${totalGoalWords - completedWords === 1 ? 'word' : 'words'} to complete today's goal`}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span
-              className={`inline-flex items-center justify-center w-14 h-14 rounded-full shrink-0 ${
-                currentStreak > 0
-                  ? 'bg-tertiary-container text-tertiary'
-                  : 'bg-surface-container-high text-on-surface-variant'
-              }`}
-            >
-              <Flame
-                className={`w-7 h-7 ${currentStreak > 0 ? 'fill-current' : ''}`}
-                aria-hidden="true"
-              />
-            </span>
-            <div>
-              <p
-                className="font-headline font-bold text-2xl text-on-surface tabular-nums"
-                data-testid="daily-streak"
-              >
-                {currentStreak} {currentStreak === 1 ? 'Day' : 'Days'}
-              </p>
-              <p className="font-body text-sm text-on-surface-variant">
-                Daily Goal Streak
-                {longestStreak > 0 ? ` · Best: ${longestStreak}` : ''}
-              </p>
             </div>
           </div>
         </section>
@@ -811,7 +740,6 @@ export function StudentDashboardPage({
                   token={token}
                   studentId={initialStudent.id}
                   attempts={attempts}
-                  onOpenActivity={handleOpenPlanActivity}
                 />
               ) : (
                 <div className="flex flex-col gap-6">
@@ -824,11 +752,36 @@ export function StudentDashboardPage({
                     role="Student"
                     token={token}
                     studentId={initialStudent.id}
-                    onSettingsChanged={handleAccessibilitySynced}
                   />
                 </div>
               )}
             </section>
+          </>
+        ) : activeTab === 'practise' && selectedActivity ? (
+          <>
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedActivityId(null);
+                  setActiveTab('home');
+                }}
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Back to Student Menu</span>
+              </button>
+            </div>
+            <PracticeSession
+              token={token}
+              activity={selectedActivity}
+              student={student}
+              isOffline={isOffline}
+              hasNextWord={hasNextWord}
+              onBack={() => setSelectedActivityId(null)}
+              onNextWord={handleNextWord}
+              onAttemptCompleted={handleAttemptCompleted}
+            />
           </>
         ) : activeTab === 'practise' && lessons.length > 0 ? (
           <>
@@ -869,7 +822,7 @@ export function StudentDashboardPage({
                       <div className="flex flex-col gap-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-headline font-bold text-xs">
-                            {ACTIVITY_TYPE_LABELS[lesson.activityType] ?? lesson.activityType}
+                            {lesson.activityType}
                           </span>
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-headline font-bold text-xs ${
@@ -1090,7 +1043,10 @@ export function StudentDashboardPage({
             <div>
               <button
                 type="button"
-                onClick={() => setActiveTab('home')}
+                onClick={() => {
+                  setSelectedActivityId(null);
+                  setActiveTab('home');
+                }}
                 className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-headline font-bold text-sm hover:bg-primary-container cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />

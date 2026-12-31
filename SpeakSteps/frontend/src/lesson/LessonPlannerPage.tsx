@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, FolderOpen, Pencil, Plus, Trash2, User, Users } from 'lucide-react';
-import type { LessonPlanStatus } from '../types.ts';
+import { ArrowLeft, ChevronRight, FolderOpen, Pencil, Plus, Trash2, User, Users } from 'lucide-react';
 import {
   lessonApi,
   type ActivitySummary,
@@ -107,35 +106,11 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
 
   const renderPlanCard = (p: LessonPlan, returnStudentId?: string) => {
     const targetLabels = (p.assignments ?? []).map((a) => a.targetName);
-    const scheduleText =
-      p.startDate || p.endDate
-        ? [
-            p.startDate ? new Date(p.startDate).toLocaleDateString() : 'Open start',
-            p.endDate ? new Date(p.endDate).toLocaleDateString() : 'Open end',
-          ].join(' – ')
-        : null;
     return (
       <li key={p.id} className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-headline font-bold text-xl">{p.title}</h3>
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-headline font-bold text-xs ${
-                  p.status === 'DRAFT'
-                    ? 'bg-warning-container text-on-warning-container'
-                    : 'bg-success-container text-on-success-container'
-                }`}
-              >
-                {p.status === 'DRAFT' ? (
-                  'Draft'
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Published
-                  </>
-                )}
-              </span>
-            </div>
+            <h3 className="font-headline font-bold text-xl">{p.title}</h3>
             {p.description ? <p className="font-body text-sm text-on-surface-variant">{p.description}</p> : null}
           </div>
           {targetLabels.length > 0 ? (
@@ -153,15 +128,8 @@ export function LessonPlannerPage({ token, students, classes }: Props) {
             <strong className="font-headline text-on-surface">Goal:</strong> {p.goals}
           </p>
         ) : null}
-        <p className="font-body text-sm text-on-surface-variant flex flex-wrap items-center gap-2">
-          <span>
-            {p.activityIds.length} activit{p.activityIds.length === 1 ? 'y' : 'ies'}
-          </span>
-          {scheduleText ? (
-            <span className="inline-flex items-center gap-1">
-              · <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> {scheduleText}
-            </span>
-          ) : null}
+        <p className="font-body text-sm text-on-surface-variant">
+          {p.activityIds.length} activit{p.activityIds.length === 1 ? 'y' : 'ies'}
           {(p.assignments ?? []).some((a) => a.dueDate)
             ? ` · Due ${new Date(
                 (p.assignments ?? []).find((a) => a.dueDate)!.dueDate!,
@@ -383,9 +351,6 @@ function PlanEditor({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [goals, setGoals] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [status, setStatus] = useState<LessonPlanStatus>('PUBLISHED');
   const [selected, setSelected] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<ActivitySummary[]>([]);
   const [assignments, setAssignments] = useState<PlanAssignment[]>([]);
@@ -410,9 +375,6 @@ function PlanEditor({
           setTitle(plan.title);
           setDescription(plan.description);
           setGoals(plan.goals);
-          setStartDate(plan.startDate ? plan.startDate.slice(0, 10) : '');
-          setEndDate(plan.endDate ? plan.endDate.slice(0, 10) : '');
-          setStatus(plan.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED');
           setSelected(plan.activityIds);
           setAssignments(a);
         }
@@ -437,15 +399,7 @@ function PlanEditor({
     setSaving(true);
     setFieldErrors({});
     setMessage(null);
-    const input = {
-      title,
-      description,
-      goals,
-      activityIds: selected,
-      startDate: startDate || null,
-      endDate: endDate || null,
-      status,
-    };
+    const input = { title, description, goals, activityIds: selected };
     try {
       if (planId) {
         await lessonApi.update(token, planId, input);
@@ -532,40 +486,6 @@ function PlanEditor({
           Learning goals
           <textarea className={field} rows={2} value={goals} onChange={(e) => setGoals(e.target.value)} />
         </label>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1 font-headline font-bold text-sm">
-            Schedule start date (optional)
-            <input
-              type="date"
-              className={field}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-            {fieldErrors.startDate ? <span className="text-error font-body text-sm">{fieldErrors.startDate}</span> : null}
-          </label>
-          <label className="flex flex-col gap-1 font-headline font-bold text-sm">
-            Schedule end date (optional)
-            <input
-              type="date"
-              className={field}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-            {fieldErrors.endDate ? <span className="text-error font-body text-sm">{fieldErrors.endDate}</span> : null}
-          </label>
-          <label className="flex flex-col gap-1 font-headline font-bold text-sm">
-            Plan status
-            <select
-              className={field}
-              value={status}
-              onChange={(e) => setStatus(e.target.value as LessonPlanStatus)}
-            >
-              <option value="PUBLISHED">Published (visible to assigned students)</option>
-              <option value="DRAFT">Draft (hidden from students)</option>
-            </select>
-          </label>
-        </div>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="font-headline font-bold text-sm mb-1">Activities ({selected.length} selected)</legend>

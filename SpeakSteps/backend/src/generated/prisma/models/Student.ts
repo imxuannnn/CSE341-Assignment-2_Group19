@@ -31,9 +31,6 @@ export type StudentAvgAggregateOutputType = {
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
-  currentStreak: number | null
-  longestStreak: number | null
-  prefFontScale: number | null
 }
 
 export type StudentSumAggregateOutputType = {
@@ -41,9 +38,6 @@ export type StudentSumAggregateOutputType = {
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
-  currentStreak: number | null
-  longestStreak: number | null
-  prefFontScale: number | null
 }
 
 export type StudentMinAggregateOutputType = {
@@ -64,10 +58,6 @@ export type StudentMinAggregateOutputType = {
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
-  dailyGoalDate: string | null
-  currentStreak: number | null
-  longestStreak: number | null
-  lastGoalCompletedDate: string | null
   createdAt: Date | null
   lastAccessedAt: Date | null
   prefTextSize: string | null
@@ -75,12 +65,6 @@ export type StudentMinAggregateOutputType = {
   prefSoundEnabled: boolean | null
   prefHighContrast: boolean | null
   prefReducedMotion: boolean | null
-  prefTextToSpeech: boolean | null
-  prefAudioMode: string | null
-  prefFontScale: number | null
-  learningLevel: string | null
-  individualGoals: string | null
-  accessMethod: string | null
 }
 
 export type StudentMaxAggregateOutputType = {
@@ -101,10 +85,6 @@ export type StudentMaxAggregateOutputType = {
   stars: number | null
   dailyGoalWords: number | null
   wordsCompletedToday: number | null
-  dailyGoalDate: string | null
-  currentStreak: number | null
-  longestStreak: number | null
-  lastGoalCompletedDate: string | null
   createdAt: Date | null
   lastAccessedAt: Date | null
   prefTextSize: string | null
@@ -112,12 +92,6 @@ export type StudentMaxAggregateOutputType = {
   prefSoundEnabled: boolean | null
   prefHighContrast: boolean | null
   prefReducedMotion: boolean | null
-  prefTextToSpeech: boolean | null
-  prefAudioMode: string | null
-  prefFontScale: number | null
-  learningLevel: string | null
-  individualGoals: string | null
-  accessMethod: string | null
 }
 
 export type StudentCountAggregateOutputType = {
@@ -139,10 +113,6 @@ export type StudentCountAggregateOutputType = {
   badges: number
   dailyGoalWords: number
   wordsCompletedToday: number
-  dailyGoalDate: number
-  currentStreak: number
-  longestStreak: number
-  lastGoalCompletedDate: number
   createdAt: number
   lastAccessedAt: number
   prefTextSize: number
@@ -150,12 +120,6 @@ export type StudentCountAggregateOutputType = {
   prefSoundEnabled: number
   prefHighContrast: number
   prefReducedMotion: number
-  prefTextToSpeech: number
-  prefAudioMode: number
-  prefFontScale: number
-  learningLevel: number
-  individualGoals: number
-  accessMethod: number
   _all: number
 }
 
@@ -165,9 +129,6 @@ export type StudentAvgAggregateInputType = {
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
-  currentStreak?: true
-  longestStreak?: true
-  prefFontScale?: true
 }
 
 export type StudentSumAggregateInputType = {
@@ -175,9 +136,6 @@ export type StudentSumAggregateInputType = {
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
-  currentStreak?: true
-  longestStreak?: true
-  prefFontScale?: true
 }
 
 export type StudentMinAggregateInputType = {
@@ -198,10 +156,6 @@ export type StudentMinAggregateInputType = {
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
-  dailyGoalDate?: true
-  currentStreak?: true
-  longestStreak?: true
-  lastGoalCompletedDate?: true
   createdAt?: true
   lastAccessedAt?: true
   prefTextSize?: true
@@ -209,12 +163,6 @@ export type StudentMinAggregateInputType = {
   prefSoundEnabled?: true
   prefHighContrast?: true
   prefReducedMotion?: true
-  prefTextToSpeech?: true
-  prefAudioMode?: true
-  prefFontScale?: true
-  learningLevel?: true
-  individualGoals?: true
-  accessMethod?: true
 }
 
 export type StudentMaxAggregateInputType = {
@@ -235,10 +183,6 @@ export type StudentMaxAggregateInputType = {
   stars?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
-  dailyGoalDate?: true
-  currentStreak?: true
-  longestStreak?: true
-  lastGoalCompletedDate?: true
   createdAt?: true
   lastAccessedAt?: true
   prefTextSize?: true
@@ -246,12 +190,6 @@ export type StudentMaxAggregateInputType = {
   prefSoundEnabled?: true
   prefHighContrast?: true
   prefReducedMotion?: true
-  prefTextToSpeech?: true
-  prefAudioMode?: true
-  prefFontScale?: true
-  learningLevel?: true
-  individualGoals?: true
-  accessMethod?: true
 }
 
 export type StudentCountAggregateInputType = {
@@ -273,10 +211,6 @@ export type StudentCountAggregateInputType = {
   badges?: true
   dailyGoalWords?: true
   wordsCompletedToday?: true
-  dailyGoalDate?: true
-  currentStreak?: true
-  longestStreak?: true
-  lastGoalCompletedDate?: true
   createdAt?: true
   lastAccessedAt?: true
   prefTextSize?: true
@@ -284,12 +218,6 @@ export type StudentCountAggregateInputType = {
   prefSoundEnabled?: true
   prefHighContrast?: true
   prefReducedMotion?: true
-  prefTextToSpeech?: true
-  prefAudioMode?: true
-  prefFontScale?: true
-  learningLevel?: true
-  individualGoals?: true
-  accessMethod?: true
   _all?: true
 }
 
@@ -398,10 +326,6 @@ export type StudentGroupByOutputType = {
   badges: string[]
   dailyGoalWords: number
   wordsCompletedToday: number
-  dailyGoalDate: string
-  currentStreak: number
-  longestStreak: number
-  lastGoalCompletedDate: string
   createdAt: Date
   lastAccessedAt: Date
   prefTextSize: string
@@ -409,12 +333,6 @@ export type StudentGroupByOutputType = {
   prefSoundEnabled: boolean
   prefHighContrast: boolean
   prefReducedMotion: boolean
-  prefTextToSpeech: boolean
-  prefAudioMode: string
-  prefFontScale: number
-  learningLevel: string
-  individualGoals: string
-  accessMethod: string
   _count: StudentCountAggregateOutputType | null
   _avg: StudentAvgAggregateOutputType | null
   _sum: StudentSumAggregateOutputType | null
@@ -459,10 +377,6 @@ export type StudentWhereInput = {
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntFilter<"Student"> | number
   wordsCompletedToday?: Prisma.IntFilter<"Student"> | number
-  dailyGoalDate?: Prisma.StringFilter<"Student"> | string
-  currentStreak?: Prisma.IntFilter<"Student"> | number
-  longestStreak?: Prisma.IntFilter<"Student"> | number
-  lastGoalCompletedDate?: Prisma.StringFilter<"Student"> | string
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   lastAccessedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   prefTextSize?: Prisma.StringFilter<"Student"> | string
@@ -470,12 +384,6 @@ export type StudentWhereInput = {
   prefSoundEnabled?: Prisma.BoolFilter<"Student"> | boolean
   prefHighContrast?: Prisma.BoolFilter<"Student"> | boolean
   prefReducedMotion?: Prisma.BoolFilter<"Student"> | boolean
-  prefTextToSpeech?: Prisma.BoolFilter<"Student"> | boolean
-  prefAudioMode?: Prisma.StringFilter<"Student"> | string
-  prefFontScale?: Prisma.FloatFilter<"Student"> | number
-  learningLevel?: Prisma.StringFilter<"Student"> | string
-  individualGoals?: Prisma.StringFilter<"Student"> | string
-  accessMethod?: Prisma.StringFilter<"Student"> | string
 }
 
 export type StudentOrderByWithRelationInput = {
@@ -497,10 +405,6 @@ export type StudentOrderByWithRelationInput = {
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  dailyGoalDate?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  lastGoalCompletedDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   lastAccessedAt?: Prisma.SortOrder
   prefTextSize?: Prisma.SortOrder
@@ -508,12 +412,6 @@ export type StudentOrderByWithRelationInput = {
   prefSoundEnabled?: Prisma.SortOrder
   prefHighContrast?: Prisma.SortOrder
   prefReducedMotion?: Prisma.SortOrder
-  prefTextToSpeech?: Prisma.SortOrder
-  prefAudioMode?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
-  learningLevel?: Prisma.SortOrder
-  individualGoals?: Prisma.SortOrder
-  accessMethod?: Prisma.SortOrder
 }
 
 export type StudentWhereUniqueInput = Prisma.AtLeast<{
@@ -538,10 +436,6 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntFilter<"Student"> | number
   wordsCompletedToday?: Prisma.IntFilter<"Student"> | number
-  dailyGoalDate?: Prisma.StringFilter<"Student"> | string
-  currentStreak?: Prisma.IntFilter<"Student"> | number
-  longestStreak?: Prisma.IntFilter<"Student"> | number
-  lastGoalCompletedDate?: Prisma.StringFilter<"Student"> | string
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   lastAccessedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   prefTextSize?: Prisma.StringFilter<"Student"> | string
@@ -549,12 +443,6 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   prefSoundEnabled?: Prisma.BoolFilter<"Student"> | boolean
   prefHighContrast?: Prisma.BoolFilter<"Student"> | boolean
   prefReducedMotion?: Prisma.BoolFilter<"Student"> | boolean
-  prefTextToSpeech?: Prisma.BoolFilter<"Student"> | boolean
-  prefAudioMode?: Prisma.StringFilter<"Student"> | string
-  prefFontScale?: Prisma.FloatFilter<"Student"> | number
-  learningLevel?: Prisma.StringFilter<"Student"> | string
-  individualGoals?: Prisma.StringFilter<"Student"> | string
-  accessMethod?: Prisma.StringFilter<"Student"> | string
 }, "id" | "studentId">
 
 export type StudentOrderByWithAggregationInput = {
@@ -576,10 +464,6 @@ export type StudentOrderByWithAggregationInput = {
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  dailyGoalDate?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  lastGoalCompletedDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   lastAccessedAt?: Prisma.SortOrder
   prefTextSize?: Prisma.SortOrder
@@ -587,12 +471,6 @@ export type StudentOrderByWithAggregationInput = {
   prefSoundEnabled?: Prisma.SortOrder
   prefHighContrast?: Prisma.SortOrder
   prefReducedMotion?: Prisma.SortOrder
-  prefTextToSpeech?: Prisma.SortOrder
-  prefAudioMode?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
-  learningLevel?: Prisma.SortOrder
-  individualGoals?: Prisma.SortOrder
-  accessMethod?: Prisma.SortOrder
   _count?: Prisma.StudentCountOrderByAggregateInput
   _avg?: Prisma.StudentAvgOrderByAggregateInput
   _max?: Prisma.StudentMaxOrderByAggregateInput
@@ -622,10 +500,6 @@ export type StudentScalarWhereWithAggregatesInput = {
   badges?: Prisma.StringNullableListFilter<"Student">
   dailyGoalWords?: Prisma.IntWithAggregatesFilter<"Student"> | number
   wordsCompletedToday?: Prisma.IntWithAggregatesFilter<"Student"> | number
-  dailyGoalDate?: Prisma.StringWithAggregatesFilter<"Student"> | string
-  currentStreak?: Prisma.IntWithAggregatesFilter<"Student"> | number
-  longestStreak?: Prisma.IntWithAggregatesFilter<"Student"> | number
-  lastGoalCompletedDate?: Prisma.StringWithAggregatesFilter<"Student"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
   lastAccessedAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
   prefTextSize?: Prisma.StringWithAggregatesFilter<"Student"> | string
@@ -633,12 +507,6 @@ export type StudentScalarWhereWithAggregatesInput = {
   prefSoundEnabled?: Prisma.BoolWithAggregatesFilter<"Student"> | boolean
   prefHighContrast?: Prisma.BoolWithAggregatesFilter<"Student"> | boolean
   prefReducedMotion?: Prisma.BoolWithAggregatesFilter<"Student"> | boolean
-  prefTextToSpeech?: Prisma.BoolWithAggregatesFilter<"Student"> | boolean
-  prefAudioMode?: Prisma.StringWithAggregatesFilter<"Student"> | string
-  prefFontScale?: Prisma.FloatWithAggregatesFilter<"Student"> | number
-  learningLevel?: Prisma.StringWithAggregatesFilter<"Student"> | string
-  individualGoals?: Prisma.StringWithAggregatesFilter<"Student"> | string
-  accessMethod?: Prisma.StringWithAggregatesFilter<"Student"> | string
 }
 
 export type StudentCreateInput = {
@@ -660,10 +528,6 @@ export type StudentCreateInput = {
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
   wordsCompletedToday?: number
-  dailyGoalDate?: string
-  currentStreak?: number
-  longestStreak?: number
-  lastGoalCompletedDate?: string
   createdAt?: Date | string
   lastAccessedAt?: Date | string
   prefTextSize?: string
@@ -671,12 +535,6 @@ export type StudentCreateInput = {
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: string
-  prefFontScale?: number
-  learningLevel?: string
-  individualGoals?: string
-  accessMethod?: string
 }
 
 export type StudentUncheckedCreateInput = {
@@ -698,10 +556,6 @@ export type StudentUncheckedCreateInput = {
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
   wordsCompletedToday?: number
-  dailyGoalDate?: string
-  currentStreak?: number
-  longestStreak?: number
-  lastGoalCompletedDate?: string
   createdAt?: Date | string
   lastAccessedAt?: Date | string
   prefTextSize?: string
@@ -709,12 +563,6 @@ export type StudentUncheckedCreateInput = {
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: string
-  prefFontScale?: number
-  learningLevel?: string
-  individualGoals?: string
-  accessMethod?: string
 }
 
 export type StudentUpdateInput = {
@@ -736,10 +584,6 @@ export type StudentUpdateInput = {
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
   wordsCompletedToday?: Prisma.IntFieldUpdateOperationsInput | number
-  dailyGoalDate?: Prisma.StringFieldUpdateOperationsInput | string
-  currentStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  longestStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  lastGoalCompletedDate?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastAccessedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   prefTextSize?: Prisma.StringFieldUpdateOperationsInput | string
@@ -747,12 +591,6 @@ export type StudentUpdateInput = {
   prefSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefHighContrast?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefReducedMotion?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefTextToSpeech?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefAudioMode?: Prisma.StringFieldUpdateOperationsInput | string
-  prefFontScale?: Prisma.FloatFieldUpdateOperationsInput | number
-  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
-  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
-  accessMethod?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type StudentUncheckedUpdateInput = {
@@ -774,10 +612,6 @@ export type StudentUncheckedUpdateInput = {
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
   wordsCompletedToday?: Prisma.IntFieldUpdateOperationsInput | number
-  dailyGoalDate?: Prisma.StringFieldUpdateOperationsInput | string
-  currentStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  longestStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  lastGoalCompletedDate?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastAccessedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   prefTextSize?: Prisma.StringFieldUpdateOperationsInput | string
@@ -785,12 +619,6 @@ export type StudentUncheckedUpdateInput = {
   prefSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefHighContrast?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefReducedMotion?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefTextToSpeech?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefAudioMode?: Prisma.StringFieldUpdateOperationsInput | string
-  prefFontScale?: Prisma.FloatFieldUpdateOperationsInput | number
-  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
-  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
-  accessMethod?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type StudentCreateManyInput = {
@@ -812,10 +640,6 @@ export type StudentCreateManyInput = {
   badges?: Prisma.StudentCreatebadgesInput | string[]
   dailyGoalWords?: number
   wordsCompletedToday?: number
-  dailyGoalDate?: string
-  currentStreak?: number
-  longestStreak?: number
-  lastGoalCompletedDate?: string
   createdAt?: Date | string
   lastAccessedAt?: Date | string
   prefTextSize?: string
@@ -823,12 +647,6 @@ export type StudentCreateManyInput = {
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: string
-  prefFontScale?: number
-  learningLevel?: string
-  individualGoals?: string
-  accessMethod?: string
 }
 
 export type StudentUpdateManyMutationInput = {
@@ -850,10 +668,6 @@ export type StudentUpdateManyMutationInput = {
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
   wordsCompletedToday?: Prisma.IntFieldUpdateOperationsInput | number
-  dailyGoalDate?: Prisma.StringFieldUpdateOperationsInput | string
-  currentStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  longestStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  lastGoalCompletedDate?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastAccessedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   prefTextSize?: Prisma.StringFieldUpdateOperationsInput | string
@@ -861,12 +675,6 @@ export type StudentUpdateManyMutationInput = {
   prefSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefHighContrast?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefReducedMotion?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefTextToSpeech?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefAudioMode?: Prisma.StringFieldUpdateOperationsInput | string
-  prefFontScale?: Prisma.FloatFieldUpdateOperationsInput | number
-  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
-  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
-  accessMethod?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type StudentUncheckedUpdateManyInput = {
@@ -888,10 +696,6 @@ export type StudentUncheckedUpdateManyInput = {
   badges?: Prisma.StudentUpdatebadgesInput | string[]
   dailyGoalWords?: Prisma.IntFieldUpdateOperationsInput | number
   wordsCompletedToday?: Prisma.IntFieldUpdateOperationsInput | number
-  dailyGoalDate?: Prisma.StringFieldUpdateOperationsInput | string
-  currentStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  longestStreak?: Prisma.IntFieldUpdateOperationsInput | number
-  lastGoalCompletedDate?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastAccessedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   prefTextSize?: Prisma.StringFieldUpdateOperationsInput | string
@@ -899,12 +703,6 @@ export type StudentUncheckedUpdateManyInput = {
   prefSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefHighContrast?: Prisma.BoolFieldUpdateOperationsInput | boolean
   prefReducedMotion?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefTextToSpeech?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  prefAudioMode?: Prisma.StringFieldUpdateOperationsInput | string
-  prefFontScale?: Prisma.FloatFieldUpdateOperationsInput | number
-  learningLevel?: Prisma.StringFieldUpdateOperationsInput | string
-  individualGoals?: Prisma.StringFieldUpdateOperationsInput | string
-  accessMethod?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 export type StudentCountOrderByAggregateInput = {
@@ -926,10 +724,6 @@ export type StudentCountOrderByAggregateInput = {
   badges?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  dailyGoalDate?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  lastGoalCompletedDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   lastAccessedAt?: Prisma.SortOrder
   prefTextSize?: Prisma.SortOrder
@@ -937,12 +731,6 @@ export type StudentCountOrderByAggregateInput = {
   prefSoundEnabled?: Prisma.SortOrder
   prefHighContrast?: Prisma.SortOrder
   prefReducedMotion?: Prisma.SortOrder
-  prefTextToSpeech?: Prisma.SortOrder
-  prefAudioMode?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
-  learningLevel?: Prisma.SortOrder
-  individualGoals?: Prisma.SortOrder
-  accessMethod?: Prisma.SortOrder
 }
 
 export type StudentAvgOrderByAggregateInput = {
@@ -950,9 +738,6 @@ export type StudentAvgOrderByAggregateInput = {
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
 }
 
 export type StudentMaxOrderByAggregateInput = {
@@ -973,10 +758,6 @@ export type StudentMaxOrderByAggregateInput = {
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  dailyGoalDate?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  lastGoalCompletedDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   lastAccessedAt?: Prisma.SortOrder
   prefTextSize?: Prisma.SortOrder
@@ -984,12 +765,6 @@ export type StudentMaxOrderByAggregateInput = {
   prefSoundEnabled?: Prisma.SortOrder
   prefHighContrast?: Prisma.SortOrder
   prefReducedMotion?: Prisma.SortOrder
-  prefTextToSpeech?: Prisma.SortOrder
-  prefAudioMode?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
-  learningLevel?: Prisma.SortOrder
-  individualGoals?: Prisma.SortOrder
-  accessMethod?: Prisma.SortOrder
 }
 
 export type StudentMinOrderByAggregateInput = {
@@ -1010,10 +785,6 @@ export type StudentMinOrderByAggregateInput = {
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  dailyGoalDate?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  lastGoalCompletedDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   lastAccessedAt?: Prisma.SortOrder
   prefTextSize?: Prisma.SortOrder
@@ -1021,12 +792,6 @@ export type StudentMinOrderByAggregateInput = {
   prefSoundEnabled?: Prisma.SortOrder
   prefHighContrast?: Prisma.SortOrder
   prefReducedMotion?: Prisma.SortOrder
-  prefTextToSpeech?: Prisma.SortOrder
-  prefAudioMode?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
-  learningLevel?: Prisma.SortOrder
-  individualGoals?: Prisma.SortOrder
-  accessMethod?: Prisma.SortOrder
 }
 
 export type StudentSumOrderByAggregateInput = {
@@ -1034,9 +799,6 @@ export type StudentSumOrderByAggregateInput = {
   stars?: Prisma.SortOrder
   dailyGoalWords?: Prisma.SortOrder
   wordsCompletedToday?: Prisma.SortOrder
-  currentStreak?: Prisma.SortOrder
-  longestStreak?: Prisma.SortOrder
-  prefFontScale?: Prisma.SortOrder
 }
 
 export type StudentCreatebadgesInput = {
@@ -1068,14 +830,6 @@ export type StudentUpdatebadgesInput = {
   push?: string | string[]
 }
 
-export type FloatFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 
 
 export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1097,10 +851,6 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   badges?: boolean
   dailyGoalWords?: boolean
   wordsCompletedToday?: boolean
-  dailyGoalDate?: boolean
-  currentStreak?: boolean
-  longestStreak?: boolean
-  lastGoalCompletedDate?: boolean
   createdAt?: boolean
   lastAccessedAt?: boolean
   prefTextSize?: boolean
@@ -1108,12 +858,6 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: boolean
-  prefFontScale?: boolean
-  learningLevel?: boolean
-  individualGoals?: boolean
-  accessMethod?: boolean
 }, ExtArgs["result"]["student"]>
 
 export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1135,10 +879,6 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   badges?: boolean
   dailyGoalWords?: boolean
   wordsCompletedToday?: boolean
-  dailyGoalDate?: boolean
-  currentStreak?: boolean
-  longestStreak?: boolean
-  lastGoalCompletedDate?: boolean
   createdAt?: boolean
   lastAccessedAt?: boolean
   prefTextSize?: boolean
@@ -1146,12 +886,6 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: boolean
-  prefFontScale?: boolean
-  learningLevel?: boolean
-  individualGoals?: boolean
-  accessMethod?: boolean
 }, ExtArgs["result"]["student"]>
 
 export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1173,10 +907,6 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   badges?: boolean
   dailyGoalWords?: boolean
   wordsCompletedToday?: boolean
-  dailyGoalDate?: boolean
-  currentStreak?: boolean
-  longestStreak?: boolean
-  lastGoalCompletedDate?: boolean
   createdAt?: boolean
   lastAccessedAt?: boolean
   prefTextSize?: boolean
@@ -1184,12 +914,6 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: boolean
-  prefFontScale?: boolean
-  learningLevel?: boolean
-  individualGoals?: boolean
-  accessMethod?: boolean
 }, ExtArgs["result"]["student"]>
 
 export type StudentSelectScalar = {
@@ -1211,10 +935,6 @@ export type StudentSelectScalar = {
   badges?: boolean
   dailyGoalWords?: boolean
   wordsCompletedToday?: boolean
-  dailyGoalDate?: boolean
-  currentStreak?: boolean
-  longestStreak?: boolean
-  lastGoalCompletedDate?: boolean
   createdAt?: boolean
   lastAccessedAt?: boolean
   prefTextSize?: boolean
@@ -1222,15 +942,9 @@ export type StudentSelectScalar = {
   prefSoundEnabled?: boolean
   prefHighContrast?: boolean
   prefReducedMotion?: boolean
-  prefTextToSpeech?: boolean
-  prefAudioMode?: boolean
-  prefFontScale?: boolean
-  learningLevel?: boolean
-  individualGoals?: boolean
-  accessMethod?: boolean
 }
 
-export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "fullName" | "age" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "personalEmail" | "guardianContact" | "teacherNotes" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "dailyGoalDate" | "currentStreak" | "longestStreak" | "lastGoalCompletedDate" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion" | "prefTextToSpeech" | "prefAudioMode" | "prefFontScale" | "learningLevel" | "individualGoals" | "accessMethod", ExtArgs["result"]["student"]>
+export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "studentId" | "name" | "fullName" | "age" | "status" | "authReference" | "classId" | "avatar" | "pinSet" | "pinHash" | "personalEmail" | "guardianContact" | "teacherNotes" | "stars" | "badges" | "dailyGoalWords" | "wordsCompletedToday" | "createdAt" | "lastAccessedAt" | "prefTextSize" | "prefAudioSpeed" | "prefSoundEnabled" | "prefHighContrast" | "prefReducedMotion", ExtArgs["result"]["student"]>
 
 export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Student"
@@ -1254,10 +968,6 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     badges: string[]
     dailyGoalWords: number
     wordsCompletedToday: number
-    dailyGoalDate: string
-    currentStreak: number
-    longestStreak: number
-    lastGoalCompletedDate: string
     createdAt: Date
     lastAccessedAt: Date
     prefTextSize: string
@@ -1265,12 +975,6 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     prefSoundEnabled: boolean
     prefHighContrast: boolean
     prefReducedMotion: boolean
-    prefTextToSpeech: boolean
-    prefAudioMode: string
-    prefFontScale: number
-    learningLevel: string
-    individualGoals: string
-    accessMethod: string
   }, ExtArgs["result"]["student"]>
   composites: {}
 }
@@ -1712,10 +1416,6 @@ export interface StudentFieldRefs {
   readonly badges: Prisma.FieldRef<"Student", 'String[]'>
   readonly dailyGoalWords: Prisma.FieldRef<"Student", 'Int'>
   readonly wordsCompletedToday: Prisma.FieldRef<"Student", 'Int'>
-  readonly dailyGoalDate: Prisma.FieldRef<"Student", 'String'>
-  readonly currentStreak: Prisma.FieldRef<"Student", 'Int'>
-  readonly longestStreak: Prisma.FieldRef<"Student", 'Int'>
-  readonly lastGoalCompletedDate: Prisma.FieldRef<"Student", 'String'>
   readonly createdAt: Prisma.FieldRef<"Student", 'DateTime'>
   readonly lastAccessedAt: Prisma.FieldRef<"Student", 'DateTime'>
   readonly prefTextSize: Prisma.FieldRef<"Student", 'String'>
@@ -1723,12 +1423,6 @@ export interface StudentFieldRefs {
   readonly prefSoundEnabled: Prisma.FieldRef<"Student", 'Boolean'>
   readonly prefHighContrast: Prisma.FieldRef<"Student", 'Boolean'>
   readonly prefReducedMotion: Prisma.FieldRef<"Student", 'Boolean'>
-  readonly prefTextToSpeech: Prisma.FieldRef<"Student", 'Boolean'>
-  readonly prefAudioMode: Prisma.FieldRef<"Student", 'String'>
-  readonly prefFontScale: Prisma.FieldRef<"Student", 'Float'>
-  readonly learningLevel: Prisma.FieldRef<"Student", 'String'>
-  readonly individualGoals: Prisma.FieldRef<"Student", 'String'>
-  readonly accessMethod: Prisma.FieldRef<"Student", 'String'>
 }
     
 

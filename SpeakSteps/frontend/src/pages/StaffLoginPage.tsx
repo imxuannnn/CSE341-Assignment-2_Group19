@@ -35,6 +35,7 @@ export function StaffLoginPage({
   const [password, setPassword] = useState('');
   const [adminName, setAdminName] = useState('PPDK USM Administrator');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -380,13 +381,19 @@ export function StaffLoginPage({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-outline text-primary focus:ring-primary"
+                  />
+                  <span className="font-body text-sm text-on-surface-variant">Remember me</span>
+                </label>
                 <button
                   type="button"
-                  onClick={() => {
-                    setForgotEmail(email);
-                    setForgotOpen(true);
-                  }}
+                  onClick={() => setForgotOpen(true)}
                   className="font-body font-semibold text-sm text-primary hover:underline cursor-pointer"
                 >
                   Forgot password?
@@ -475,7 +482,7 @@ export function StaffLoginPage({
                   <input
                     type="email"
                     required
-                    value={forgotEmail}
+                    value={forgotEmail || email}
                     onChange={(e) => setForgotEmail(e.target.value)}
                     placeholder="e.g. ali@ppdk.usm.my"
                     className="min-h-[44px] px-4 rounded-xl border border-outline-variant text-sm"

@@ -32,8 +32,6 @@ export type LessonActivityMinAggregateOutputType = {
   difficultyLevel: string | null
   isPublished: boolean | null
   publishedAt: Date | null
-  approvedBy: string | null
-  approvedAt: Date | null
   createdBy: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -47,8 +45,6 @@ export type LessonActivityMaxAggregateOutputType = {
   difficultyLevel: string | null
   isPublished: boolean | null
   publishedAt: Date | null
-  approvedBy: string | null
-  approvedAt: Date | null
   createdBy: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -62,8 +58,6 @@ export type LessonActivityCountAggregateOutputType = {
   difficultyLevel: number
   isPublished: number
   publishedAt: number
-  approvedBy: number
-  approvedAt: number
   classIds: number
   createdBy: number
   createdAt: number
@@ -80,8 +74,6 @@ export type LessonActivityMinAggregateInputType = {
   difficultyLevel?: true
   isPublished?: true
   publishedAt?: true
-  approvedBy?: true
-  approvedAt?: true
   createdBy?: true
   createdAt?: true
   updatedAt?: true
@@ -95,8 +87,6 @@ export type LessonActivityMaxAggregateInputType = {
   difficultyLevel?: true
   isPublished?: true
   publishedAt?: true
-  approvedBy?: true
-  approvedAt?: true
   createdBy?: true
   createdAt?: true
   updatedAt?: true
@@ -110,8 +100,6 @@ export type LessonActivityCountAggregateInputType = {
   difficultyLevel?: true
   isPublished?: true
   publishedAt?: true
-  approvedBy?: true
-  approvedAt?: true
   classIds?: true
   createdBy?: true
   createdAt?: true
@@ -199,8 +187,6 @@ export type LessonActivityGroupByOutputType = {
   difficultyLevel: string
   isPublished: boolean
   publishedAt: Date | null
-  approvedBy: string | null
-  approvedAt: Date | null
   classIds: string[]
   createdBy: string
   createdAt: Date
@@ -236,8 +222,6 @@ export type LessonActivityWhereInput = {
   difficultyLevel?: Prisma.StringFilter<"LessonActivity"> | string
   isPublished?: Prisma.BoolFilter<"LessonActivity"> | boolean
   publishedAt?: Prisma.DateTimeNullableFilter<"LessonActivity"> | Date | string | null
-  approvedBy?: Prisma.UuidNullableFilter<"LessonActivity"> | string | null
-  approvedAt?: Prisma.DateTimeNullableFilter<"LessonActivity"> | Date | string | null
   classIds?: Prisma.StringNullableListFilter<"LessonActivity">
   createdBy?: Prisma.UuidFilter<"LessonActivity"> | string
   createdAt?: Prisma.DateTimeFilter<"LessonActivity"> | Date | string
@@ -253,8 +237,6 @@ export type LessonActivityOrderByWithRelationInput = {
   difficultyLevel?: Prisma.SortOrder
   isPublished?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvedBy?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   classIds?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -273,8 +255,6 @@ export type LessonActivityWhereUniqueInput = Prisma.AtLeast<{
   difficultyLevel?: Prisma.StringFilter<"LessonActivity"> | string
   isPublished?: Prisma.BoolFilter<"LessonActivity"> | boolean
   publishedAt?: Prisma.DateTimeNullableFilter<"LessonActivity"> | Date | string | null
-  approvedBy?: Prisma.UuidNullableFilter<"LessonActivity"> | string | null
-  approvedAt?: Prisma.DateTimeNullableFilter<"LessonActivity"> | Date | string | null
   classIds?: Prisma.StringNullableListFilter<"LessonActivity">
   createdBy?: Prisma.UuidFilter<"LessonActivity"> | string
   createdAt?: Prisma.DateTimeFilter<"LessonActivity"> | Date | string
@@ -290,8 +270,6 @@ export type LessonActivityOrderByWithAggregationInput = {
   difficultyLevel?: Prisma.SortOrder
   isPublished?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvedBy?: Prisma.SortOrderInput | Prisma.SortOrder
-  approvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   classIds?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -312,8 +290,6 @@ export type LessonActivityScalarWhereWithAggregatesInput = {
   difficultyLevel?: Prisma.StringWithAggregatesFilter<"LessonActivity"> | string
   isPublished?: Prisma.BoolWithAggregatesFilter<"LessonActivity"> | boolean
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"LessonActivity"> | Date | string | null
-  approvedBy?: Prisma.UuidNullableWithAggregatesFilter<"LessonActivity"> | string | null
-  approvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"LessonActivity"> | Date | string | null
   classIds?: Prisma.StringNullableListFilter<"LessonActivity">
   createdBy?: Prisma.UuidWithAggregatesFilter<"LessonActivity"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LessonActivity"> | Date | string
@@ -328,8 +304,6 @@ export type LessonActivityCreateInput = {
   difficultyLevel?: string
   isPublished?: boolean
   publishedAt?: Date | string | null
-  approvedBy?: string | null
-  approvedAt?: Date | string | null
   classIds?: Prisma.LessonActivityCreateclassIdsInput | string[]
   createdBy: string
   createdAt?: Date | string
@@ -345,8 +319,6 @@ export type LessonActivityUncheckedCreateInput = {
   difficultyLevel?: string
   isPublished?: boolean
   publishedAt?: Date | string | null
-  approvedBy?: string | null
-  approvedAt?: Date | string | null
   classIds?: Prisma.LessonActivityCreateclassIdsInput | string[]
   createdBy: string
   createdAt?: Date | string
@@ -362,8 +334,6 @@ export type LessonActivityUpdateInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -379,8 +349,6 @@ export type LessonActivityUncheckedUpdateInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -396,8 +364,6 @@ export type LessonActivityCreateManyInput = {
   difficultyLevel?: string
   isPublished?: boolean
   publishedAt?: Date | string | null
-  approvedBy?: string | null
-  approvedAt?: Date | string | null
   classIds?: Prisma.LessonActivityCreateclassIdsInput | string[]
   createdBy: string
   createdAt?: Date | string
@@ -412,8 +378,6 @@ export type LessonActivityUpdateManyMutationInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -428,8 +392,6 @@ export type LessonActivityUncheckedUpdateManyInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -444,8 +406,6 @@ export type LessonActivityCountOrderByAggregateInput = {
   difficultyLevel?: Prisma.SortOrder
   isPublished?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
-  approvedBy?: Prisma.SortOrder
-  approvedAt?: Prisma.SortOrder
   classIds?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -460,8 +420,6 @@ export type LessonActivityMaxOrderByAggregateInput = {
   difficultyLevel?: Prisma.SortOrder
   isPublished?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
-  approvedBy?: Prisma.SortOrder
-  approvedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -475,8 +433,6 @@ export type LessonActivityMinOrderByAggregateInput = {
   difficultyLevel?: Prisma.SortOrder
   isPublished?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
-  approvedBy?: Prisma.SortOrder
-  approvedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -493,10 +449,6 @@ export type LessonActivityCreateclassIdsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type LessonActivityUpdateclassIdsInput = {
@@ -526,8 +478,6 @@ export type LessonActivityCreateWithoutTargetsInput = {
   difficultyLevel?: string
   isPublished?: boolean
   publishedAt?: Date | string | null
-  approvedBy?: string | null
-  approvedAt?: Date | string | null
   classIds?: Prisma.LessonActivityCreateclassIdsInput | string[]
   createdBy: string
   createdAt?: Date | string
@@ -542,8 +492,6 @@ export type LessonActivityUncheckedCreateWithoutTargetsInput = {
   difficultyLevel?: string
   isPublished?: boolean
   publishedAt?: Date | string | null
-  approvedBy?: string | null
-  approvedAt?: Date | string | null
   classIds?: Prisma.LessonActivityCreateclassIdsInput | string[]
   createdBy: string
   createdAt?: Date | string
@@ -574,8 +522,6 @@ export type LessonActivityUpdateWithoutTargetsInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -590,8 +536,6 @@ export type LessonActivityUncheckedUpdateWithoutTargetsInput = {
   difficultyLevel?: Prisma.StringFieldUpdateOperationsInput | string
   isPublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   classIds?: Prisma.LessonActivityUpdateclassIdsInput | string[]
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -637,8 +581,6 @@ export type LessonActivitySelect<ExtArgs extends runtime.Types.Extensions.Intern
   difficultyLevel?: boolean
   isPublished?: boolean
   publishedAt?: boolean
-  approvedBy?: boolean
-  approvedAt?: boolean
   classIds?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -655,8 +597,6 @@ export type LessonActivitySelectCreateManyAndReturn<ExtArgs extends runtime.Type
   difficultyLevel?: boolean
   isPublished?: boolean
   publishedAt?: boolean
-  approvedBy?: boolean
-  approvedAt?: boolean
   classIds?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -671,8 +611,6 @@ export type LessonActivitySelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   difficultyLevel?: boolean
   isPublished?: boolean
   publishedAt?: boolean
-  approvedBy?: boolean
-  approvedAt?: boolean
   classIds?: boolean
   createdBy?: boolean
   createdAt?: boolean
@@ -687,15 +625,13 @@ export type LessonActivitySelectScalar = {
   difficultyLevel?: boolean
   isPublished?: boolean
   publishedAt?: boolean
-  approvedBy?: boolean
-  approvedAt?: boolean
   classIds?: boolean
   createdBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LessonActivityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "activityType" | "difficultyLevel" | "isPublished" | "publishedAt" | "approvedBy" | "approvedAt" | "classIds" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["lessonActivity"]>
+export type LessonActivityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "activityType" | "difficultyLevel" | "isPublished" | "publishedAt" | "classIds" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["lessonActivity"]>
 export type LessonActivityInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   targets?: boolean | Prisma.LessonActivity$targetsArgs<ExtArgs>
   _count?: boolean | Prisma.LessonActivityCountOutputTypeDefaultArgs<ExtArgs>
@@ -716,8 +652,6 @@ export type $LessonActivityPayload<ExtArgs extends runtime.Types.Extensions.Inte
     difficultyLevel: string
     isPublished: boolean
     publishedAt: Date | null
-    approvedBy: string | null
-    approvedAt: Date | null
     classIds: string[]
     createdBy: string
     createdAt: Date
@@ -1153,8 +1087,6 @@ export interface LessonActivityFieldRefs {
   readonly difficultyLevel: Prisma.FieldRef<"LessonActivity", 'String'>
   readonly isPublished: Prisma.FieldRef<"LessonActivity", 'Boolean'>
   readonly publishedAt: Prisma.FieldRef<"LessonActivity", 'DateTime'>
-  readonly approvedBy: Prisma.FieldRef<"LessonActivity", 'String'>
-  readonly approvedAt: Prisma.FieldRef<"LessonActivity", 'DateTime'>
   readonly classIds: Prisma.FieldRef<"LessonActivity", 'String[]'>
   readonly createdBy: Prisma.FieldRef<"LessonActivity", 'String'>
   readonly createdAt: Prisma.FieldRef<"LessonActivity", 'DateTime'>
