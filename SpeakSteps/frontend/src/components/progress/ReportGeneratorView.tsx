@@ -1522,13 +1522,8 @@ export function ReportGeneratorView({
                         </td>
                         <td className="border border-slate-300 px-2.5 py-2 text-slate-700">
                           <p>{ex.observation}</p>
-                          {ex.referenceAudioUrl || ex.studentAudioUrl ? (
+                          {ex.studentAudioUrl ? (
                             <div className="no-print flex flex-wrap items-center gap-1.5 mt-1.5">
-                              <InlineReportAudioButton
-                                audioUrl={ex.referenceAudioUrl}
-                                token={token}
-                                label="Model Audio"
-                              />
                               <InlineReportAudioButton
                                 audioUrl={ex.studentAudioUrl}
                                 token={token}

@@ -1,35 +1,23 @@
-import { apiFetch, ApiHttpError } from './api.ts';
+import { ApiHttpError } from './api.ts';
 import {
   submitAudioAttempt,
   type SubmitAudioAttemptResponse,
 } from './assessmentApi.ts';
 import {
   countPendingAttempts,
-  getPendingAttempts,
   getPendingAudioAttempts,
-  queuePendingAttempt,
   removePendingAttempt,
   savePendingAudioAttempt,
   updatePendingAttemptStatus,
   type PendingAudioAttempt,
 } from './offlineDb.ts';
-import type { StudentRewardsOverviewDto } from './rewardsApi.ts';
+import type { RewardSummary } from '../rewards/rewardsApi.ts';
 import type {
   AssessmentAttemptResponseDto,
-  PracticeAttempt,
   StudentProfile,
 } from '../types.ts';
 
 export const OFFLINE_SYNC_CHANGED_EVENT = 'speaksteps:pending-sync-changed';
-
-export interface FeedbackResponse {
-  attempt: PracticeAttempt;
-  student: StudentProfile;
-}
-
-export type SubmitAttemptResult =
-  | { queued: false; data: FeedbackResponse }
-  | { queued: true; pendingId: string };
 
 export interface SubmitAudioPronunciationParams {
   token: string;
@@ -63,7 +51,7 @@ export interface SyncPendingAudioResult {
   failedCount: number;
   remainingCount: number;
   latestStudent?: StudentProfile;
-  latestRewards?: StudentRewardsOverviewDto | null;
+  latestRewards?: RewardSummary | null;
 }
 
 function generateClientAttemptId(): string {
@@ -204,6 +192,7 @@ export async function submitAudioPronunciationAttempt(
       studentId: params.studentId,
       activityId: params.activityId,
       word: params.word,
+      phonetic: params.phonetic,
       locale,
       audioBlob: params.audioBlob,
       mimeType,
@@ -279,42 +268,9 @@ export async function syncPendingAudioAttempts(
     let syncedCount = 0;
     let failedCount = 0;
     let latestStudent: StudentProfile | undefined;
-    let latestRewards: StudentRewardsOverviewDto | null | undefined;
+    let latestRewards: RewardSummary | null | undefined;
 
-    // 1. Drain any legacy v1 text-only pending attempts if present
-    const legacyPending = await getPendingAttempts(studentId);
-    for (const legacyItem of legacyPending) {
-      try {
-        const res = await apiFetch<FeedbackResponse>(
-          '/api/student/pronunciation-feedback',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              activityId: legacyItem.activityId,
-              spokenText: legacyItem.spokenText,
-            }),
-          },
-          token,
-        );
-        await removePendingAttempt(legacyItem.id);
-        syncedCount += 1;
-        latestStudent = res.student;
-      } catch (err) {
-        if (isNetworkConnectivityError(err)) {
-          const remainingCount = await countPendingAttempts(studentId);
-          emitPendingSyncChanged(studentId);
-          return {
-            syncedCount,
-            failedCount,
-            remainingCount,
-            ...(latestStudent ? { latestStudent } : {}),
-          };
-        }
-        await removePendingAttempt(legacyItem.id);
-      }
-    }
-
-    // 2. Sequentially replay queued binary audio recordings with original clientAttemptId
+    // Sequentially replay queued binary audio recordings with original clientAttemptId
     const pendingAudio = await getPendingAudioAttempts(studentId);
     for (const item of pendingAudio) {
       try {
@@ -326,6 +282,7 @@ export async function syncPendingAudioAttempts(
           durationMs: item.durationMs,
           locale: item.locale,
           targetText: item.word,
+          targetPhoneme: item.phonetic,
         });
 
         const res = await submitAudioAttempt(token, formData);
@@ -375,55 +332,4 @@ export async function syncPendingAudioAttempts(
   } finally {
     activeSyncLocks.delete(studentId);
   }
-}
-
-/**
- * Legacy v1 text-only pronunciation attempt submission helper (kept for backwards compatibility).
- */
-export async function submitPronunciationAttempt(params: {
-  studentId: string;
-  activityId: string;
-  spokenText: string;
-  token: string;
-}): Promise<SubmitAttemptResult> {
-  const { studentId, activityId, spokenText, token } = params;
-
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    const queued = await queuePendingAttempt({ studentId, activityId, spokenText });
-    emitPendingSyncChanged(studentId);
-    return { queued: true, pendingId: queued.id };
-  }
-
-  try {
-    const data = await apiFetch<FeedbackResponse>(
-      '/api/student/pronunciation-feedback',
-      {
-        method: 'POST',
-        body: JSON.stringify({ activityId, spokenText }),
-      },
-      token,
-    );
-    return { queued: false, data };
-  } catch (err) {
-    if (isNetworkConnectivityError(err)) {
-      const queued = await queuePendingAttempt({ studentId, activityId, spokenText });
-      emitPendingSyncChanged(studentId);
-      return { queued: true, pendingId: queued.id };
-    }
-    throw err;
-  }
-}
-
-/**
- * Backwards-compatible wrapper that delegates to `syncPendingAudioAttempts`.
- */
-export async function syncPendingAttempts(
-  studentId: string,
-  token: string,
-): Promise<{ syncedCount: number; remainingCount: number }> {
-  const result = await syncPendingAudioAttempts(token, studentId);
-  return {
-    syncedCount: result.syncedCount,
-    remainingCount: result.remainingCount,
-  };
 }

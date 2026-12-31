@@ -988,7 +988,6 @@ export function createProgressRouter(deps: ProgressRouterDeps): Router {
   };
 
   router.post('/progress/reports/class/:classId/pdf', staffOnly, handleClassReportPdf);
-  router.get('/progress/reports/class/:classId/pdf', staffOnly, handleClassReportPdf);
 
   // Generate Individual Student Learning Progress Report JSON
   router.get(
@@ -1037,7 +1036,6 @@ export function createProgressRouter(deps: ProgressRouterDeps): Router {
   };
 
   router.post('/progress/reports/student/:studentId/pdf', staffOnly, handleIndividualReportPdf);
-  router.get('/progress/reports/student/:studentId/pdf', staffOnly, handleIndividualReportPdf);
 
   return router;
 }

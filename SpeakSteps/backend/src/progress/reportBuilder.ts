@@ -578,11 +578,10 @@ function buildCandidateActivities(
     const phonemes = Array.from(
       new Set(act.targetWords.flatMap((tw) => tokenizePhonemeSequence(tw.phonemes))),
     );
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(act.id);
     result.push({
       id: act.id,
       title: act.title,
-      source: isUuid ? 'lesson_activity' : 'learning_activity',
+      source: 'lesson_activity',
       activityType: act.activityType || 'WORD',
       category: act.category || 'Pronunciation',
       targetWords: act.targetWords.map((tw) => tw.word).filter(Boolean),

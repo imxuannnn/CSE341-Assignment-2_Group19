@@ -3,9 +3,13 @@ import type { AccessibilityRepository } from './routes.ts';
 
 const select = {
   prefTextSize: true,
+  prefAudioSpeed: true,
   prefHighContrast: true,
   prefReducedMotion: true,
   prefSoundEnabled: true,
+  prefTextToSpeech: true,
+  prefAudioMode: true,
+  prefFontScale: true,
 } as const;
 
 export function createPrismaAccessibilityRepository(

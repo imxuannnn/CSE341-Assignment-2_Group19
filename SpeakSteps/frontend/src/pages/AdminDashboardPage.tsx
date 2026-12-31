@@ -40,6 +40,7 @@ export function AdminDashboardPage({
 }: AdminDashboardPageProps) {
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [confirmResolve, setConfirmResolve] = useState<ActivityLogEntry | null>(null);
+  const [resolveError, setResolveError] = useState('');
   const teachers = staffUsers.filter((u) => u.role === 'Teacher');
   const activeTeachers = teachers.filter((t) => t.status === 'Active');
   const pendingTeachers = teachers.filter((t) => t.status === 'Pending');
@@ -52,6 +53,7 @@ export function AdminDashboardPage({
     if (!confirmResolve) return;
     const logId = confirmResolve.id;
     setResolvingId(logId);
+    setResolveError('');
     try {
       await apiFetch(
         `/api/admin/password-reset-requests/${encodeURIComponent(logId)}`,
@@ -60,6 +62,11 @@ export function AdminDashboardPage({
       );
       setConfirmResolve(null);
       await onRefresh();
+    } catch (err) {
+      setResolveError(
+        err instanceof Error ? err.message : 'Unable to resolve reset request.',
+      );
+      setConfirmResolve(null);
     } finally {
       setResolvingId(null);
     }
@@ -75,6 +82,14 @@ export function AdminDashboardPage({
 
   return (
     <div className="flex flex-col gap-8">
+      {resolveError ? (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-error-container text-on-error-container text-sm"
+        >
+          {resolveError}
+        </div>
+      ) : null}
       {/* Password / PIN Reset Request Notice */}
       {resetRequests.length > 0 ? (
         <section

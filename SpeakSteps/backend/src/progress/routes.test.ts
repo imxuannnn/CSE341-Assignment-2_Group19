@@ -66,6 +66,9 @@ function makeStudent(overrides: Partial<RawStudentRecord> & { id: string; studen
       soundEnabled: true,
       highContrast: false,
       reducedMotion: true,
+      textToSpeechEnabled: true,
+      preferredAudioMode: 'BOTH',
+      fontScale: 1.125,
     },
     ...overrides,
   };

@@ -423,11 +423,13 @@ export async function runDemoSeed(): Promise<void> {
 
   // Upsert the 10 demo words into LessonActivity + PronunciationTarget (single source of truth)
   // so Pronunciation Content (teacher), My Activities (student), and Student Progress stay consistent.
+  const demoActivityUuidByKey = new Map<string, string>();
   for (let i = 0; i < demoActivities.length; i += 1) {
     const act = demoActivities[i];
     const suffix = String(i + 1).padStart(2, '0');
     const lessonActivityId = `33333333-3333-4333-8333-0000000004${suffix}`;
     const targetId = `33333333-3333-4333-8333-0000000005${suffix}`;
+    demoActivityUuidByKey.set(act.id, lessonActivityId);
     const phonemes = act.phonetic.split(' ').filter(Boolean);
 
     await prisma.lessonActivity.upsert({
@@ -439,6 +441,8 @@ export async function runDemoSeed(): Promise<void> {
         difficultyLevel: 'BEGINNER',
         isPublished: true,
         publishedAt: act.createdAt,
+        approvedBy: DEMO_TEACHER_UUID,
+        approvedAt: act.createdAt,
         classIds: act.classIds,
         createdBy: DEMO_TEACHER_UUID,
       },
@@ -450,6 +454,8 @@ export async function runDemoSeed(): Promise<void> {
         difficultyLevel: 'BEGINNER',
         isPublished: true,
         publishedAt: act.createdAt,
+        approvedBy: DEMO_TEACHER_UUID,
+        approvedAt: act.createdAt,
         classIds: act.classIds,
         createdBy: DEMO_TEACHER_UUID,
         createdAt: act.createdAt,
@@ -596,7 +602,30 @@ export async function runDemoSeed(): Promise<void> {
   ];
 
   for (const entry of completionEntries) {
+    const resolvedActivityId = demoActivityUuidByKey.get(entry.activityId) ?? entry.activityId;
     const ts = daysAgo(entry.daysBack, 14, 0, now);
+    await prisma.studentActivityProgress.upsert({
+      where: {
+        studentId_activityId: {
+          studentId: entry.studentId,
+          activityId: resolvedActivityId,
+        },
+      },
+      update: {
+        progressStatus: 'COMPLETED',
+        completedAt: ts,
+        startedAt: ts,
+      },
+      create: {
+        studentId: entry.studentId,
+        activityId: resolvedActivityId,
+        progressStatus: 'COMPLETED',
+        attemptCount: 1,
+        timeSpentSeconds: 10,
+        startedAt: ts,
+        completedAt: ts,
+      },
+    });
     await prisma.activityLog.create({
       data: {
         id: entry.id,
@@ -604,7 +633,7 @@ export async function runDemoSeed(): Promise<void> {
         action: encodeDemoCompletionAction({
           studentId: entry.studentId,
           studentName: entry.studentName,
-          activityId: entry.activityId,
+          activityId: resolvedActivityId,
           activityWord: entry.word,
         }),
         timestamp: ts.toISOString().slice(0, 10),
@@ -1280,7 +1309,12 @@ export async function runDemoSeed(): Promise<void> {
   ];
 
   for (const att of demoAttempts) {
-    await prisma.practiceAttempt.create({ data: att });
+    await prisma.practiceAttempt.create({
+      data: {
+        ...att,
+        activityId: demoActivityUuidByKey.get(att.activityId) ?? att.activityId,
+      },
+    });
   }
 
   console.log('Demo seed complete!');

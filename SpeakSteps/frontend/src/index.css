@@ -67,23 +67,6 @@
   }
 }
 
-.student-high-contrast {
-  --color-surface: #FFFFFF;
-  --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #F4EFFA;
-  --color-on-surface: #0F0D13;
-  --color-on-surface-variant: #2A2530;
-  --color-outline-variant: #53338B;
-}
-
-.student-text-large {
-  font-size: 1.08rem;
-}
-
-.student-text-xl {
-  font-size: 1.18rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -101,10 +84,8 @@
 /* ============================================================
    M3 - Accessibility settings (driven by AccessibilityProvider)
    <html data-text-size data-contrast data-motion data-sound>
+   Font size is set live via root.style.fontSize from fontScale.
    ============================================================ */
-html[data-text-size='normal'] { font-size: 16px; }
-html[data-text-size='large'] { font-size: 18px; }
-html[data-text-size='extra-large'] { font-size: 20.5px; }
 
 /* Large touch targets for M3 controls (tablet / smartboard friendly). */
 .a11y-target { min-height: 56px; min-width: 56px; touch-action: manipulation; }

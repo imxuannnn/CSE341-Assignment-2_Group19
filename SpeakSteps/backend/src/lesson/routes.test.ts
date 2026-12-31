@@ -38,11 +38,6 @@ const repo: LessonRepository = {
     return a;
   },
   async deleteAssignment(id) { assignments.delete(id); },
-  async countAssignmentsByPlan(ids) {
-    const out: Record<string, number> = {};
-    for (const a of assignments.values()) if (ids.includes(a.planId)) out[a.planId] = (out[a.planId] ?? 0) + 1;
-    return out;
-  },
   async listAssignmentsForStudent(studentId, classId) {
     return [...assignments.values()]
       .filter((a) => a.studentId === studentId || (classId && a.classId === classId))
@@ -174,5 +169,42 @@ describe('lesson routes', () => {
     await call(`/staff/lesson-plans/${plan.id}/assignments`, t1, 'POST', { classId: C1 });
     assert.equal((await call(`/staff/lesson-plans/${plan.id}`, t1, 'DELETE')).status, 204);
     assert.equal((await repo.listAssignments(plan.id)).length, 0);
+  });
+
+  test('supports schedule date range, draft/published status, and publish/unpublish', async () => {
+    assert.equal(
+      (await call('/staff/lesson-plans', t1, 'POST', {
+        title: 'Bad dates',
+        startDate: '2026-12-20',
+        endDate: '2026-12-10',
+      })).status,
+      400,
+    );
+    const createdRes = await call('/staff/lesson-plans', t1, 'POST', {
+      title: 'Scheduled Draft',
+      activityIds: ['mock-cat'],
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      status: 'DRAFT',
+    });
+    assert.equal(createdRes.status, 201);
+    const { plan } = (await createdRes.json()) as {
+      plan: { id: string; status: string; startDate: string | null; endDate: string | null };
+    };
+    assert.equal(plan.status, 'DRAFT');
+    assert.ok(plan.startDate && plan.endDate);
+
+    await call(`/staff/lesson-plans/${plan.id}/assignments`, t1, 'POST', { studentId: S_IN });
+    const draftCheck = (await (await call('/student/lesson-plans', `Student:${S_IN}`)).json()) as {
+      assignments: { plan: { id: string } }[];
+    };
+    assert.ok(!draftCheck.assignments.some((a) => a.plan.id === plan.id));
+
+    const pub = await call(`/staff/lesson-plans/${plan.id}/publish`, t1, 'POST');
+    assert.equal(pub.status, 200);
+    const pubCheck = (await (await call('/student/lesson-plans', `Student:${S_IN}`)).json()) as {
+      assignments: { plan: { id: string; status: string } }[];
+    };
+    assert.ok(pubCheck.assignments.some((a) => a.plan.id === plan.id && a.plan.status === 'PUBLISHED'));
   });
 });

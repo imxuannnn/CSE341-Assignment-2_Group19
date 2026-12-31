@@ -17,7 +17,7 @@ BACKEND_ENV_EXAMPLE = APP_DIR / "backend" / ".env.example"
 def find_npm() -> str:
     npm_path = shutil.which("npm.cmd") or shutil.which("npm")
     if not npm_path:
-        print("Error: 'npm' was not found in PATH. Please install Node.js (v18+).", file=sys.stderr)
+        print("Error: 'npm' was not found in PATH. Please install Node.js (v20.19+ or v22.12+).", file=sys.stderr)
         sys.exit(1)
     return npm_path
 

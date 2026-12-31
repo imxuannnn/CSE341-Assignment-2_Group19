@@ -33,11 +33,6 @@ export type Classroom = Prisma.ClassroomModel
  */
 export type Student = Prisma.StudentModel
 /**
- * Model LearningActivity
- * 
- */
-export type LearningActivity = Prisma.LearningActivityModel
-/**
  * Model LessonActivity
  * 
  */
@@ -87,3 +82,8 @@ export type LessonAssignment = Prisma.LessonAssignmentModel
  * 
  */
 export type RewardTransaction = Prisma.RewardTransactionModel
+/**
+ * Model StudentActivityProgress
+ * 
+ */
+export type StudentActivityProgress = Prisma.StudentActivityProgressModel

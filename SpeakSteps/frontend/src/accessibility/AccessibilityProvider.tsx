@@ -15,7 +15,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_SETTINGS, isSettings, type AccessibilitySettings } from './types.ts';
+import {
+  DEFAULT_SETTINGS,
+  isSettings,
+  normalizeSettings,
+  TEXT_SIZE_TO_SCALE,
+  type AccessibilitySettings,
+} from './types.ts';
 
 const LOCAL_KEY = 'speaksteps-a11y-device';
 
@@ -26,8 +32,10 @@ interface AccessibilityContextValue {
   mode: SettingsMode;
   /** Milliseconds the last change took to reach the screen (null until something changed). */
   lastApplyMs: number | null;
-  /** Apply a change immediately. Returns the apply time in ms. */
+  /** Apply a change immediately. Returns the apply time in ms and the merged settings. */
   update: (patch: Partial<AccessibilitySettings>) => number;
+  /** Apply a change immediately and return the newly merged settings object. */
+  updateAndGet: (patch: Partial<AccessibilitySettings>) => AccessibilitySettings;
   /** Replace all settings (e.g. loaded from the server). Not persisted on this device. */
   replace: (next: AccessibilitySettings) => void;
   /** Switch between device-wide settings (staff / signed out) and a student's own settings. */
@@ -44,13 +52,17 @@ export function applyToDocument(s: AccessibilitySettings): void {
   root.dataset.contrast = s.highContrast ? 'high' : 'normal';
   root.dataset.motion = s.reducedAnimation ? 'reduced' : 'full';
   root.dataset.sound = s.soundEnabled ? 'on' : 'off';
+  root.dataset.tts = s.textToSpeechEnabled ? 'on' : 'off';
+  root.dataset.audioMode = s.preferredAudioMode;
+  const px = Math.round(s.fontScale * 16 * 10) / 10;
+  root.style.fontSize = `${px}px`;
 }
 
 function readDeviceSettings(): AccessibilitySettings {
   try {
     const raw = localStorage.getItem(LOCAL_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    if (isSettings(parsed)) return parsed;
+    if (isSettings(parsed)) return normalizeSettings(parsed);
   } catch {
     // ignore storage errors
   }
@@ -97,10 +109,14 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     setSettings(next);
   }, []);
 
-  const update = useCallback(
+  const updateAndGet = useCallback(
     (patch: Partial<AccessibilitySettings>) => {
       const start = performance.now();
-      const next = { ...settingsRef.current, ...patch };
+      const syncedPatch: Partial<AccessibilitySettings> = { ...patch };
+      if (patch.textSize !== undefined && patch.fontScale === undefined) {
+        syncedPatch.fontScale = TEXT_SIZE_TO_SCALE[patch.textSize];
+      }
+      const next = normalizeSettings({ ...settingsRef.current, ...syncedPatch });
       commit(next);
       if (modeRef.current === 'device') {
         try {
@@ -112,12 +128,21 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
       if (next.soundEnabled) tone('tap');
       const ms = performance.now() - start;
       setLastApplyMs(ms);
-      return ms;
+      return next;
     },
     [commit],
   );
 
-  const replace = useCallback((next: AccessibilitySettings) => commit(next), [commit]);
+  const update = useCallback(
+    (patch: Partial<AccessibilitySettings>) => {
+      const start = performance.now();
+      updateAndGet(patch);
+      return performance.now() - start;
+    },
+    [updateAndGet],
+  );
+
+  const replace = useCallback((next: AccessibilitySettings) => commit(normalizeSettings(next)), [commit]);
 
   const setMode = useCallback(
     (next: SettingsMode) => {
@@ -134,8 +159,8 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ settings, mode, lastApplyMs, update, replace, setMode, playTone }),
-    [settings, mode, lastApplyMs, update, replace, setMode, playTone],
+    () => ({ settings, mode, lastApplyMs, update, updateAndGet, replace, setMode, playTone }),
+    [settings, mode, lastApplyMs, update, updateAndGet, replace, setMode, playTone],
   );
 
   return <AccessibilityContext.Provider value={value}>{children}</AccessibilityContext.Provider>;

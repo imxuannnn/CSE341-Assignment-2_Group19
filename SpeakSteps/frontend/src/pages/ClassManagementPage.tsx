@@ -28,6 +28,7 @@ export function ClassManagementPage({
   const [editingClass, setEditingClass] = useState<Classroom | null>(null);
   const [formName, setFormName] = useState('');
   const [formCode, setFormCode] = useState('');
+  const [formType, setFormType] = useState('');
   const [formTeacherId, setFormTeacherId] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -41,6 +42,7 @@ export function ClassManagementPage({
     setEditingClass(null);
     setFormName('');
     setFormCode('');
+    setFormType('');
     setFormTeacherId('');
     setError('');
     setClassModalOpen(true);
@@ -50,6 +52,7 @@ export function ClassManagementPage({
     setEditingClass(cls);
     setFormName(cls.name);
     setFormCode(cls.classCode);
+    setFormType(cls.classType || '');
     setFormTeacherId(cls.teacherId);
     setError('');
     setClassModalOpen(true);
@@ -75,6 +78,7 @@ export function ClassManagementPage({
             body: JSON.stringify({
               name: formName.trim(),
               classCode: formCode.trim(),
+              classType: formType.trim(),
               teacherId: formTeacherId,
             }),
           },
@@ -89,6 +93,7 @@ export function ClassManagementPage({
             body: JSON.stringify({
               name: formName.trim(),
               classCode: formCode.trim(),
+              classType: formType.trim(),
               teacherId: formTeacherId,
             }),
           },
@@ -184,6 +189,12 @@ export function ClassManagementPage({
         </div>
       ) : null}
 
+      {error && !classModalOpen ? (
+        <div role="alert" className="p-4 rounded-2xl bg-error-container text-on-error-container text-sm">
+          {error}
+        </div>
+      ) : null}
+
       {classes.length === 0 ? (
         <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
           <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface-variant">
@@ -237,6 +248,14 @@ export function ClassManagementPage({
                   </div>
 
                   <div className="text-sm text-on-surface-variant flex flex-col gap-1">
+                    {cls.classType ? (
+                      <p>
+                        Type:{' '}
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">
+                          {cls.classType}
+                        </span>
+                      </p>
+                    ) : null}
                     <p>
                       Teacher: <span className="font-semibold text-on-surface">{teacherName}</span>
                     </p>
@@ -327,6 +346,24 @@ export function ClassManagementPage({
                   placeholder="e.g. CLS-003"
                   className="min-h-[44px] px-4 rounded-xl border border-outline-variant font-mono"
                 />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-semibold">Class Type / Focus (optional)</span>
+                <input
+                  type="text"
+                  list="class-type-suggestions"
+                  value={formType}
+                  onChange={(e) => setFormType(e.target.value)}
+                  placeholder="e.g. Speech Support, Early Articulation, Mixed Ability"
+                  className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
+                />
+                <datalist id="class-type-suggestions">
+                  <option value="Early Articulation" />
+                  <option value="Speech Support" />
+                  <option value="Phoneme Focus" />
+                  <option value="Mixed Ability" />
+                  <option value="Individual Therapy" />
+                </datalist>
               </label>
               {role === 'Administrator' ? (
                 <label className="flex flex-col gap-1">

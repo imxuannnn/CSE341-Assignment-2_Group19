@@ -400,7 +400,6 @@ export const ModelName = {
   StaffUser: 'StaffUser',
   Classroom: 'Classroom',
   Student: 'Student',
-  LearningActivity: 'LearningActivity',
   LessonActivity: 'LessonActivity',
   PronunciationTarget: 'PronunciationTarget',
   PracticeAttempt: 'PracticeAttempt',
@@ -410,7 +409,8 @@ export const ModelName = {
   PortalSettings: 'PortalSettings',
   LessonPlan: 'LessonPlan',
   LessonAssignment: 'LessonAssignment',
-  RewardTransaction: 'RewardTransaction'
+  RewardTransaction: 'RewardTransaction',
+  StudentActivityProgress: 'StudentActivityProgress'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -426,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "staffUser" | "classroom" | "student" | "learningActivity" | "lessonActivity" | "pronunciationTarget" | "practiceAttempt" | "assessmentResult" | "activityLog" | "rolePermission" | "portalSettings" | "lessonPlan" | "lessonAssignment" | "rewardTransaction"
+    modelProps: "staffUser" | "classroom" | "student" | "lessonActivity" | "pronunciationTarget" | "practiceAttempt" | "assessmentResult" | "activityLog" | "rolePermission" | "portalSettings" | "lessonPlan" | "lessonAssignment" | "rewardTransaction" | "studentActivityProgress"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -649,80 +649,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StudentCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StudentCountAggregateOutputType> | number
-        }
-      }
-    }
-    LearningActivity: {
-      payload: Prisma.$LearningActivityPayload<ExtArgs>
-      fields: Prisma.LearningActivityFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.LearningActivityFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.LearningActivityFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        findFirst: {
-          args: Prisma.LearningActivityFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.LearningActivityFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        findMany: {
-          args: Prisma.LearningActivityFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>[]
-        }
-        create: {
-          args: Prisma.LearningActivityCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        createMany: {
-          args: Prisma.LearningActivityCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.LearningActivityCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>[]
-        }
-        delete: {
-          args: Prisma.LearningActivityDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        update: {
-          args: Prisma.LearningActivityUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        deleteMany: {
-          args: Prisma.LearningActivityDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.LearningActivityUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.LearningActivityUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>[]
-        }
-        upsert: {
-          args: Prisma.LearningActivityUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LearningActivityPayload>
-        }
-        aggregate: {
-          args: Prisma.LearningActivityAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateLearningActivity>
-        }
-        groupBy: {
-          args: Prisma.LearningActivityGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.LearningActivityGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.LearningActivityCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.LearningActivityCountAggregateOutputType> | number
         }
       }
     }
@@ -1466,6 +1392,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StudentActivityProgress: {
+      payload: Prisma.$StudentActivityProgressPayload<ExtArgs>
+      fields: Prisma.StudentActivityProgressFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudentActivityProgressFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudentActivityProgressFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        findFirst: {
+          args: Prisma.StudentActivityProgressFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudentActivityProgressFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        findMany: {
+          args: Prisma.StudentActivityProgressFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>[]
+        }
+        create: {
+          args: Prisma.StudentActivityProgressCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        createMany: {
+          args: Prisma.StudentActivityProgressCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudentActivityProgressCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>[]
+        }
+        delete: {
+          args: Prisma.StudentActivityProgressDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        update: {
+          args: Prisma.StudentActivityProgressUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudentActivityProgressDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudentActivityProgressUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudentActivityProgressUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudentActivityProgressUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentActivityProgressPayload>
+        }
+        aggregate: {
+          args: Prisma.StudentActivityProgressAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentActivityProgress>
+        }
+        groupBy: {
+          args: Prisma.StudentActivityProgressGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentActivityProgressGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudentActivityProgressCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentActivityProgressCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1527,6 +1527,7 @@ export const ClassroomScalarFieldEnum = {
   classCode: 'classCode',
   name: 'name',
   teacherId: 'teacherId',
+  classType: 'classType',
   createdAt: 'createdAt'
 } as const
 
@@ -1552,31 +1553,26 @@ export const StudentScalarFieldEnum = {
   badges: 'badges',
   dailyGoalWords: 'dailyGoalWords',
   wordsCompletedToday: 'wordsCompletedToday',
+  dailyGoalDate: 'dailyGoalDate',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  lastGoalCompletedDate: 'lastGoalCompletedDate',
   createdAt: 'createdAt',
   lastAccessedAt: 'lastAccessedAt',
   prefTextSize: 'prefTextSize',
   prefAudioSpeed: 'prefAudioSpeed',
   prefSoundEnabled: 'prefSoundEnabled',
   prefHighContrast: 'prefHighContrast',
-  prefReducedMotion: 'prefReducedMotion'
+  prefReducedMotion: 'prefReducedMotion',
+  prefTextToSpeech: 'prefTextToSpeech',
+  prefAudioMode: 'prefAudioMode',
+  prefFontScale: 'prefFontScale',
+  learningLevel: 'learningLevel',
+  individualGoals: 'individualGoals',
+  accessMethod: 'accessMethod'
 } as const
 
 export type StudentScalarFieldEnum = (typeof StudentScalarFieldEnum)[keyof typeof StudentScalarFieldEnum]
-
-
-export const LearningActivityScalarFieldEnum = {
-  id: 'id',
-  word: 'word',
-  category: 'category',
-  phonetic: 'phonetic',
-  articulationTip: 'articulationTip',
-  exampleSentence: 'exampleSentence',
-  classIds: 'classIds',
-  createdBy: 'createdBy',
-  createdAt: 'createdAt'
-} as const
-
-export type LearningActivityScalarFieldEnum = (typeof LearningActivityScalarFieldEnum)[keyof typeof LearningActivityScalarFieldEnum]
 
 
 export const LessonActivityScalarFieldEnum = {
@@ -1587,6 +1583,8 @@ export const LessonActivityScalarFieldEnum = {
   difficultyLevel: 'difficultyLevel',
   isPublished: 'isPublished',
   publishedAt: 'publishedAt',
+  approvedBy: 'approvedBy',
+  approvedAt: 'approvedAt',
   classIds: 'classIds',
   createdBy: 'createdBy',
   createdAt: 'createdAt',
@@ -1601,8 +1599,6 @@ export const PronunciationTargetScalarFieldEnum = {
   lessonActivityId: 'lessonActivityId',
   targetText: 'targetText',
   phonemes: 'phonemes',
-  referenceAudioUrl: 'referenceAudioUrl',
-  referenceAudioPath: 'referenceAudioPath',
   articulationGuidance: 'articulationGuidance',
   articulationImageUrl: 'articulationImageUrl',
   articulationImagePath: 'articulationImagePath',
@@ -1717,6 +1713,9 @@ export const LessonPlanScalarFieldEnum = {
   description: 'description',
   goals: 'goals',
   activityIds: 'activityIds',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  status: 'status',
   createdBy: 'createdBy',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1752,6 +1751,21 @@ export const RewardTransactionScalarFieldEnum = {
 } as const
 
 export type RewardTransactionScalarFieldEnum = (typeof RewardTransactionScalarFieldEnum)[keyof typeof RewardTransactionScalarFieldEnum]
+
+
+export const StudentActivityProgressScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  activityId: 'activityId',
+  progressStatus: 'progressStatus',
+  timeSpentSeconds: 'timeSpentSeconds',
+  attemptCount: 'attemptCount',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudentActivityProgressScalarFieldEnum = (typeof StudentActivityProgressScalarFieldEnum)[keyof typeof StudentActivityProgressScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2031,7 +2045,6 @@ export type GlobalOmitConfig = {
   staffUser?: Prisma.StaffUserOmit
   classroom?: Prisma.ClassroomOmit
   student?: Prisma.StudentOmit
-  learningActivity?: Prisma.LearningActivityOmit
   lessonActivity?: Prisma.LessonActivityOmit
   pronunciationTarget?: Prisma.PronunciationTargetOmit
   practiceAttempt?: Prisma.PracticeAttemptOmit
@@ -2042,6 +2055,7 @@ export type GlobalOmitConfig = {
   lessonPlan?: Prisma.LessonPlanOmit
   lessonAssignment?: Prisma.LessonAssignmentOmit
   rewardTransaction?: Prisma.RewardTransactionOmit
+  studentActivityProgress?: Prisma.StudentActivityProgressOmit
 }
 
 /* Types for Logging */

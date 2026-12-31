@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, Pencil, Search, Trash2, UserPlus } from 'lucide-react';
+import { Lock, Pencil, Play, Search, Trash2, UserPlus } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type { Classroom, StudentProfile } from '../types.ts';
@@ -12,6 +12,7 @@ interface StudentManagementPageProps {
   onAddStudent: () => void;
   onEditStudent: (student: StudentProfile) => void;
   onViewProfile: (student: StudentProfile) => void;
+  onOpenAsTeacher?: (student: StudentProfile) => Promise<void> | void;
   onRefresh: () => Promise<void>;
 }
 
@@ -23,11 +24,13 @@ export function StudentManagementPage({
   onAddStudent,
   onEditStudent,
   onViewProfile,
+  onOpenAsTeacher,
   onRefresh,
 }: StudentManagementPageProps) {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
   const [deleteTarget, setDeleteTarget] = useState<StudentProfile | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
@@ -117,7 +120,7 @@ export function StudentManagementPage({
                 Assigned Class
               </th>
               <th scope="col" className="px-6 py-4 font-body font-semibold text-sm text-on-surface-variant">
-                PIN Status
+                Access &amp; PIN
               </th>
               <th scope="col" className="px-6 py-4 font-body font-semibold text-sm text-on-surface-variant text-right">
                 Actions
@@ -142,7 +145,7 @@ export function StudentManagementPage({
                           {student.name}
                         </p>
                         <p className="font-body text-xs text-on-surface-variant tabular-nums">
-                          {student.stars} stars · {student.preferences.textSize}
+                          {student.stars} stars · {student.learningLevel === 'INTERMEDIATE' ? 'Intermediate' : student.learningLevel === 'ADVANCED' ? 'Advanced' : 'Beginner'} · {student.preferences.textSize}
                         </p>
                       </div>
                     </div>
@@ -154,13 +157,43 @@ export function StudentManagementPage({
                     {classMap.get(student.classId) || 'Unassigned'}
                   </td>
                   <td className="px-6 py-4 font-body text-sm">
-                    <span className="inline-flex items-center gap-1.5 text-on-surface-variant font-mono text-xs">
-                      <Lock className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                      <span>{student.pinSet ? '•••• (Set)' : 'First-login setup'}</span>
-                    </span>
+                    <div className="flex flex-col gap-1">
+                      <span className="inline-flex items-center gap-1.5 text-on-surface-variant font-mono text-xs">
+                        <Lock className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                        <span>{student.pinSet ? '•••• (Set)' : 'First-login setup'}</span>
+                      </span>
+                      <span className="inline-flex items-center self-start px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant text-[11px] font-semibold">
+                        {student.accessMethod === 'TEACHER_ASSISTED' ? 'Teacher-Assisted' : 'Picture / PIN'}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-2">
+                      {onOpenAsTeacher ? (
+                        <button
+                          type="button"
+                          disabled={openingId === student.id}
+                          onClick={async () => {
+                            setOpeningId(student.id);
+                            setError('');
+                            try {
+                              await onOpenAsTeacher(student);
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Unable to open student session as teacher.',
+                              );
+                            } finally {
+                              setOpeningId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container hover:opacity-90 font-headline font-bold text-xs cursor-pointer disabled:opacity-60"
+                        >
+                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{openingId === student.id ? 'Opening...' : 'Open as Teacher'}</span>
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => onViewProfile(student)}

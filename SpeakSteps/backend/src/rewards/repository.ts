@@ -1,11 +1,11 @@
 import type { PrismaClient } from '../generated/prisma/client.ts';
-import type { RewardRepository } from './service.ts';
+import { badgesToUnlock, type RewardRepository } from './service.ts';
 
 export function createPrismaRewardRepository(getPrisma: () => PrismaClient): RewardRepository {
   return {
     async getTotals(studentId) {
       const prisma = getPrisma();
-      const [student, attAgg] = await Promise.all([
+      const [student, attAgg, completions] = await Promise.all([
         prisma.student.findUnique({
           where: { id: studentId },
           select: { stars: true, badges: true },
@@ -14,14 +14,17 @@ export function createPrismaRewardRepository(getPrisma: () => PrismaClient): Rew
           where: { studentId },
           _sum: { starsEarned: true },
         }),
+        prisma.rewardTransaction.count({ where: { studentId } }),
       ]);
       if (!student) return null;
       const attemptStars = attAgg._sum.starsEarned ?? 0;
       const stars = Math.max(student.stars, attemptStars);
-      if (stars !== student.stars) {
-        await prisma.student.update({ where: { id: studentId }, data: { stars } });
+      const newBadges = badgesToUnlock({ stars, completions, owned: student.badges });
+      const badges = newBadges.length > 0 ? [...student.badges, ...newBadges] : student.badges;
+      if (stars !== student.stars || newBadges.length > 0) {
+        await prisma.student.update({ where: { id: studentId }, data: { stars, badges } });
       }
-      return { stars, badges: student.badges };
+      return { stars, badges };
     },
     countTransactions: (studentId) => getPrisma().rewardTransaction.count({ where: { studentId } }),
     listRecent: (studentId, limit) =>

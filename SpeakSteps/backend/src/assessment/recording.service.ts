@@ -405,10 +405,6 @@ function getSupabaseStorageConfig(): {
   return { url, host, serviceRoleKey, bucket };
 }
 
-export function isSupabaseStorageConfigured(): boolean {
-  return getSupabaseStorageConfig() !== null;
-}
-
 function getSupabaseClient(url: string, serviceRoleKey: string): SupabaseClient {
   const cacheKey = `${url}|${serviceRoleKey}`;
   if (cachedSupabaseClient && cachedSupabaseKey === cacheKey) {
@@ -523,8 +519,6 @@ export async function storeRecording(params: {
     storageBackend: 'local',
   };
 }
-
-export const saveRecording = storeRecording;
 
 export async function resolveLocalRecording(attemptId: string): Promise<{
   filePath: string;

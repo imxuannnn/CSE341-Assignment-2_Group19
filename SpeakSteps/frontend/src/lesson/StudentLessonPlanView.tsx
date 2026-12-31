@@ -7,12 +7,13 @@ interface Props {
   token: string;
   studentId: string;
   attempts?: PracticeAttempt[];
+  onOpenActivity?: (activityId: string) => void;
 }
 
 const dueText = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
-export function StudentLessonPlanView({ token, studentId, attempts = [] }: Props) {
+export function StudentLessonPlanView({ token, studentId, attempts = [], onOpenActivity }: Props) {
   const [plans, setPlans] = useState<StudentAssignedPlan[] | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +74,11 @@ export function StudentLessonPlanView({ token, studentId, attempts = [] }: Props
               <div>
                 <h3 className="font-headline font-extrabold text-2xl text-on-surface">{a.plan.title}</h3>
                 {a.plan.description ? <p className="font-body text-base text-on-surface-variant">{a.plan.description}</p> : null}
+                {a.plan.startDate || a.plan.endDate ? (
+                  <p className="font-body text-xs text-on-surface-variant mt-1">
+                    Schedule: {dueText(a.plan.startDate) ?? 'Open'} – {dueText(a.plan.endDate) ?? 'Open'}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success-container text-on-success-container px-4 py-2 font-headline font-bold text-sm">
@@ -93,15 +99,8 @@ export function StudentLessonPlanView({ token, studentId, attempts = [] }: Props
             <ol className="flex flex-col gap-3">
               {activities.map((act, i) => {
                 const solved = isSolved(act);
-                return (
-                  <li
-                    key={act.id}
-                    className={`flex items-center gap-4 rounded-2xl border-2 px-5 py-4 a11y-target ${
-                      solved
-                        ? 'border-success bg-success-container/30'
-                        : 'border-warning bg-warning-container/30'
-                    }`}
-                  >
+                const inner = (
+                  <>
                     <span
                       className={`inline-flex items-center justify-center w-10 h-10 rounded-full font-headline font-extrabold shrink-0 ${
                         solved
@@ -111,7 +110,7 @@ export function StudentLessonPlanView({ token, studentId, attempts = [] }: Props
                     >
                       {i + 1}
                     </span>
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 text-left">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-headline font-bold text-lg">{act.title}</p>
                         <span
@@ -134,6 +133,33 @@ export function StudentLessonPlanView({ token, studentId, attempts = [] }: Props
                       ) : null}
                     </div>
                     <Mic className="w-6 h-6 text-secondary shrink-0" aria-hidden="true" />
+                  </>
+                );
+                return (
+                  <li key={act.id}>
+                    {onOpenActivity ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenActivity(act.id)}
+                        className={`w-full flex items-center gap-4 rounded-2xl border-2 px-5 py-4 a11y-target cursor-pointer hover:shadow-sm transition-all focus-visible:outline-4 focus-visible:outline-primary ${
+                          solved
+                            ? 'border-success bg-success-container/30 hover:bg-success-container/45'
+                            : 'border-warning bg-warning-container/30 hover:bg-warning-container/45'
+                        }`}
+                      >
+                        {inner}
+                      </button>
+                    ) : (
+                      <div
+                        className={`flex items-center gap-4 rounded-2xl border-2 px-5 py-4 a11y-target ${
+                          solved
+                            ? 'border-success bg-success-container/30'
+                            : 'border-warning bg-warning-container/30'
+                        }`}
+                      >
+                        {inner}
+                      </div>
+                    )}
                   </li>
                 );
               })}
