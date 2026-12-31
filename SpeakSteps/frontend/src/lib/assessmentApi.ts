@@ -1,4 +1,4 @@
-import { apiFetch } from './api.ts';
+import { apiFetch, assertOnlineSession } from './api.ts';
 import type { StudentRewardsOverviewDto } from './rewardsApi.ts';
 import type {
   AssessmentAttemptResponseDto,
@@ -90,6 +90,7 @@ export async function fetchRecordingBlobUrl(
   token: string,
   attemptId: string,
 ): Promise<string> {
+  assertOnlineSession(token);
   const res = await fetch(
     `/api/assessments/recordings/${encodeURIComponent(attemptId)}`,
     {

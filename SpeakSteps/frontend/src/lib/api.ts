@@ -22,11 +22,25 @@ export class ApiHttpError extends Error {
   }
 }
 
+/** Stands in for a login token when a student signed in without internet (lib/offlineLogin.ts). */
+export const OFFLINE_SESSION_TOKEN = 'offline-session';
+
+/**
+ * An offline session cannot use the server, even once internet is back. Failing the same way as a
+ * lost connection makes every screen use its saved copy and keeps recordings queued.
+ */
+export function assertOnlineSession(token?: string | null): void {
+  if (token === OFFLINE_SESSION_TOKEN) {
+    throw new TypeError('Signed in offline. Enter your PIN again to connect.');
+  }
+}
+
 export async function apiFetch<T>(
   url: string,
   options: RequestInit = {},
   token?: string | null,
 ): Promise<T> {
+  assertOnlineSession(token);
   const headers = new Headers(options.headers || {});
   if (
     !headers.has('Content-Type') &&

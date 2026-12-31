@@ -115,6 +115,23 @@ export default function App() {
     setPublicView('access');
   }, []);
 
+  /** A student who signed in offline enters their PIN again to connect and send recordings. */
+  const handleStudentReconnect = () => {
+    const student = session?.studentProfile;
+    if (!student) return;
+    handleLogout();
+    setSelectedDirectoryStudent({
+      id: student.id,
+      studentId: student.studentId,
+      name: student.name,
+      avatar: student.avatar,
+      classId: student.classId,
+      className: '',
+      pinSet: true,
+    });
+    setPublicView('student-pin');
+  };
+
   // --- Authenticated Student Portal ---
   if (session?.role === 'Student' && session.studentProfile) {
     return (
@@ -122,6 +139,7 @@ export default function App() {
         token={session.token}
         initialStudent={session.studentProfile}
         onLogout={handleLogout}
+        onReconnect={handleStudentReconnect}
       />
     );
   }

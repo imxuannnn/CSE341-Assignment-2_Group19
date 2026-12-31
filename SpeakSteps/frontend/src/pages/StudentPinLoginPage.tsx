@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Delete, Frown, X } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
-import { apiFetch } from '../lib/api.ts';
+import { ApiHttpError, apiFetch } from '../lib/api.ts';
+import {
+  forgetLoginIfPinChanged,
+  isServerUnavailable,
+  rememberStudentLogin,
+  signInOffline,
+} from '../lib/offlineLogin.ts';
 import type { AuthSession, StudentDirectoryEntry, StudentProfile } from '../types.ts';
 
 interface StudentPinLoginPageProps {
@@ -77,6 +83,8 @@ export function StudentPinLoginPage({
           }),
         },
       );
+      // In the background: a device that cannot save it can still be used online.
+      void rememberStudentLogin(student, res.student, pin).catch(() => {});
       onAuthenticated({
         token: res.token,
         role: 'Student',
@@ -85,9 +93,25 @@ export function StudentPinLoginPage({
         studentProfile: res.student,
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to verify your PIN. Please try again.',
-      );
+      if (isServerUnavailable(err)) {
+        const offline = await signInOffline(student.id, pin).catch(() => null);
+        if (offline?.ok) {
+          onAuthenticated(offline.session);
+          return;
+        }
+        setError(
+          offline?.ok === false
+            ? offline.error
+            : 'No internet right now, and this device cannot sign in offline.',
+        );
+      } else {
+        if (err instanceof ApiHttpError && err.status === 401) {
+          void forgetLoginIfPinChanged(student.id, pin).catch(() => {});
+        }
+        setError(
+          err instanceof Error ? err.message : 'Unable to verify your PIN. Please try again.',
+        );
+      }
       setPin('');
     } finally {
       setLoading(false);

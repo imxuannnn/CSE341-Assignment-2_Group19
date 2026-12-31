@@ -23,7 +23,7 @@ import type { PracticeSlotProps } from '../components/pronunciation/PracticeSlot
 import { StudentLessonBrowser } from '../components/pronunciation/StudentLessonBrowser.tsx';
 import { StudentLessonPlayer } from '../components/pronunciation/StudentLessonPlayer.tsx';
 import { StudentLessonPlanView } from '../lesson/StudentLessonPlanView.tsx';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch, OFFLINE_SESSION_TOKEN } from '../lib/api.ts';
 import {
   countPendingAttempts,
   getDashboardCache,
@@ -47,6 +47,8 @@ interface StudentDashboardPageProps {
   token: string;
   initialStudent: StudentProfile;
   onLogout: () => void;
+  /** Signed in offline: go to the PIN screen to get a real session. */
+  onReconnect: () => void;
 }
 
 type StudentTab =
@@ -113,6 +115,7 @@ export function StudentDashboardPage({
   token,
   initialStudent,
   onLogout,
+  onReconnect,
 }: StudentDashboardPageProps) {
   const [student, setStudent] = useState<StudentProfile>(initialStudent);
   const [className, setClassName] = useState('No class assigned');
@@ -123,9 +126,12 @@ export function StudentDashboardPage({
     null,
   );
   const [assignedTab, setAssignedTab] = useState<'todo' | 'finished'>('todo');
-  const [isOffline, setIsOffline] = useState(
+  const [connectionLost, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
+  // Signed in without internet: stays offline until the PIN is entered again online.
+  const signedInOffline = token === OFFLINE_SESSION_TOKEN;
+  const isOffline = connectionLost || signedInOffline;
   const [pendingCount, setPendingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -315,12 +321,12 @@ export function StudentDashboardPage({
 
   // The server can come back without the browser firing 'online', so check again now and then.
   useEffect(() => {
-    if (!isOffline) return;
+    if (!isOffline || signedInOffline) return;
     const timer = window.setInterval(() => {
       if (navigator.onLine) void Promise.all([loadDashboard(), loadLessons()]);
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, [isOffline, loadDashboard, loadLessons]);
+  }, [isOffline, signedInOffline, loadDashboard, loadLessons]);
 
   // Text size / contrast / motion are applied app-wide, live, by the M3 AccessibilityProvider
   // (see StudentAccessibilityBridge below), so no per-page classes are needed here.
@@ -533,7 +539,7 @@ export function StudentDashboardPage({
             className="rounded-2xl border-2 border-outline-variant bg-surface-container-low px-5 py-3 flex items-center gap-3 text-sm font-headline font-semibold text-on-surface"
           >
             {isOffline ? (
-              <>
+              <div className="w-full flex flex-wrap items-center gap-3">
                 <CloudOff
                   className="w-5 h-5 text-warning shrink-0"
                   aria-hidden="true"
@@ -545,8 +551,19 @@ export function StudentDashboardPage({
                         pendingCount === 1 ? '' : 's'
                       } waiting to sync.`
                     : ''}
+                  {signedInOffline ? ' When the internet is back, enter your PIN to connect.' : ''}
                 </span>
-              </>
+                {signedInOffline ? (
+                  <button
+                    type="button"
+                    onClick={onReconnect}
+                    className="ml-auto inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-primary text-on-primary font-headline font-bold text-xs hover:opacity-95 cursor-pointer"
+                  >
+                    <Wifi className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Enter PIN</span>
+                  </button>
+                ) : null}
+              </div>
             ) : pendingCount > 0 ? (
               <div className="w-full flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2.5">
