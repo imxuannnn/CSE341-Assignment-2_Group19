@@ -40,7 +40,7 @@ import { createPronunciationRouter } from './pronunciation/routes.ts';
 import { createPrismaPronunciationRepository } from './pronunciation/repository.ts';
 import { createMediaStorageFromEnv, LocalDiskMediaStorage } from './pronunciation/media.ts';
 // M3: Lesson Planning, Accessibility & Motivation (self-contained modules)
-import { isActivityForClass, listClassTeacherIds } from './shared/classTeachers.ts';
+import { canStudentPractise, listAssignedActivityIds, listClassTeacherIds } from './shared/classTeachers.ts';
 import { createPrismaStudentScope } from './shared/studentScope.ts';
 import { parseStudentLearningFields, toLearningLevel } from './shared/studentLearning.ts';
 import { createAccessibilityRouter } from './accessibility/routes.ts';
@@ -2022,7 +2022,7 @@ async function startServer() {
           return;
         }
         const teacherIds = await listClassTeacherIds(prisma, stu.classId);
-        const [cls, allActivities, attempts, attAgg, planAssignments] = await Promise.all([
+        const [cls, allActivities, attempts, attAgg, assignedIds] = await Promise.all([
           stu.classId ? prisma.classroom.findUnique({ where: { id: stu.classId } }) : null,
           prisma.lessonActivity.findMany({
             where: { isPublished: true, createdBy: { in: teacherIds } },
@@ -2037,12 +2037,7 @@ async function startServer() {
             where: { studentId: stu.id },
             _sum: { starsEarned: true },
           }),
-          prisma.lessonAssignment.findMany({
-            where: {
-              OR: [{ studentId: stu.id }, ...(stu.classId ? [{ classId: stu.classId }] : [])],
-            },
-            select: { plan: { select: { activityIds: true } } },
-          }),
+          listAssignedActivityIds(prisma, stu.id, stu.classId),
         ]);
 
         const attemptStars = attAgg._sum.starsEarned ?? 0;
@@ -2054,10 +2049,8 @@ async function startServer() {
               })
             : stu;
 
-        const assignedActivityIds = new Set(planAssignments.flatMap((a) => a.plan.activityIds));
-        const activities = allActivities.filter(
-          (a) => assignedActivityIds.has(a.id) && isActivityForClass(a, stu.classId, teacherIds),
-        );
+        const assignedActivityIds = new Set(assignedIds);
+        const activities = allActivities.filter((a) => assignedActivityIds.has(a.id));
 
         res.json({
           student: toStudentDto(syncedStu),
@@ -2121,12 +2114,9 @@ async function startServer() {
         }
         const source = await prisma.lessonActivity.findUnique({
           where: { id: activity.id },
-          select: { createdBy: true, classIds: true },
+          select: { id: true, createdBy: true, classIds: true },
         });
-        if (
-          !source ||
-          !isActivityForClass(source, stu.classId, await listClassTeacherIds(prisma, stu.classId))
-        ) {
+        if (!source || !(await canStudentPractise(prisma, source, stu.id, stu.classId))) {
           res.status(403).json({ error: 'This word is not on your list. Please pick another!' });
           return;
         }

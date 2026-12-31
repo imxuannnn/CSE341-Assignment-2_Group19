@@ -6,7 +6,7 @@ import type {
   Student as PrismaStudent,
 } from '../generated/prisma/client.ts';
 import { getPgPool, getPrisma } from '../lib/prisma.ts';
-import { isActivityForClass, listClassTeacherIds } from '../shared/classTeachers.ts';
+import { canStudentPractise } from '../shared/classTeachers.ts';
 import { createPrismaRewardRepository } from '../rewards/repository.ts';
 import { buildSummary, type RewardSummary } from '../rewards/service.ts';
 import type {
@@ -423,7 +423,7 @@ export interface AssessmentDomainStore {
   findStudentById(studentId: string): Promise<StudentProfile | null>;
   findActivityById(activityId: string): Promise<ActivityLookupRecord | null>;
   /** False when the activity exists but was not made by a teacher of the student's class for it. */
-  isActivityForStudent(activityId: string, classId: string): Promise<boolean>;
+  isActivityForStudent(activityId: string, studentId: string, classId: string): Promise<boolean>;
   awardStarsAndCompleteWord(studentId: string, starsEarned: number): Promise<StudentProfile>;
   findAttemptById(attemptId: string): Promise<PracticeAttemptWithResult | null>;
   isTeacherAssignedToStudent(teacherId: string, studentId: string): Promise<boolean>;
@@ -478,17 +478,14 @@ export function createPrismaAssessmentDomainStore(
       return null;
     },
 
-    async isActivityForStudent(activityId, classId) {
+    async isActivityForStudent(activityId, studentId, classId) {
       const prisma = getPrismaFn();
       // Publication is not checked: recordings queued offline may sync after an unpublish.
       const lesson = await prisma.lessonActivity.findUnique({
         where: { id: activityId },
-        select: { createdBy: true, classIds: true },
+        select: { id: true, createdBy: true, classIds: true },
       });
-      return (
-        lesson !== null &&
-        isActivityForClass(lesson, classId, await listClassTeacherIds(prisma, classId))
-      );
+      return lesson !== null && canStudentPractise(prisma, lesson, studentId, classId);
     },
 
     async awardStarsAndCompleteWord(studentId, starsEarned) {
@@ -671,7 +668,10 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
         });
       }
 
-      if (activity && !(await domainStore.isActivityForStudent(activity.id, student.classId))) {
+      if (
+        activity &&
+        !(await domainStore.isActivityForStudent(activity.id, student.id, student.classId))
+      ) {
         throw new AssessmentServiceError({
           statusCode: 403,
           code: 'ACTIVITY_NOT_ASSIGNED',

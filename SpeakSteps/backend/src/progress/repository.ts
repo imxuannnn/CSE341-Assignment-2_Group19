@@ -702,7 +702,9 @@ export function createPrismaProgressRepository(
                 .map((t) => t.id)
             : [];
           const matchingLessons = laRes.rows.filter((la) => {
-            if (hasLessonPlanTables && !explicitlyAssignedIds.has(la.id)) return false;
+            if (hasLessonPlanTables) {
+              return explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy);
+            }
             const classIds = Array.isArray(la.classIds) ? la.classIds : [];
             return isActivityForClass(
               { createdBy: la.createdBy, classIds },

@@ -95,7 +95,7 @@ describe('Activity completion records', () => {
     process.env.NODE_ENV = 'production';
     const completion = await loadCompletion();
     assert.equal(completion.completed, 1);
-    assert.equal(completion.completionRatePct, 50);
+    assert.equal(completion.completionRatePct, 33.3);
   });
 
   test('demo seed completions still count in development', async () => {
@@ -103,8 +103,8 @@ describe('Activity completion records', () => {
     assert.equal((await loadCompletion()).completed, 2);
   });
 
-  test('lessons limited to another class are not counted as assigned', async () => {
+  test('every lesson in the plan counts, as on the student dashboard', async () => {
     const ids = (await loadCompletion()).activities.map((a) => a.activityId);
-    assert.deepEqual(ids, ['act-1', 'act-2']);
+    assert.deepEqual(ids, ['act-1', 'act-2', 'other-class']);
   });
 });

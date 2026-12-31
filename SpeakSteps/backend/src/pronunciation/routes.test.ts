@@ -28,6 +28,8 @@ const db = {
   targets: new Map<string, TargetRow>(),
   students: new Map<string, string>(),
   teacherClasses: new Map<string, string[]>(),
+  /** Lesson plan activity ids per student; undefined = plans not in use for that test. */
+  assigned: undefined as Map<string, string[]> | undefined,
 };
 
 function withTargets(a: LessonActivityRow): ActivityWithTargets {
@@ -105,10 +107,12 @@ const repo: PronunciationRepository = {
     return [...db.teacherClasses].filter(([, ids]) => ids.includes(classId)).map(([id]) => id);
   },
   // Ignores authorIds on purpose: the route must enforce authorship itself.
-  async listPublishedForClass(classId) {
-    return [...db.activities.values()]
-      .filter((a) => a.isPublished && (a.classIds.length === 0 || a.classIds.includes(classId)))
-      .map(withTargets);
+  async listPublishedByAuthors() {
+    return [...db.activities.values()].filter((a) => a.isPublished).map(withTargets);
+  },
+  get listAssignedActivityIdsForStudent() {
+    const assigned = db.assigned;
+    return assigned && (async (studentId: string) => assigned.get(studentId) ?? []);
   },
   async findStudentClassId(studentId) {
     return db.students.has(studentId) ? db.students.get(studentId)! : null;
@@ -584,6 +588,27 @@ describe('student access', () => {
       assert.deepEqual((await call('GET', '/student/pronunciation/activities', who)).body.activities, []);
       assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, who)).status, 404);
     }
+  });
+
+  test('a lesson plan delivers an activity whose class list leaves the student out', async (t) => {
+    t.after(() => (db.assigned = undefined));
+    const { activity } = await publishedActivityWithOneTarget({ classIds: ['cls-a'] });
+    db.activities.get(activity.id)!.classIds = ['cls-b'];
+    const path = `/student/pronunciation/activities/${activity.id}`;
+    assert.equal((await call('GET', path, student)).status, 404);
+
+    // STUDENT_OTHER_CLASS is not taught by the author, so even a plan must not reach them.
+    db.assigned = new Map([
+      [STUDENT_IN_CLASS, [activity.id]],
+      [STUDENT_OTHER_CLASS, [activity.id]],
+    ]);
+    const list = await call('GET', '/student/pronunciation/activities', student);
+    assert.deepEqual(list.body.activities.map((a: { id: string }) => a.id), [activity.id]);
+    assert.equal((await call('GET', path, student)).status, 200);
+    assert.equal((await call('GET', path, as('Student', STUDENT_OTHER_CLASS))).status, 404);
+
+    db.assigned = new Map();
+    assert.equal((await call('GET', path, student)).status, 404);
   });
 
   test('an activity open to all classes only reaches the students of its author', async () => {
