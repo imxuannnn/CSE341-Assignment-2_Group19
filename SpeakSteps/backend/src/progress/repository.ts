@@ -210,7 +210,6 @@ function parseDemoProgressAction(action: string): {
   progressPct?: number | null;
   completedTargetsCount?: number | null;
 } | null {
-  if (process.env.NODE_ENV === 'production') return null;
   const idx = action.indexOf(DEMO_PROGRESS_MARKER);
   if (idx === -1) return null;
   const jsonStart = idx + DEMO_PROGRESS_MARKER.length;
@@ -703,9 +702,7 @@ export function createPrismaProgressRepository(
                 .map((t) => t.id)
             : [];
           const matchingLessons = laRes.rows.filter((la) => {
-            if (hasLessonPlanTables) {
-              return explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy);
-            }
+            if (hasLessonPlanTables && !explicitlyAssignedIds.has(la.id)) return false;
             const classIds = Array.isArray(la.classIds) ? la.classIds : [];
             return isActivityForClass(
               { createdBy: la.createdBy, classIds },
@@ -812,10 +809,17 @@ export function createPrismaProgressRepository(
 
       // Fallback: read tagged [DEMO_PROGRESS:...] completion records from activity_logs
       // when no dedicated activity_progress table is present in the schema.
+      // `prog-*` rows are real completions saved by the assessment service, so they count in every
+      // environment. `demo-prog-*` rows come from the demo seed script and are ignored in production.
       if (progressRecords.length === 0) {
         const demoLogs = await prisma.activityLog.findMany({
           where: {
-            OR: [{ id: { startsWith: 'prog-' } }, { id: { startsWith: 'demo-prog-' } }],
+            OR: [
+              { id: { startsWith: 'prog-' } },
+              ...(process.env.NODE_ENV === 'production'
+                ? []
+                : [{ id: { startsWith: 'demo-prog-' } }]),
+            ],
             action: { contains: student.id },
           },
         });
