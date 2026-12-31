@@ -1,29 +1,90 @@
-import { AudioLines, Smile, TrendingUp, UserPlus, Users } from 'lucide-react';
+import { AudioLines, KeyRound, Smile, TrendingUp, UserPlus, Users } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import type { StaffRoute } from '../components/StaffLayout.tsx';
-import type { Classroom, LearningActivity, StudentProfile } from '../types.ts';
+import type { ActivityLogEntry, Classroom, LearningActivity, StudentProfile } from '../types.ts';
 
 interface TeacherDashboardPageProps {
   students: StudentProfile[];
   classes: Classroom[];
   activities: LearningActivity[];
+  activityLogs?: ActivityLogEntry[];
   onNavigate: (route: StaffRoute) => void;
   onAddStudent: () => void;
   onViewStudent: (student: StudentProfile) => void;
+  onEditStudent?: (student: StudentProfile) => void;
 }
 
 export function TeacherDashboardPage({
   students,
   classes,
   activities,
+  activityLogs = [],
   onNavigate,
   onAddStudent,
   onViewStudent,
+  onEditStudent,
 }: TeacherDashboardPageProps) {
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
+  const pinResetRequests = activityLogs.filter((log) =>
+    log.action.toLowerCase().includes('pin reset requested'),
+  );
 
   return (
     <div className="flex flex-col gap-8">
+      {/* Student PIN Reset Requests */}
+      {pinResetRequests.length > 0 ? (
+        <section
+          role="alert"
+          aria-label="Student PIN reset requests"
+          className="bg-warning-container border-2 border-warning rounded-3xl p-6 shadow-sm flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="font-headline font-bold text-xl text-on-warning-container">
+                Student PIN Reset Request{pinResetRequests.length === 1 ? '' : 's'} ({pinResetRequests.length})
+              </h2>
+              <p className="font-body text-sm text-on-warning-container mt-1">
+                Reset the student&apos;s 4-digit PIN in <strong>My Students</strong> and send the new PIN to their personal email. Once you save the new PIN, this notice clears automatically for both you and the Admin.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('staff-students')}
+              className="min-h-[40px] px-4 rounded-full bg-surface-container-lowest text-warning font-headline font-bold text-xs hover:opacity-90 cursor-pointer shrink-0"
+            >
+              Go to My Students
+            </button>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {pinResetRequests.map((req) => {
+              const matchedStu = students.find((s) => req.action.includes(`(${s.studentId}`));
+              return (
+                <li
+                  key={req.id}
+                  className="rounded-2xl bg-surface-container-lowest/85 border border-outline-variant px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="font-body text-sm text-on-surface min-w-0 flex-1">
+                    <strong className="font-headline">{req.account}</strong> — {req.action}
+                    <span className="block text-xs text-on-surface-variant tabular-nums mt-0.5">
+                      {req.timestamp}
+                    </span>
+                  </div>
+                  {matchedStu && onEditStudent ? (
+                    <button
+                      type="button"
+                      onClick={() => onEditStudent(matchedStu)}
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full bg-primary text-on-primary font-headline font-bold text-xs hover:opacity-90 cursor-pointer shrink-0"
+                    >
+                      <KeyRound className="w-4 h-4" aria-hidden="true" />
+                      <span>Change PIN</span>
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       {/* Summary Cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         <article className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-4 h-full">

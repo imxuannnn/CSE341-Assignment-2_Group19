@@ -911,6 +911,35 @@ export function createAssessmentService(deps?: AssessmentServiceDeps): Assessmen
         assessedFeedback.starsEarned,
       );
 
+      // Record activity completion so Teacher/Admin Student Progress stays in sync with Student Dashboard
+      if (assessedFeedback.starsEarned >= 1) {
+        try {
+          const prisma = getPrismaFn();
+          const progLogId = `prog-${input.studentId}-${activity.id}`;
+          const payload = JSON.stringify({
+            studentId: input.studentId,
+            activityId: activity.id,
+            status: 'Completed',
+            progressPct: 100,
+          });
+          await prisma.activityLog?.upsert?.({
+            where: { id: progLogId },
+            update: {
+              action: `[DEMO_PROGRESS:${payload}]`,
+              timestamp: new Date().toISOString(),
+            },
+            create: {
+              id: progLogId,
+              account: updatedStudent.name,
+              action: `[DEMO_PROGRESS:${payload}]`,
+              timestamp: new Date().toISOString(),
+            },
+          });
+        } catch {
+          // Ignore if activityLog is unavailable in unit-test mocks
+        }
+      }
+
       const rewards = await evaluateRewardsFn(input.studentId);
       const refreshedStudent = await domainStore.findStudentById(input.studentId);
       if (refreshedStudent) {

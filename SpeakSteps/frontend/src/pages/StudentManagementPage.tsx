@@ -148,7 +148,12 @@ export function StudentManagementPage({
                     </div>
                   </td>
                   <td className="px-6 py-4 font-mono text-sm text-on-surface tabular-nums">
-                    {student.studentId}
+                    <div>{student.studentId}</div>
+                    {student.personalEmail ? (
+                      <div className="font-body text-xs text-primary">
+                        Personal: {student.personalEmail}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-6 py-4 font-body text-sm text-on-surface-variant">
                     {classMap.get(student.classId) || 'Unassigned'}

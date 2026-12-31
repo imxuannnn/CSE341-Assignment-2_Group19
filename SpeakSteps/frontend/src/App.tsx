@@ -398,6 +398,7 @@ export default function App() {
             students={workspace.students}
             classes={workspace.classes}
             activities={workspace.activities}
+            activityLogs={workspace.activityLogs}
             onNavigate={(r) => setStaffRoute(r)}
             onAddStudent={() => {
               setEditingStudent(null);
@@ -406,6 +407,10 @@ export default function App() {
             onViewStudent={(stu) => {
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
+            }}
+            onEditStudent={(stu) => {
+              setEditingStudent(stu);
+              setStaffRoute('staff-student-form');
             }}
           />
         ) : null}

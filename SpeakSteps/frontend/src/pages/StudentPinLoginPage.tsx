@@ -34,7 +34,7 @@ export function StudentPinLoginPage({
       });
       setForgotDone(
         res.message ||
-          'Message sent to the admin! They will send your new PIN number to your personal email.',
+          'Message sent to your teacher and admin! They will send your new PIN number to your personal email.',
       );
     } catch (err) {
       setForgotError(err instanceof Error ? err.message : 'Unable to send message right now.');
@@ -273,7 +273,7 @@ export function StudentPinLoginPage({
             ) : (
               <>
                 <p className="font-body text-sm text-on-surface-variant">
-                  Press <strong>Send Message</strong> to notify the admin. They will reset your PIN and send the new PIN number to your personal email.
+                  Press <strong>Send Message</strong> to notify your teacher and the admin. They will reset your PIN and send the new PIN number to your personal email.
                 </p>
                 {forgotError ? (
                   <p role="alert" className="p-3 rounded-xl bg-error-container text-on-error-container text-xs">
