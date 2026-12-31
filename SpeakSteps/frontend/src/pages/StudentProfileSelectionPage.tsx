@@ -1,8 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, ArrowLeft, ArrowRight, Smile, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CloudOff, Smile, User } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { BrandMark } from '../components/BrandMark.tsx';
 import { apiFetch } from '../lib/api.ts';
+import {
+  findOfflineStudent,
+  isServerUnavailable,
+  listOfflineStudents,
+} from '../lib/offlineLogin.ts';
 import type { StudentDirectoryEntry } from '../types.ts';
 
 interface StudentProfileSelectionPageProps {
@@ -20,11 +25,17 @@ export function StudentProfileSelectionPage({
   const [directory, setDirectory] = useState<StudentDirectoryEntry[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     apiFetch<{ students: StudentDirectoryEntry[] }>('/api/auth/student-directory')
       .then((res) => setDirectory(res.students))
       .catch((err) => {
+        if (isServerUnavailable(err)) {
+          setOffline(true);
+          setDirectory(listOfflineStudents());
+          return;
+        }
         setDirectory([]);
         if (err instanceof Error && err.message) {
           setError(err.message);
@@ -51,6 +62,17 @@ export function StudentProfileSelectionPage({
       );
       onSelectStudent(res.student);
     } catch (err) {
+      if (isServerUnavailable(err)) {
+        const saved = findOfflineStudent(query);
+        if (saved) {
+          onSelectStudent(saved);
+        } else {
+          setError(
+            'No internet right now, and this profile is not saved on this device. Sign in once with internet first.',
+          );
+        }
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -89,6 +111,20 @@ export function StudentProfileSelectionPage({
               Type your account name or Student ID to continue.
             </p>
           </div>
+
+          {offline ? (
+            <div
+              role="status"
+              className="w-full p-4 rounded-2xl bg-warning-container text-on-warning-container flex items-center gap-3"
+            >
+              <CloudOff className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <p className="font-body text-base">
+                {directory.length > 0
+                  ? 'No internet right now. Students who have signed in on this device before can still open their saved lessons.'
+                  : 'No internet right now. Sign in once with internet on this device, then you can sign in offline.'}
+              </p>
+            </div>
+          ) : null}
 
           {error ? (
             <div

@@ -1,3 +1,4 @@
+import { OFFLINE_SESSION_TOKEN } from './api.ts';
 import type { AuthSession } from '../types.ts';
 
 /**
@@ -9,6 +10,7 @@ import type { AuthSession } from '../types.ts';
 const KEY = 'speaksteps-student-session';
 
 function isExpired(token: string): boolean {
+  if (token === OFFLINE_SESSION_TOKEN) return false; // Opens saved lessons only; ends with the tab.
   try {
     const payload = token.split('.')[0]!.replace(/-/g, '+').replace(/_/g, '/');
     const { exp } = JSON.parse(atob(payload)) as { exp?: unknown };

@@ -1,3 +1,4 @@
+import { assertOnlineSession } from './api.ts';
 import type {
   ApiErrorBody,
   DifficultyLevel,
@@ -24,6 +25,7 @@ async function request<T>(url: string, token: string, init: RequestInit = {}): P
   if (init.body && typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
+  assertOnlineSession(token);
   const res = await fetch(url, { ...init, headers });
   const data = (await res.json().catch(() => ({}))) as Partial<ApiErrorBody> & T;
   if (!res.ok) {
