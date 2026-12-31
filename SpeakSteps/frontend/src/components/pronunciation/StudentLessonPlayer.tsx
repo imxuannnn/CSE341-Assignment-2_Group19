@@ -12,7 +12,6 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { useAccessibility } from '../../accessibility/AccessibilityProvider.tsx';
 import { isYouTubeLink } from '../../lib/pronunciationApi.ts';
 import { useOfflineMediaUrl } from '../../lib/pronunciationOffline.ts';
 import type { AudioSpeedPref, StudentLessonActivity, StudentProfile } from '../../types.ts';
@@ -48,7 +47,6 @@ export function StudentLessonPlayer({
   onEndSession,
   renderPracticeSlot = DefaultPracticeSlot,
 }: StudentLessonPlayerProps) {
-  const { settings: a11y } = useAccessibility();
   const targets = activity.targets ?? [];
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -86,21 +84,15 @@ export function StudentLessonPlayer({
     if (videoRef.current) videoRef.current.pause();
     else setOpenVideo(null);
     setAudioError(false);
-
-    const ttsEnabled = a11y.textToSpeechEnabled;
-    if (!ttsEnabled) {
-      return;
-    }
     if (!('speechSynthesis' in window)) {
       setAudioError(true);
       return;
     }
     stopSpeech();
-    const activeSpeed = a11y.audioSpeed ?? student.preferences.audioSpeed;
     const utterance = new SpeechSynthesisUtterance(target.targetText);
     utterance.lang = 'en-US';
-    utterance.rate = PLAYBACK_RATE[activeSpeed] ?? 1;
-    if (activeSpeed === 'Gentle Pitch + Slow') utterance.pitch = 1.05;
+    utterance.rate = PLAYBACK_RATE[student.preferences.audioSpeed] ?? 1;
+    if (student.preferences.audioSpeed === 'Gentle Pitch + Slow') utterance.pitch = 1.05;
     const finish = (failed: boolean) => {
       if (utteranceRef.current !== utterance) return;
       utteranceRef.current = null;
@@ -207,18 +199,13 @@ export function StudentLessonPlayer({
         <button
           type="button"
           onClick={play}
-          disabled={!a11y.textToSpeechEnabled}
           aria-label={playing ? `Playing ${target.targetText}. Tap to hear it again` : `Listen to ${target.targetText}`}
-          className={`w-40 h-40 md:w-48 md:h-48 rounded-full bg-primary text-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-transform flex flex-col items-center justify-center gap-2 cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed ${playing ? 'animate-pulse' : ''}`}
+          className={`w-40 h-40 md:w-48 md:h-48 rounded-full bg-primary text-on-primary shadow-lg hover:opacity-95 active:scale-95 transition-transform flex flex-col items-center justify-center gap-2 cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:opacity-50 ${playing ? 'animate-pulse' : ''}`}
         >
           <Volume2 className="w-16 h-16 md:w-20 md:h-20" aria-hidden="true" />
           <span className="font-headline font-bold text-xl">{playing ? 'Again' : 'Listen'}</span>
         </button>
-        {!a11y.textToSpeechEnabled ? (
-          <p role="status" className="font-body text-sm text-on-surface-variant">
-            Text-to-speech is turned off in Settings. Turn it on to hear the word spoken aloud.
-          </p>
-        ) : audioError ? (
+        {audioError ? (
           <p role="alert" className="font-headline font-semibold text-lg text-error">
             The sound did not play. Tap Listen to try again.
           </p>

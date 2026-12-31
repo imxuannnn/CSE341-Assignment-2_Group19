@@ -80,8 +80,6 @@ export interface AwardRequest {
   activityRef: string;
   activityTitle?: string;
   completionKey?: string | null;
-  points?: number;
-  reason?: string;
 }
 
 export interface AwardResult {
@@ -113,17 +111,12 @@ export async function awardParticipation(
   }
   if (!(await repo.getTotals(req.studentId))) throw new HttpError(404, 'Student not found.');
 
-  const points =
-    typeof req.points === 'number' && Number.isFinite(req.points) && req.points > 0
-      ? Math.round(req.points)
-      : PARTICIPATION_POINTS;
-
   const result = await repo.recordAward({
     studentId: req.studentId,
     activityRef: req.activityRef,
     activityTitle: req.activityTitle ?? '',
-    points,
-    reason: req.reason?.trim() || 'Completed an activity',
+    points: PARTICIPATION_POINTS,
+    reason: 'Completed an activity',
     completionKey: key,
     pickBadges: badgesToUnlock,
   });

@@ -12,7 +12,6 @@ import {
   Pencil,
   Plus,
   Save,
-  ShieldCheck,
   Trash2,
   Upload,
   Video,
@@ -20,7 +19,6 @@ import {
 } from 'lucide-react';
 import {
   ACTIVITY_TYPE_LABELS,
-  adminPronunciationApi,
   DIFFICULTY_LABELS,
   IMAGE_ACCEPT,
   isYouTubeLink,
@@ -40,7 +38,6 @@ import type {
   LessonActivity,
   LessonActivityType,
   PronunciationTarget,
-  StaffUser,
 } from '../types.ts';
 
 interface PronunciationContentPageProps {
@@ -180,9 +177,8 @@ function ActivityList({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="font-body text-sm text-on-surface-variant max-w-2xl">
-          Build pronunciation lessons with target words, optional reference videos, and
-          mouth &amp; tongue guidance, then publish them for Administrator approval. Editing an
-          approved lesson resets its approval status for re-review.
+          Build pronunciation lessons: add target words with your own reference recording and
+          mouth &amp; tongue guidance, then publish them to your students.
         </p>
         <button type="button" onClick={onCreate} className={primaryBtn}>
           <Plus className="w-5 h-5" aria-hidden="true" /> New activity
@@ -224,14 +220,7 @@ function ActivityList({
                     </span>
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <StatusPill published={a.isPublished} />
-                  {a.approvedAt ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold">
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Approved
-                    </span>
-                  ) : null}
-                </div>
+                <StatusPill published={a.isPublished} />
               </div>
               {a.description ? (
                 <p className="text-sm text-on-surface-variant line-clamp-2">{a.description}</p>
@@ -969,204 +958,5 @@ function TargetCard({
         </button>
       </div>
     </article>
-  );
-}
-
-// ---------- Administrator Content Approval (Administrator.approveContent) ----------
-
-export function AdminContentApprovalPage({
-  token,
-  staffUsers,
-  classes,
-}: {
-  token: string;
-  staffUsers: StaffUser[];
-  classes: Classroom[];
-}) {
-  const [activities, setActivities] = useState<LessonActivity[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
-
-  const authorNames = new Map(staffUsers.map((u) => [u.id, u.displayName || u.name]));
-  const classNames = new Map(classes.map((c) => [c.id, c.name]));
-
-  const load = useCallback(async () => {
-    try {
-      setActivities(await adminPronunciationApi.listAll(token));
-      setError(null);
-    } catch (err) {
-      setError(messageOf(err));
-      setActivities((prev) => prev ?? []);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const toggleApproval = async (activity: LessonActivity, approve: boolean) => {
-    setBusyId(activity.id);
-    setError(null);
-    try {
-      const updated = approve
-        ? await adminPronunciationApi.approve(token, activity.id)
-        : await adminPronunciationApi.unapprove(token, activity.id);
-      setActivities((cur) => (cur ? cur.map((a) => (a.id === updated.id ? updated : a)) : cur));
-    } catch (err) {
-      setError(messageOf(err));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const filtered = (activities ?? []).filter((a) => {
-    if (filter === 'pending') return !a.approvedAt;
-    if (filter === 'approved') return Boolean(a.approvedAt);
-    return true;
-  });
-
-  const pendingCount = (activities ?? []).filter((a) => !a.approvedAt).length;
-  const approvedCount = (activities ?? []).filter((a) => Boolean(a.approvedAt)).length;
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="font-body text-sm text-on-surface-variant max-w-2xl">
-          Review teacher-created pronunciation lessons and approve content for PPDK USM learners.
-        </p>
-        <div className="inline-flex rounded-full border border-outline-variant bg-surface-container-low p-1">
-          {(
-            [
-              { id: 'all', label: `All (${activities?.length ?? 0})` },
-              { id: 'pending', label: `Pending Review (${pendingCount})` },
-              { id: 'approved', label: `Approved (${approvedCount})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-4 py-1.5 rounded-full font-headline font-bold text-xs cursor-pointer transition-colors ${
-                filter === tab.id
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <ErrorBanner message={error} />
-
-      {activities === null ? (
-        <p className="text-on-surface-variant inline-flex items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Loading pronunciation content…
-        </p>
-      ) : filtered.length === 0 ? (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-10 text-center">
-          <p className="font-headline font-bold text-lg text-on-surface">
-            No pronunciation lessons match this filter
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filtered.map((a) => {
-            const isApproved = Boolean(a.approvedAt);
-            const author = authorNames.get(a.createdBy) ?? 'Teacher';
-            const approver = a.approvedBy ? (authorNames.get(a.approvedBy) ?? 'Administrator') : null;
-            return (
-              <article
-                key={a.id}
-                className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-6 shadow-sm flex flex-col gap-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-headline font-bold text-lg text-on-surface truncate">
-                      {a.title}
-                    </h2>
-                    <p className="text-xs text-on-surface-variant">
-                      By <strong className="text-on-surface">{author}</strong> ·{' '}
-                      {ACTIVITY_TYPE_LABELS[a.activityType]} · {DIFFICULTY_LABELS[a.difficultyLevel]} ·{' '}
-                      <span className="tabular-nums">
-                        {a.targetCount} {a.targetCount === 1 ? 'target' : 'targets'}
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <StatusPill published={a.isPublished} />
-                    {isApproved ? (
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold">
-                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Approved
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-warning-container text-on-warning-container text-xs font-bold">
-                        Pending
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {a.description ? (
-                  <p className="text-sm text-on-surface-variant">{a.description}</p>
-                ) : null}
-
-                {a.targets && a.targets.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {a.targets.slice(0, 8).map((t) => (
-                      <span
-                        key={t.id}
-                        className="px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface"
-                      >
-                        {t.targetText}
-                      </span>
-                    ))}
-                    {a.targets.length > 8 ? (
-                      <span className="px-2.5 py-1 text-xs text-on-surface-variant">
-                        +{a.targets.length - 8} more
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <p className="text-xs text-on-surface-variant">
-                  Classes:{' '}
-                  {a.classIds.length === 0
-                    ? 'All classes'
-                    : a.classIds.map((id) => classNames.get(id) ?? id).join(', ')}
-                  {isApproved && a.approvedAt
-                    ? ` · Approved by ${approver} on ${new Date(a.approvedAt).toLocaleDateString()}`
-                    : ''}
-                </p>
-
-                <div className="pt-2 border-t border-outline-variant flex items-center justify-end gap-2">
-                  {isApproved ? (
-                    <button
-                      type="button"
-                      disabled={busyId === a.id}
-                      onClick={() => void toggleApproval(a, false)}
-                      className={secondaryBtn}
-                    >
-                      Revoke Approval
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === a.id}
-                      onClick={() => void toggleApproval(a, true)}
-                      className={primaryBtn}
-                    >
-                      <ShieldCheck className="w-4 h-4" aria-hidden="true" /> Approve Content
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </div>
   );
 }

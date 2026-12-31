@@ -58,7 +58,6 @@ export interface PendingAudioAttempt {
   studentId: string;
   activityId: string;
   word: string;
-  phonetic?: string;
   locale: string;
   audioBlob: Blob;
   mimeType: string;
@@ -78,7 +77,6 @@ export interface SavePendingAudioAttemptInput {
   studentId: string;
   activityId: string;
   word: string;
-  phonetic?: string;
   locale?: string;
   audioBlob: Blob;
   mimeType?: string;
@@ -125,7 +123,7 @@ function isIndexedDbAvailable(): boolean {
   return typeof indexedDB !== 'undefined';
 }
 
-export function openOfflineDb(): Promise<IDBDatabase> {
+function openOfflineDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!isIndexedDbAvailable()) {
       reject(new Error('IndexedDB is not available in this browser.'));
@@ -238,7 +236,6 @@ export async function savePendingAudioAttempt(
     studentId: input.studentId,
     activityId: input.activityId,
     word: input.word,
-    ...(input.phonetic ? { phonetic: input.phonetic } : {}),
     locale: input.locale ?? 'en-US',
     audioBlob: input.audioBlob,
     mimeType: input.mimeType || input.audioBlob.type || 'audio/wav',
@@ -322,12 +319,60 @@ export async function removePendingAttempt(id: string): Promise<void> {
 }
 
 /**
- * Count all unsynced pending audio attempts for a student.
+ * Legacy v1 text-only queue helper (preserved for backwards compatibility).
+ */
+export async function queuePendingAttempt(
+  attempt: Omit<PendingAttempt, 'id' | 'createdAt'>,
+): Promise<PendingAttempt> {
+  const entry: PendingAttempt = {
+    id:
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    kind: 'text',
+    studentId: attempt.studentId,
+    activityId: attempt.activityId,
+    spokenText: attempt.spokenText,
+    createdAt: new Date().toISOString(),
+  };
+
+  if (isIndexedDbAvailable()) {
+    await runTx(PENDING_STORE, 'readwrite', (store) => store.put(entry));
+  }
+  return entry;
+}
+
+/**
+ * Legacy v1 text-only reader (ignores binary audio records so legacy text sync stays compatible).
+ */
+export async function getPendingAttempts(
+  studentId?: string,
+): Promise<PendingAttempt[]> {
+  if (!isIndexedDbAvailable()) return [];
+  const all = await runTx<unknown[]>(
+    PENDING_STORE,
+    'readonly',
+    (store) => store.getAll() as IDBRequest<unknown[]>,
+  );
+  const textOnly = all.filter(isLegacyTextPendingAttempt);
+  const filtered = studentId
+    ? textOnly.filter((item) => item.studentId === studentId)
+    : textOnly;
+  return filtered.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export const deletePendingAttempt = removePendingAttempt;
+
+/**
+ * Count all unsynced pending attempts (v2 binary audio + any legacy v1 text records) for a student.
  */
 export async function countPendingAttempts(studentId: string): Promise<number> {
   if (!isIndexedDbAvailable()) return 0;
-  const audioPending = await getPendingAudioAttempts(studentId);
-  return audioPending.length;
+  const [audioPending, legacyTextPending] = await Promise.all([
+    getPendingAudioAttempts(studentId),
+    getPendingAttempts(studentId),
+  ]);
+  return audioPending.length + legacyTextPending.length;
 }
 
 // --- Pronunciation lessons & media (offline playback) ---

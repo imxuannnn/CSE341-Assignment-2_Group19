@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, KeyRound, Play, Save, TrendingUp } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, KeyRound, Save, TrendingUp } from 'lucide-react';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { apiFetch } from '../lib/api.ts';
-import type { Classroom, LearningLevel, StudentProfile } from '../types.ts';
+import type { Classroom, StudentProfile } from '../types.ts';
 
 interface StudentProfilePageProps {
   token: string;
@@ -11,7 +11,6 @@ interface StudentProfilePageProps {
   onBack: () => void;
   onResetPin: () => void;
   onViewProgress?: () => void;
-  onOpenAsTeacher?: (student: StudentProfile) => Promise<void> | void;
   onSaved: (updated: StudentProfile) => Promise<void>;
 }
 
@@ -22,7 +21,6 @@ export function StudentProfilePage({
   onBack,
   onResetPin,
   onViewProgress,
-  onOpenAsTeacher,
   onSaved,
 }: StudentProfilePageProps) {
   const [name, setName] = useState(student.name);
@@ -30,14 +28,6 @@ export function StudentProfilePage({
   const [classId, setClassId] = useState(student.classId);
   const [guardianContact, setGuardianContact] = useState(student.guardianContact || '');
   const [teacherNotes, setTeacherNotes] = useState(student.teacherNotes || '');
-  const [learningLevel, setLearningLevel] = useState<LearningLevel>(
-    student.learningLevel || 'BEGINNER',
-  );
-  const [individualGoals, setIndividualGoals] = useState(student.individualGoals || '');
-  const [dailyGoalWords, setDailyGoalWords] = useState(
-    student.dailyGoalWords ? String(student.dailyGoalWords) : '',
-  );
-  const [openingAssisted, setOpeningAssisted] = useState(false);
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -60,9 +50,6 @@ export function StudentProfilePage({
             classId,
             guardianContact: guardianContact.trim(),
             teacherNotes: teacherNotes.trim(),
-            learningLevel,
-            individualGoals: individualGoals.trim(),
-            dailyGoalWords: dailyGoalWords.trim() ? Number.parseInt(dailyGoalWords.trim(), 10) : 0,
           }),
         },
         token,
@@ -91,27 +78,6 @@ export function StudentProfilePage({
           <h1 className="font-headline font-bold text-2xl text-on-surface">Student Profile</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {onOpenAsTeacher ? (
-            <button
-              type="button"
-              disabled={openingAssisted}
-              onClick={async () => {
-                setOpeningAssisted(true);
-                setError('');
-                try {
-                  await onOpenAsTeacher(student);
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Unable to start assisted session.');
-                } finally {
-                  setOpeningAssisted(false);
-                }
-              }}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-tertiary-container text-on-tertiary-container font-headline font-bold text-sm hover:opacity-90 cursor-pointer disabled:opacity-60"
-            >
-              <Play className="w-4 h-4" aria-hidden="true" />
-              <span>{openingAssisted ? 'Opening...' : 'Open as Teacher'}</span>
-            </button>
-          ) : null}
           {onViewProgress ? (
             <button
               type="button"
@@ -169,10 +135,6 @@ export function StudentProfilePage({
               <span aria-hidden="true">·</span>
               <span className="font-semibold text-secondary tabular-nums">
                 {student.stars} Stars Earned
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface">
-                {student.accessMethod === 'TEACHER_ASSISTED' ? 'Last access: Teacher-Assisted' : 'Last access: Picture / PIN'}
               </span>
             </div>
           </div>
@@ -248,50 +210,6 @@ export function StudentProfilePage({
               />
             </label>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-body font-semibold text-sm text-on-surface">
-                Learning Level
-              </span>
-              <select
-                value={learningLevel}
-                onChange={(e) => setLearningLevel(e.target.value as LearningLevel)}
-                className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
-              >
-                <option value="BEGINNER">Beginner</option>
-                <option value="INTERMEDIATE">Intermediate</option>
-                <option value="ADVANCED">Advanced</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="font-body font-semibold text-sm text-on-surface">
-                Daily Word Goal
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={dailyGoalWords}
-                onChange={(e) => setDailyGoalWords(e.target.value)}
-                placeholder="e.g. 5"
-                className="min-h-[48px] px-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
-              />
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="font-body font-semibold text-sm text-on-surface">
-              Individual Learning Goals
-            </span>
-            <textarea
-              rows={3}
-              value={individualGoals}
-              onChange={(e) => setIndividualGoals(e.target.value)}
-              placeholder="List this student's individual pronunciation learning goals (one per line)..."
-              className="p-4 rounded-xl border border-outline-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-container"
-            />
-          </label>
 
           <label className="flex flex-col gap-1.5">
             <span className="font-body font-semibold text-sm text-on-surface">Teacher Notes</span>

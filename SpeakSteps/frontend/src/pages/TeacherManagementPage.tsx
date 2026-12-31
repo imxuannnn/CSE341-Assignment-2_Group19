@@ -25,7 +25,7 @@ export function TeacherManagementPage({
   const [formName, setFormName] = useState('');
   const [formDisplayName, setFormDisplayName] = useState('');
   const [formEmail, setFormEmail] = useState('');
-  const [formClassIds, setFormClassIds] = useState<string[]>([]);
+  const [formClassId, setFormClassId] = useState('');
   const [formPassword, setFormPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -52,7 +52,7 @@ export function TeacherManagementPage({
     setFormName('');
     setFormDisplayName('');
     setFormEmail('');
-    setFormClassIds([]);
+    setFormClassId('');
     setFormPassword('');
     setError('');
     setModalOpen(true);
@@ -63,16 +63,10 @@ export function TeacherManagementPage({
     setFormName(teacher.name);
     setFormDisplayName(teacher.displayName || '');
     setFormEmail(teacher.email);
-    setFormClassIds([...teacher.assignedClassIds]);
+    setFormClassId(teacher.assignedClassIds[0] || '');
     setFormPassword('');
     setError('');
     setModalOpen(true);
-  };
-
-  const toggleClassId = (id: string) => {
-    setFormClassIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
   };
 
   const handleApprove = async (teacher: StaffUser) => {
@@ -125,7 +119,7 @@ export function TeacherManagementPage({
     setError('');
     setSaving(true);
     try {
-      const assignedClassIds = formClassIds;
+      const assignedClassIds = formClassId ? [formClassId] : [];
       if (editingTeacher) {
         await apiFetch(
           `/api/admin/users/${editingTeacher.id}`,
@@ -397,34 +391,21 @@ export function TeacherManagementPage({
                   className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
                 />
               </label>
-              <fieldset className="flex flex-col gap-1.5">
-                <legend className="text-sm font-semibold">Assigned Classes</legend>
-                {classes.length === 0 ? (
-                  <p className="text-xs text-on-surface-variant">No classes created yet.</p>
-                ) : (
-                  <div className="max-h-36 overflow-y-auto rounded-xl border border-outline-variant p-2 flex flex-col gap-1.5">
-                    {classes.map((cls) => {
-                      const checked = formClassIds.includes(cls.id);
-                      return (
-                        <label
-                          key={cls.id}
-                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-surface-container-low cursor-pointer text-sm"
-                        >
-                          <span>
-                            {cls.name} <span className="font-mono text-xs text-on-surface-variant">({cls.classCode})</span>
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleClassId(cls.id)}
-                            className="w-4 h-4 rounded text-primary"
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-              </fieldset>
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-semibold">Assign Class</span>
+                <select
+                  value={formClassId}
+                  onChange={(e) => setFormClassId(e.target.value)}
+                  className="min-h-[44px] px-4 rounded-xl border border-outline-variant"
+                >
+                  <option value="">Unassigned</option>
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name} ({cls.classCode})
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="flex flex-col gap-1">
                 <span className="text-sm font-semibold">
                   {editingTeacher ? 'Reset Password (optional)' : 'Initial Password (min. 8 chars)'}

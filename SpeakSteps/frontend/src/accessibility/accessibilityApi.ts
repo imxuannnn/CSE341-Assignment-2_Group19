@@ -1,6 +1,6 @@
 import { apiFetch } from '../lib/api.ts';
 import { fetchWithCache, loadCachedSection, saveCachedSection } from '../offline/dashboardExtras.ts';
-import { normalizeSettings, type AccessibilitySettings } from './types.ts';
+import type { AccessibilitySettings } from './types.ts';
 
 const SECTION = 'accessibility';
 
@@ -26,9 +26,9 @@ export async function loadStudentSettings(
   }
   const res = await fetchWithCache<CachedAccessibility>(studentId, SECTION, async () => {
     const r = await apiFetch<Response>('/api/accessibility/me', {}, token);
-    return { settings: normalizeSettings(r.settings), dirty: false };
+    return { settings: r.settings, dirty: false };
   });
-  return { settings: normalizeSettings(res.data.settings), source: res.source };
+  return { settings: res.data.settings, source: res.source };
 }
 
 /** Saves to the server; on failure keeps the value in the offline cache flagged dirty. */
@@ -51,13 +51,11 @@ export async function saveStudentSettings(
 
 export const staffAccessibilityApi = {
   get: (studentId: string, token: string) =>
-    apiFetch<Response>(`/api/accessibility/${studentId}`, {}, token).then((r) =>
-      normalizeSettings(r.settings),
-    ),
+    apiFetch<Response>(`/api/accessibility/${studentId}`, {}, token).then((r) => r.settings),
   update: (studentId: string, token: string, patch: Partial<AccessibilitySettings>) =>
     apiFetch<Response>(
       `/api/accessibility/${studentId}`,
       { method: 'PUT', body: JSON.stringify(patch) },
       token,
-    ).then((r) => normalizeSettings(r.settings)),
+    ).then((r) => r.settings),
 };

@@ -13,7 +13,6 @@ import {
   Star,
   Volume2,
 } from 'lucide-react';
-import { useAccessibility } from '../../accessibility/AccessibilityProvider.tsx';
 import {
   fetchAssessmentAttempt,
   fetchAssessmentHistory,
@@ -28,7 +27,7 @@ import {
   OFFLINE_SYNC_CHANGED_EVENT,
   submitAudioPronunciationAttempt,
 } from '../../lib/offlineSync.ts';
-import type { RewardSummary } from '../../rewards/rewardsApi.ts';
+import type { StudentRewardsOverviewDto } from '../../lib/rewardsApi.ts';
 import type {
   AssessmentAttemptResponseDto,
   LearningActivity,
@@ -44,7 +43,9 @@ import {
 } from './AudioRecorder.tsx';
 import { RecordingPlayback } from './RecordingPlayback.tsx';
 
-export type PracticeActivity = LearningActivity;
+export type PracticeActivity = LearningActivity & {
+  referenceAudioUrl?: string | null;
+};
 
 export interface PracticeSessionProps {
   token: string;
@@ -58,7 +59,7 @@ export interface PracticeSessionProps {
   onNextWord?: () => void;
   onAttemptCompleted?: (
     student: StudentProfile,
-    rewards: RewardSummary | null,
+    rewards: StudentRewardsOverviewDto | null,
   ) => void;
 }
 
@@ -188,8 +189,7 @@ export function PracticeSession({
   onNextWord,
   onAttemptCompleted,
 }: PracticeSessionProps) {
-  const { settings: a11y } = useAccessibility();
-  const reducedMotion = a11y.reducedAnimation;
+  const reducedMotion = student.preferences.reducedMotion;
 
   const [stage, setStage] = useState<SessionStage>('record');
   const [recording, setRecording] = useState<RecordedAudioPayload | null>(null);
@@ -379,17 +379,36 @@ export function PracticeSession({
     }
 
     stopHistoryPlayback();
-    const activeAudioSpeed = a11y.audioSpeed ?? student.preferences.audioSpeed;
-    const playbackRate = getSpeechRateFromPref(activeAudioSpeed);
-    const ttsEnabled = a11y.textToSpeechEnabled;
+    const playbackRate = getSpeechRateFromPref(student.preferences.audioSpeed);
 
-    if (!ttsEnabled) return;
+    if (activity.referenceAudioUrl) {
+      const audio = new Audio(activity.referenceAudioUrl);
+      audio.playbackRate = playbackRate;
+      referenceAudioRef.current = audio;
+      setIsPlayingReference(true);
+
+      audio.onended = () => {
+        referenceAudioRef.current = null;
+        setIsPlayingReference(false);
+      };
+      audio.onerror = () => {
+        referenceAudioRef.current = null;
+        setIsPlayingReference(false);
+      };
+
+      void audio.play().catch(() => {
+        referenceAudioRef.current = null;
+        setIsPlayingReference(false);
+      });
+      return;
+    }
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(activity.word);
       utterance.lang = 'en-US';
       utterance.rate = playbackRate;
-      if (activeAudioSpeed === 'Gentle Pitch + Slow') {
+      if (student.preferences.audioSpeed === 'Gentle Pitch + Slow') {
         utterance.pitch = 1.05;
       }
       utterance.onstart = () => setIsPlayingReference(true);
@@ -399,8 +418,7 @@ export function PracticeSession({
       window.speechSynthesis.speak(utterance);
     }
   }, [
-    a11y.audioSpeed,
-    a11y.textToSpeechEnabled,
+    activity.referenceAudioUrl,
     activity.word,
     isPlayingReference,
     stopHistoryPlayback,

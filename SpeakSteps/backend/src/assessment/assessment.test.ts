@@ -16,10 +16,7 @@ import type {
   StudentAssessmentsResponseDto,
   StudentProgressResponseDto,
 } from '../progress/types.ts';
-import {
-  advanceDailyGoalProgress,
-  computeEffectiveDailyGoalState,
-} from '../shared/studentDto.ts';
+import { STREAK_LEVELS } from '../rewards/catalogue.ts';
 import type { StudentProfile, UserRole } from '../types.ts';
 import { createAssessmentRouter } from './assessment.controller.ts';
 import type {
@@ -299,6 +296,12 @@ function createInMemoryAssessmentRepo() {
       return updated;
     },
 
+    async findAttemptByIdForStudent(attemptId, studentId) {
+      const row = attemptsById.get(attemptId);
+      if (!row || row.studentId !== studentId) return null;
+      return row;
+    },
+
     async listStudentAttempts(studentId, options?: ListStudentAttemptsOptions) {
       let rows = Array.from(attemptsById.values()).filter((r) => r.studentId === studentId);
       if (options?.activityId) {
@@ -326,16 +329,10 @@ function makeStudentProfile(overrides: Partial<StudentProfile> & { id: string })
     pinSet: true,
     guardianContact: '012-3456789',
     teacherNotes: 'Practising initial sounds',
-    learningLevel: 'BEGINNER',
-    individualGoals: '',
-    accessMethod: 'PICTURE_PIN',
     stars: 10,
     badges: ['First Word'],
     dailyGoalWords: 5,
     wordsCompletedToday: 1,
-    currentStreak: 0,
-    longestStreak: 0,
-    lastGoalCompletedDate: '',
     lastAccessedAt: '2026-12-25T10:00:00.000Z',
     preferences: {
       textSize: 'Large (Recommended)',
@@ -343,9 +340,6 @@ function makeStudentProfile(overrides: Partial<StudentProfile> & { id: string })
       soundEnabled: true,
       highContrast: false,
       reducedMotion: true,
-      textToSpeechEnabled: true,
-      preferredAudioMode: 'BOTH',
-      fontScale: 1.125,
     },
     ...overrides,
   };
@@ -899,6 +893,7 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
       markAssessed: (...args) => repoBundle.repo.markAssessed(...args),
       markInconclusive: (...args) => repoBundle.repo.markInconclusive(...args),
       markFailed: (...args) => repoBundle.repo.markFailed(...args),
+      findAttemptByIdForStudent: (...args) => repoBundle.repo.findAttemptByIdForStudent(...args),
       listStudentAttempts: (...args) => repoBundle.repo.listStudentAttempts(...args),
     };
 
@@ -912,12 +907,25 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
         const stu = students.get(studentId)!;
         return {
           studentId: stu.id,
-          stars: stu.stars,
-          completions: 1,
-          pointsPerActivity: 3,
-          earnedBadges: stu.badges.map((name) => ({ name, description: '' })),
-          lockedBadges: [],
-          recent: [],
+          studentName: stu.name,
+          totalStars: stu.stars,
+          earnedBadgesCount: stu.badges.length,
+          streak: {
+            weeklyGoalDays: 2,
+            isPausedForHoliday: false,
+            currentStreakWeeks: 1,
+            longestStreakWeeks: 1,
+            streakLevel: 'None',
+            currentWeekDaysPracticed: 1,
+            currentWeekGoalMet: false,
+            currentWeekKey: '2026-12-21',
+            currentWeekCalendar: [],
+            comebackDetected: false,
+            streakLevels: STREAK_LEVELS,
+          },
+          badgeCatalogue: [],
+          newlyUnlockedBadges: [],
+          wordGoals: [],
         };
       },
     });
@@ -1028,7 +1036,7 @@ describe('Assessment Service Idempotency & Express Controller Routes (/api/asses
     assert.ok(body1.feedback.starsEarned >= 1 && body1.feedback.starsEarned <= 3);
     const expectedStars = 10 + body1.feedback.starsEarned;
     assert.equal(body1.student.stars, expectedStars);
-    assert.equal(body1.rewards?.stars, expectedStars);
+    assert.equal(body1.rewards?.totalStars, expectedStars);
     assert.equal(providerCalls, 1);
     assert.equal(rewardsEvalCalls, 1);
 
@@ -1422,10 +1430,6 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
                 badges: ['First Word'],
                 dailyGoalWords: 5,
                 wordsCompletedToday: 2,
-                dailyGoalDate: '',
-                currentStreak: 0,
-                longestStreak: 0,
-                lastGoalCompletedDate: '',
                 createdAt: FIXED_TIME,
                 lastAccessedAt: FIXED_TIME,
                 prefTextSize: 'Large (Recommended)',
@@ -1433,12 +1437,6 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
                 prefSoundEnabled: true,
                 prefHighContrast: false,
                 prefReducedMotion: true,
-                prefTextToSpeech: true,
-                prefAudioMode: 'BOTH',
-                prefFontScale: 1.125,
-                learningLevel: 'BEGINNER',
-                individualGoals: '',
-                accessMethod: 'PICTURE_PIN',
               }
             : null,
         findFirst: async () => null,
@@ -1669,65 +1667,5 @@ describe('End-to-End Integration with Progress & Reports (repository.ts + routes
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
-  });
-});
-
-describe('Daily Goal Progress & Continuous Streak (studentDto)', () => {
-  test('increments continuous streak on consecutive days completing daily goal and resets after missed day', () => {
-    const day1 = new Date(2026, 11, 28, 10, 0, 0);
-    const day2 = new Date(2026, 11, 29, 10, 0, 0);
-    const day4 = new Date(2026, 11, 31, 10, 0, 0);
-
-    let state = {
-      dailyGoalWords: 2,
-      wordsCompletedToday: 0,
-      dailyGoalDate: '',
-      currentStreak: 0,
-      longestStreak: 0,
-      lastGoalCompletedDate: '',
-    };
-
-    // Day 1: 1st word -> goal not reached yet
-    state = advanceDailyGoalProgress(state, day1);
-    assert.equal(state.wordsCompletedToday, 1);
-    assert.equal(state.currentStreak, 0);
-
-    // Day 1: 2nd word -> goal reached -> streak = 1
-    state = advanceDailyGoalProgress(state, day1);
-    assert.equal(state.wordsCompletedToday, 2);
-    assert.equal(state.currentStreak, 1);
-    assert.equal(state.longestStreak, 1);
-    assert.equal(state.lastGoalCompletedDate, '2026-12-28');
-
-    // Day 1: 3rd extra word -> does not double-increment streak on the same day
-    state = advanceDailyGoalProgress(state, day1);
-    assert.equal(state.wordsCompletedToday, 3);
-    assert.equal(state.currentStreak, 1);
-
-    // Day 2 morning before practice: wordsCompletedToday resets to 0, streak stays 1
-    const day2Start = computeEffectiveDailyGoalState(state, day2);
-    assert.equal(day2Start.wordsCompletedToday, 0);
-    assert.equal(day2Start.currentStreak, 1);
-
-    // Day 2: complete 2 words -> consecutive day -> streak = 2
-    state = advanceDailyGoalProgress(state, day2);
-    assert.equal(state.wordsCompletedToday, 1);
-    assert.equal(state.currentStreak, 1);
-    state = advanceDailyGoalProgress(state, day2);
-    assert.equal(state.wordsCompletedToday, 2);
-    assert.equal(state.currentStreak, 2);
-    assert.equal(state.longestStreak, 2);
-
-    // Day 4 (missed Day 3): effective currentStreak resets to 0, longestStreak stays 2
-    const day4Start = computeEffectiveDailyGoalState(state, day4);
-    assert.equal(day4Start.wordsCompletedToday, 0);
-    assert.equal(day4Start.currentStreak, 0);
-    assert.equal(day4Start.longestStreak, 2);
-
-    // Day 4: completing daily goal starts a fresh 1-day streak while preserving longestStreak = 2
-    state = advanceDailyGoalProgress(state, day4);
-    state = advanceDailyGoalProgress(state, day4);
-    assert.equal(state.currentStreak, 1);
-    assert.equal(state.longestStreak, 2);
   });
 });

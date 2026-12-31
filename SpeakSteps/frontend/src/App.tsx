@@ -8,10 +8,7 @@ import { AccessSelectionPage } from './pages/AccessSelectionPage.tsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.tsx';
 import { ClassManagementPage } from './pages/ClassManagementPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
-import {
-  AdminContentApprovalPage,
-  PronunciationContentPage,
-} from './pages/PronunciationContentPage.tsx';
+import { PronunciationContentPage } from './pages/PronunciationContentPage.tsx';
 import { RolePermissionsPage } from './pages/RolePermissionsPage.tsx';
 import {
   StaffSettingsPage,
@@ -36,7 +33,6 @@ import type {
   PermissionRow,
   PracticeAttempt,
   StaffUser,
-  StudentAccessMethod,
   StudentDirectoryEntry,
   StudentProfile,
 } from './types.ts';
@@ -68,16 +64,12 @@ interface WorkspaceData {
 export default function App() {
   const [publicView, setPublicView] = useState<PublicView>('landing');
   const [session, setSession] = useState<AuthSession | null>(loadStudentSession);
-  const [savedStaffSession, setSavedStaffSession] = useState<{
-    session: AuthSession;
-    route: StaffRoute;
-  } | null>(null);
   const [selectedDirectoryStudent, setSelectedDirectoryStudent] =
     useState<StudentDirectoryEntry | null>(null);
 
   const [staffRoute, setStaffRoute] = useState<StaffRoute>('admin-dashboard');
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
-  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentProfile | null>(null);
   const [viewingStudent, setViewingStudent] = useState<StudentProfile | null>(null);
   const [progressStudentId, setProgressStudentId] = useState<string | null>(null);
@@ -85,20 +77,12 @@ export default function App() {
   const refreshWorkspace = useCallback(async (tokenToUse?: string) => {
     const activeToken = tokenToUse || session?.token;
     if (!activeToken) return;
-    setWorkspaceError(null);
+    setLoadingWorkspace(true);
     try {
       const data = await apiFetch<WorkspaceData>('/api/staff/workspace', {}, activeToken);
       setWorkspace(data);
-      setViewingStudent((prev) =>
-        prev ? (data.students.find((s) => s.id === prev.id) ?? prev) : null,
-      );
-      setEditingStudent((prev) =>
-        prev ? (data.students.find((s) => s.id === prev.id) ?? prev) : null,
-      );
-    } catch (err) {
-      setWorkspaceError(
-        err instanceof Error ? err.message : 'Unable to load SpeakSteps workspace.',
-      );
+    } finally {
+      setLoadingWorkspace(false);
     }
   }, [session?.token]);
 
@@ -109,13 +93,6 @@ export default function App() {
   }, [session, refreshWorkspace]);
 
   const handleStaffAuthenticated = (newSession: AuthSession) => {
-    clearStudentSession();
-    setSavedStaffSession(null);
-    setEditingStudent(null);
-    setViewingStudent(null);
-    setProgressStudentId(null);
-    setWorkspace(null);
-    setWorkspaceError(null);
     setSession(newSession);
     setStaffRoute(
       newSession.role === 'Administrator' ? 'admin-dashboard' : 'teacher-dashboard',
@@ -127,55 +104,16 @@ export default function App() {
     setSession(newSession);
   };
 
-  const handleOpenAsTeacher = useCallback(
-    async (student: StudentProfile) => {
-      if (!session || (session.role !== 'Administrator' && session.role !== 'Teacher')) return;
-      const res = await apiFetch<{
-        token: string;
-        accessMethod: StudentAccessMethod;
-        assistedBy: string;
-        student: StudentProfile;
-      }>(
-        `/api/staff/students/${student.id}/assisted-session`,
-        { method: 'POST' },
-        session.token,
-      );
-      setSavedStaffSession({ session, route: staffRoute });
-      setSession({
-        token: res.token,
-        role: 'Student',
-        userId: res.student.id,
-        name: res.student.name,
-        accessMethod: res.accessMethod,
-        assistedBy: res.assistedBy,
-        studentProfile: res.student,
-      });
-    },
-    [session, staffRoute],
-  );
-
   const handleLogout = useCallback(() => {
-    if (savedStaffSession && session?.role === 'Student') {
-      const restore = savedStaffSession;
-      setSavedStaffSession(null);
-      setSession(restore.session);
-      setStaffRoute(restore.route);
-      return;
-    }
-    if (session?.token) {
-      void apiFetch('/api/auth/signout', { method: 'POST' }, session.token).catch(() => {});
-    }
     clearStudentSession();
-    setSavedStaffSession(null);
     setSession(null);
     setWorkspace(null);
-    setWorkspaceError(null);
     setEditingStudent(null);
     setViewingStudent(null);
     setProgressStudentId(null);
     setSelectedDirectoryStudent(null);
     setPublicView('access');
-  }, [savedStaffSession, session?.role, session?.token]);
+  }, []);
 
   // --- Authenticated Student Portal ---
   if (session?.role === 'Student' && session.studentProfile) {
@@ -183,8 +121,6 @@ export default function App() {
       <StudentDashboardPage
         token={session.token}
         initialStudent={session.studentProfile}
-        accessMethod={session.accessMethod}
-        assistedBy={session.assistedBy}
         onLogout={handleLogout}
       />
     );
@@ -194,46 +130,20 @@ export default function App() {
   if (session && (session.role === 'Administrator' || session.role === 'Teacher')) {
     if (!workspace) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-surface text-on-surface">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl px-8 py-6 shadow-sm flex flex-col items-center gap-4 max-w-md w-full text-center">
-            <p className="font-headline font-bold text-lg">
-              {workspaceError ? 'Could not load workspace' : 'Loading SpeakSteps workspace...'}
-            </p>
-            {workspaceError ? (
-              <>
-                <p className="font-body text-sm text-error">{workspaceError}</p>
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void refreshWorkspace(session.token)}
-                    className="min-h-[44px] px-5 rounded-full bg-primary text-on-primary font-headline font-bold text-sm cursor-pointer"
-                  >
-                    Retry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="min-h-[44px] px-5 rounded-full bg-surface-container-low border border-outline-variant font-headline font-bold text-sm cursor-pointer"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              </>
-            ) : null}
+        <div className="min-h-screen flex items-center justify-center bg-surface text-on-surface">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl px-8 py-6 shadow-sm font-headline font-bold text-lg">
+            Loading SpeakSteps workspace...
           </div>
         </div>
       );
     }
-
-    const assignableClasses =
-      session.role === 'Administrator' ? workspace.allClasses : workspace.classes;
 
     if (staffRoute === 'staff-student-form') {
       return (
         <StudentFormPage
           token={session.token}
           student={editingStudent}
-          classes={assignableClasses}
+          classes={workspace.allClasses}
           onBack={() => {
             setEditingStudent(null);
             setStaffRoute('staff-students');
@@ -250,7 +160,7 @@ export default function App() {
         <StudentProfilePage
           token={session.token}
           student={viewingStudent}
-          classes={assignableClasses}
+          classes={workspace.allClasses}
           onBack={() => {
             setViewingStudent(null);
             setStaffRoute('staff-students');
@@ -264,7 +174,6 @@ export default function App() {
             setViewingStudent(null);
             setStaffRoute('teacher-progress');
           }}
-          onOpenAsTeacher={handleOpenAsTeacher}
           onSaved={async (updated) => {
             setViewingStudent(updated);
             await refreshWorkspace(session.token);
@@ -309,10 +218,6 @@ export default function App() {
         title: 'Role & Permissions',
         subtitle: 'Overview of permissions granted to Administrator, Teacher, and Student roles',
       },
-      'admin-content': {
-        title: 'Pronunciation Content Approval',
-        subtitle: 'Review and approve teacher-authored pronunciation lessons for PPDK USM students',
-      },
       'admin-activity': {
         title: 'Recent Account Activity',
         subtitle: 'Full log of recent account actions across PPDK USM',
@@ -326,7 +231,7 @@ export default function App() {
       },
       'teacher-pronunciation': {
         title: 'Pronunciation Content',
-        subtitle: 'Create lessons with reference videos and mouth & tongue guidance, then publish them for approval',
+        subtitle: 'Create lessons with reference audio and mouth & tongue guidance, then publish them',
       },
       'teacher-progress': {
         title: 'Student Progress',
@@ -355,20 +260,10 @@ export default function App() {
         activeRoute={staffRoute}
         title={meta.title}
         subtitle={meta.subtitle}
-        onNavigate={(r) => {
-          if (r !== 'teacher-progress') setProgressStudentId(null);
-          setStaffRoute(r);
-        }}
+        onNavigate={(r) => setStaffRoute(r)}
         onNavigateLanding={() => {
-          clearStudentSession();
-          setSavedStaffSession(null);
           setSession(null);
           setWorkspace(null);
-          setWorkspaceError(null);
-          setEditingStudent(null);
-          setViewingStudent(null);
-          setProgressStudentId(null);
-          setSelectedDirectoryStudent(null);
           setPublicView('landing');
         }}
         onLogout={handleLogout}
@@ -412,7 +307,7 @@ export default function App() {
             token={session.token}
             role={session.role}
             students={workspace.students}
-            classes={assignableClasses}
+            classes={workspace.allClasses}
             onAddStudent={() => {
               setEditingStudent(null);
               setStaffRoute('staff-student-form');
@@ -425,7 +320,6 @@ export default function App() {
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
             }}
-            onOpenAsTeacher={handleOpenAsTeacher}
             onRefresh={() => refreshWorkspace(session.token)}
           />
         ) : null}
@@ -443,14 +337,6 @@ export default function App() {
 
         {staffRoute === 'admin-roles' && session.role === 'Administrator' ? (
           <RolePermissionsPage permissions={workspace.permissions} />
-        ) : null}
-
-        {staffRoute === 'admin-content' && session.role === 'Administrator' ? (
-          <AdminContentApprovalPage
-            token={session.token}
-            staffUsers={workspace.staffUsers}
-            classes={workspace.allClasses}
-          />
         ) : null}
 
         {staffRoute === 'admin-activity' && session.role === 'Administrator' ? (
@@ -538,7 +424,6 @@ export default function App() {
               setViewingStudent(stu);
               setStaffRoute('staff-student-profile');
             }}
-            onRefreshWorkspace={() => refreshWorkspace(session.token)}
           />
         ) : null}
 
@@ -555,7 +440,6 @@ export default function App() {
             role={session.role === 'Administrator' ? 'Administrator' : 'Teacher'}
             token={session.token}
             students={workspace.students}
-            onStudentUpdated={() => void refreshWorkspace(session.token)}
           />
         ) : null}
 

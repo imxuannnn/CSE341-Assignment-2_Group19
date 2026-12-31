@@ -4,7 +4,7 @@
  * M3 modules depend on this interface, never on M1 tables directly.
  */
 import type { PrismaClient } from '../generated/prisma/client.ts';
-import { listAdminIds, listClassTeacherIds, listTeacherClassIds } from './classTeachers.ts';
+import { listClassTeacherIds } from './classTeachers.ts';
 import type { AuthInfo } from './http.ts';
 
 export interface StudentRef {
@@ -20,8 +20,6 @@ export interface StudentScope {
   teacherClassIds(teacherId: string): Promise<string[]>;
   /** Teachers of a class ('' = none). */
   classTeacherIds(classId: string): Promise<string[]>;
-  /** Active Administrator user ids (optional in test fakes). */
-  adminIds?(): Promise<string[]>;
   /** Student: only themselves. Teacher: students in their classes, or in no class yet. Admin: everyone. */
   canAccessStudent(auth: AuthInfo, studentId: string): Promise<boolean>;
   /** Like canAccessStudent, but a teacher must actually teach the student (no unassigned students). */
@@ -46,9 +44,15 @@ export function createPrismaStudentScope(getPrisma: () => PrismaClient): Student
     async classExists(classId) {
       return (await scope.findClass(classId)) !== null;
     },
-    teacherClassIds: (teacherId) => listTeacherClassIds(getPrisma(), teacherId),
+    async teacherClassIds(teacherId) {
+      const prisma = getPrisma();
+      const [teacher, owned] = await Promise.all([
+        prisma.staffUser.findUnique({ where: { id: teacherId }, select: { assignedClassIds: true } }),
+        prisma.classroom.findMany({ where: { teacherId }, select: { id: true } }),
+      ]);
+      return [...new Set([...(teacher?.assignedClassIds ?? []), ...owned.map((c) => c.id)])];
+    },
     classTeacherIds: (classId) => listClassTeacherIds(getPrisma(), classId),
-    adminIds: () => listAdminIds(getPrisma()),
     async canAccessStudent(auth, studentId) {
       if (auth.role === 'Student') return auth.sub === studentId;
       const student = await scope.findStudent(studentId);

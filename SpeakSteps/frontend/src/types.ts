@@ -3,10 +3,6 @@ export type AccountStatus = 'Active' | 'Inactive' | 'Pending';
 export type AvatarKey = 'amina' | 'daniel' | 'mei' | 'farhan';
 export type TextSizePref = 'Standard' | 'Large (Recommended)' | 'Extra Large';
 export type AudioSpeedPref = 'Slow & Clear (0.85x)' | 'Normal Pace (1.0x)' | 'Gentle Pitch + Slow';
-export type PreferredAudioMode = 'REFERENCE_AUDIO' | 'TEXT_TO_SPEECH' | 'BOTH';
-export type StudentAccessMethod = 'PICTURE_PIN' | 'TEACHER_ASSISTED';
-export type LearningLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
-export type LessonPlanStatus = 'DRAFT' | 'PUBLISHED';
 
 export interface StaffUser {
   id: string;
@@ -26,9 +22,6 @@ export interface StudentPreferences {
   soundEnabled: boolean;
   highContrast: boolean;
   reducedMotion: boolean;
-  textToSpeechEnabled: boolean;
-  preferredAudioMode: PreferredAudioMode;
-  fontScale: number;
 }
 
 export interface StudentProfile {
@@ -43,16 +36,10 @@ export interface StudentProfile {
   personalEmail?: string;
   guardianContact: string;
   teacherNotes: string;
-  learningLevel: LearningLevel;
-  individualGoals: string;
-  accessMethod: StudentAccessMethod;
   stars: number;
   badges: string[];
   dailyGoalWords: number;
   wordsCompletedToday: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastGoalCompletedDate: string;
   lastAccessedAt: string;
   preferences: StudentPreferences;
 }
@@ -72,7 +59,6 @@ export interface Classroom {
   classCode: string;
   name: string;
   teacherId: string;
-  classType: string;
   createdAt: string;
 }
 
@@ -121,8 +107,6 @@ export interface AuthSession {
   userId: string;
   name: string;
   email?: string;
-  accessMethod?: StudentAccessMethod;
-  assistedBy?: string;
   studentProfile?: StudentProfile;
 }
 export type AttemptStatus = 'Pending Sync' | 'Recorded' | 'Submitted' | 'Failed';
@@ -224,8 +208,6 @@ export interface LessonActivity {
   difficultyLevel: DifficultyLevel;
   isPublished: boolean;
   publishedAt: string | null;
-  approvedBy: string | null;
-  approvedAt: string | null;
   classIds: string[];
   createdBy: string;
   createdAt: string;

@@ -37,7 +37,6 @@ async function request<T>(url: string, token: string, init: RequestInit = {}): P
 }
 
 const STAFF = '/api/staff/pronunciation';
-const ADMIN = '/api/admin/pronunciation';
 const STUDENT = '/api/student/pronunciation';
 
 export const ACTIVITY_TYPE_LABELS: Record<LessonActivityType, string> = {
@@ -133,19 +132,6 @@ export const teacherPronunciationApi = {
     request<{ target: PronunciationTarget }>(`${STAFF}/targets/${targetId}/${kind}`, token, {
       method: 'DELETE',
     }).then((r) => r.target),
-};
-
-export const adminPronunciationApi = {
-  listAll: (token: string) =>
-    request<{ activities: LessonActivity[] }>(`${ADMIN}/activities`, token).then((r) => r.activities),
-  approve: (token: string, id: string) =>
-    request<{ activity: LessonActivity }>(`${ADMIN}/activities/${id}/approve`, token, {
-      method: 'POST',
-    }).then((r) => r.activity),
-  unapprove: (token: string, id: string) =>
-    request<{ activity: LessonActivity }>(`${ADMIN}/activities/${id}/unapprove`, token, {
-      method: 'POST',
-    }).then((r) => r.activity),
 };
 
 export const studentPronunciationApi = {

@@ -3,7 +3,7 @@ import type {
   PrismaClient,
   PronunciationTarget as TargetRow,
 } from '../generated/prisma/client.ts';
-import { listClassTeacherIds, listTeacherClassIds } from '../shared/classTeachers.ts';
+import { listClassTeacherIds } from '../shared/classTeachers.ts';
 
 export type { LessonActivityRow, TargetRow };
 
@@ -19,12 +19,7 @@ export interface ActivityCreateData {
 }
 
 export type ActivityUpdateData = Partial<
-  Omit<ActivityCreateData, 'createdBy'> & {
-    isPublished: boolean;
-    publishedAt: Date | null;
-    approvedBy: string | null;
-    approvedAt: Date | null;
-  }
+  Omit<ActivityCreateData, 'createdBy'> & { isPublished: boolean; publishedAt: Date | null }
 >;
 
 export interface TargetCreateData {
@@ -40,6 +35,8 @@ export type TargetUpdateData = Partial<{
   targetText: string;
   phonemes: string[];
   articulationGuidance: string;
+  referenceAudioUrl: string;
+  referenceAudioPath: string;
   articulationImageUrl: string;
   articulationImagePath: string;
   referenceVideoUrl: string;
@@ -50,7 +47,6 @@ export type TargetUpdateData = Partial<{
 /** Data access for the pronunciation module. Routes depend only on this interface. */
 export interface PronunciationRepository {
   listActivitiesByCreator(createdBy: string): Promise<ActivityWithTargets[]>;
-  listAllActivities?(): Promise<ActivityWithTargets[]>;
   findActivity(id: string): Promise<ActivityWithTargets | null>;
   createActivity(data: ActivityCreateData): Promise<LessonActivityRow>;
   updateActivity(id: string, data: ActivityUpdateData): Promise<LessonActivityRow>;
@@ -85,12 +81,6 @@ export function createPrismaPronunciationRepository(
     async listActivitiesByCreator(createdBy) {
       return getPrisma().lessonActivity.findMany({
         where: { createdBy },
-        include: { targets: targetOrder },
-        orderBy: { updatedAt: 'desc' },
-      });
-    },
-    async listAllActivities() {
-      return getPrisma().lessonActivity.findMany({
         include: { targets: targetOrder },
         orderBy: { updatedAt: 'desc' },
       });
@@ -135,18 +125,13 @@ export function createPrismaPronunciationRepository(
       );
     },
     async touchActivity(id) {
-      // Editing targets or media invalidates prior Admin approval until re-reviewed.
-      await getPrisma().lessonActivity.update({
-        where: { id },
-        data: { updatedAt: new Date(), approvedBy: null, approvedAt: null },
-      });
+      await getPrisma().lessonActivity.update({ where: { id }, data: { updatedAt: new Date() } });
     },
 
     async listPublishedForClass(classId, authorIds) {
       return getPrisma().lessonActivity.findMany({
         where: {
           isPublished: true,
-          approvedAt: { not: null },
           createdBy: { in: authorIds },
           OR: [{ classIds: { isEmpty: true } }, { classIds: { has: classId } }],
         },
@@ -158,7 +143,6 @@ export function createPrismaPronunciationRepository(
       const assignments = await getPrisma().lessonAssignment.findMany({
         where: {
           OR: [{ studentId }, ...(classId ? [{ classId }] : [])],
-          plan: { status: { not: 'DRAFT' } },
         },
         select: { plan: { select: { activityIds: true } } },
       });
@@ -175,7 +159,12 @@ export function createPrismaPronunciationRepository(
       return stu ? stu.classId : null;
     },
     async listTeacherClassIds(teacherId) {
-      return listTeacherClassIds(getPrisma(), teacherId);
+      const prisma = getPrisma();
+      const [teacher, owned] = await Promise.all([
+        prisma.staffUser.findUnique({ where: { id: teacherId }, select: { assignedClassIds: true } }),
+        prisma.classroom.findMany({ where: { teacherId }, select: { id: true } }),
+      ]);
+      return [...new Set([...(teacher?.assignedClassIds ?? []), ...owned.map((c) => c.id)])];
     },
   };
 }

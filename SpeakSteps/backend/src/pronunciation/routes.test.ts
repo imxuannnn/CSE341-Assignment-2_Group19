@@ -41,9 +41,6 @@ const repo: PronunciationRepository = {
   async listActivitiesByCreator(createdBy) {
     return [...db.activities.values()].filter((a) => a.createdBy === createdBy).map(withTargets);
   },
-  async listAllActivities() {
-    return [...db.activities.values()].map(withTargets);
-  },
   async findActivity(id) {
     const a = db.activities.get(id);
     return a ? withTargets(a) : null;
@@ -54,8 +51,6 @@ const repo: PronunciationRepository = {
       id: crypto.randomUUID(),
       isPublished: false,
       publishedAt: null,
-      approvedBy: null,
-      approvedAt: null,
       createdAt: now,
       updatedAt: now,
       ...data,
@@ -79,6 +74,8 @@ const repo: PronunciationRepository = {
     const now = new Date();
     const row: TargetRow = {
       id: crypto.randomUUID(),
+      referenceAudioUrl: '',
+      referenceAudioPath: '',
       articulationImageUrl: '',
       articulationImagePath: '',
       referenceVideoUrl: '',
@@ -102,12 +99,7 @@ const repo: PronunciationRepository = {
     orderedIds.forEach((id, i) => db.targets.set(id, { ...db.targets.get(id)!, orderIndex: i }));
   },
   async touchActivity(id) {
-    db.activities.set(id, {
-      ...db.activities.get(id)!,
-      updatedAt: new Date(),
-      approvedBy: null,
-      approvedAt: null,
-    });
+    db.activities.set(id, { ...db.activities.get(id)!, updatedAt: new Date() });
   },
   async listClassTeacherIds(classId) {
     return [...db.teacherClasses].filter(([, ids]) => ids.includes(classId)).map(([id]) => id);
@@ -552,33 +544,19 @@ describe('publishing', () => {
 
 describe('student access', () => {
   const student = as('Student', STUDENT_IN_CLASS);
-  const admin = as('Administrator', crypto.randomUUID());
 
-  async function approvedActivityWithOneTarget(overrides: Record<string, unknown> = {}) {
-    const res = await publishedActivityWithOneTarget(overrides);
-    const approved = await call('POST', `/admin/pronunciation/activities/${res.activity.id}/approve`, admin);
-    assert.equal(approved.status, 200);
-    return res;
-  }
-
-  test('never exposes unpublished or unapproved activities', async () => {
+  test('never exposes unpublished activities', async () => {
     const draft = await createActivity();
     await addTarget(draft.id);
-
-    const unapproved = await publishedActivityWithOneTarget();
 
     const list = await call('GET', '/student/pronunciation/activities', student);
     assert.equal(list.status, 200);
     assert.deepEqual(list.body.activities, []);
     assert.equal((await call('GET', `/student/pronunciation/activities/${draft.id}`, student)).status, 404);
-    assert.equal(
-      (await call('GET', `/student/pronunciation/activities/${unapproved.activity.id}`, student)).status,
-      404,
-    );
   });
 
-  test('lists published and approved activities and returns targets with guidance', async () => {
-    const { activity, target } = await approvedActivityWithOneTarget();
+  test('lists published activities and returns targets with guidance', async () => {
+    const { activity, target } = await publishedActivityWithOneTarget();
 
     const list = await call('GET', '/student/pronunciation/activities', student);
     assert.equal(list.body.activities.length, 1);
@@ -597,7 +575,7 @@ describe('student access', () => {
   });
 
   test('respects class assignment', async () => {
-    const { activity } = await approvedActivityWithOneTarget({ classIds: ['cls-a'] });
+    const { activity } = await publishedActivityWithOneTarget({ classIds: ['cls-a'] });
     const inClass = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
     assert.equal(inClass.status, 200);
 
@@ -609,7 +587,7 @@ describe('student access', () => {
   });
 
   test('an activity open to all classes only reaches the students of its author', async () => {
-    const { activity } = await approvedActivityWithOneTarget();
+    const { activity } = await publishedActivityWithOneTarget();
     assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 200);
     for (const other of [STUDENT_OTHER_CLASS, STUDENT_NO_CLASS]) {
       const who = as('Student', other);
@@ -618,29 +596,16 @@ describe('student access', () => {
     }
   });
 
-  test('editing an approved activity or adding a word resets approval until re-approved', async () => {
-    const { activity } = await approvedActivityWithOneTarget();
+  test('shows words added after publishing', async () => {
+    const { activity } = await publishedActivityWithOneTarget();
     await addTarget(activity.id, 'snake');
-    assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 404);
-
-    // Re-approving makes the updated 2-word activity visible again.
-    await call('POST', `/admin/pronunciation/activities/${activity.id}/approve`, admin);
     const detail = await call('GET', `/student/pronunciation/activities/${activity.id}`, student);
-    assert.equal(detail.status, 200);
     assert.equal(detail.body.activity.targets.length, 2);
     assert.equal(detail.body.activity.targetCount, 2);
-
-    // Updating lesson metadata also resets approval.
-    const edited = await call('PATCH', `/staff/pronunciation/activities/${activity.id}`, teacherA, {
-      title: 'Updated title',
-    });
-    assert.equal(edited.status, 200);
-    assert.equal(edited.body.activity.approvedAt, null);
-    assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 404);
   });
 
   test('unpublishing removes the activity from students', async () => {
-    const { activity } = await approvedActivityWithOneTarget();
+    const { activity } = await publishedActivityWithOneTarget();
     await call('POST', `/staff/pronunciation/activities/${activity.id}/unpublish`, teacherA);
     assert.equal((await call('GET', `/student/pronunciation/activities/${activity.id}`, student)).status, 404);
   });
@@ -648,32 +613,5 @@ describe('student access', () => {
   test('unknown student profile is rejected', async () => {
     const ghost = as('Student', crypto.randomUUID());
     assert.equal((await call('GET', '/student/pronunciation/activities', ghost)).status, 403);
-  });
-});
-
-describe('administrator content approval', () => {
-  test('administrator lists, approves, and revokes approval for teacher pronunciation content', async () => {
-    const adminId = crypto.randomUUID();
-    const admin = as('Administrator', adminId);
-    const { activity } = await publishedActivityWithOneTarget();
-
-    // Teachers cannot use admin approval routes
-    assert.equal((await call('GET', '/admin/pronunciation/activities', teacherA)).status, 403);
-    assert.equal((await call('POST', `/admin/pronunciation/activities/${activity.id}/approve`, teacherA)).status, 403);
-
-    const listRes = await call('GET', '/admin/pronunciation/activities', admin);
-    assert.equal(listRes.status, 200);
-    assert.equal(listRes.body.activities.length, 1);
-    assert.equal(listRes.body.activities[0].approvedBy, null);
-
-    const approveRes = await call('POST', `/admin/pronunciation/activities/${activity.id}/approve`, admin);
-    assert.equal(approveRes.status, 200);
-    assert.equal(approveRes.body.activity.approvedBy, adminId);
-    assert.ok(approveRes.body.activity.approvedAt);
-
-    const unapproveRes = await call('POST', `/admin/pronunciation/activities/${activity.id}/unapprove`, admin);
-    assert.equal(unapproveRes.status, 200);
-    assert.equal(unapproveRes.body.activity.approvedBy, null);
-    assert.equal(unapproveRes.body.activity.approvedAt, null);
   });
 });

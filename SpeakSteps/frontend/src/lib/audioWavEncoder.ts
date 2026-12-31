@@ -117,6 +117,34 @@ export function mergeFloat32Chunks(chunks: Float32Array[]): Float32Array {
 }
 
 /**
+ * Downmix a multi-channel AudioBuffer to a mono Float32Array.
+ */
+export function downmixAudioBufferToMono(audioBuffer: AudioBuffer): Float32Array {
+  const numChannels = audioBuffer.numberOfChannels;
+  const length = audioBuffer.length;
+
+  if (numChannels <= 0 || length <= 0) {
+    return new Float32Array(0);
+  }
+
+  if (numChannels === 1) {
+    return new Float32Array(audioBuffer.getChannelData(0));
+  }
+
+  const mono = new Float32Array(length);
+  const scale = 1 / numChannels;
+
+  for (let ch = 0; ch < numChannels; ch += 1) {
+    const channelData = audioBuffer.getChannelData(ch);
+    for (let i = 0; i < length; i += 1) {
+      mono[i] += channelData[i] * scale;
+    }
+  }
+
+  return mono;
+}
+
+/**
  * Clean synchronous anti-aliased linear resampler from `sourceSampleRate` to `targetSampleRate`.
  * Used as a deterministic fallback if `OfflineAudioContext` is unavailable.
  */
@@ -312,6 +340,47 @@ export async function encodeFloat32ChunksToWav16k(
     peakAmplitude,
     rmsAmplitude,
   };
+}
+
+/**
+ * Decode an encoded `MediaRecorder` Blob (e.g. WebM/Opus, MP4/AAC, Ogg) via
+ * `AudioContext.decodeAudioData`, downmix to mono, resample via `OfflineAudioContext`
+ * to 16kHz, and encode into a 16-bit signed LE mono PCM `.wav` Blob.
+ */
+export async function decodeAndEncodeBlobToWav16k(
+  inputBlob: Blob,
+): Promise<EncodedWavResult> {
+  const AudioCtx = getAudioContextConstructor();
+  if (!AudioCtx) {
+    throw new Error('Web Audio API is not supported in this browser.');
+  }
+
+  const arrayBuffer = await inputBlob.arrayBuffer();
+  const audioCtx = new AudioCtx();
+
+  try {
+    const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+    const monoSamples = downmixAudioBufferToMono(decodedBuffer);
+    const resampled = await resampleMonoSamples(
+      monoSamples,
+      decodedBuffer.sampleRate,
+      TARGET_SAMPLE_RATE,
+    );
+    const { peakAmplitude, rmsAmplitude } = calculateAudioMetrics(resampled);
+    const durationMs = Math.round((resampled.length / TARGET_SAMPLE_RATE) * 1000);
+    const blob = encodePcm16MonoWav(resampled, TARGET_SAMPLE_RATE);
+
+    return {
+      blob,
+      durationMs,
+      sampleRate: TARGET_SAMPLE_RATE,
+      sampleCount: resampled.length,
+      peakAmplitude,
+      rmsAmplitude,
+    };
+  } finally {
+    await audioCtx.close().catch(() => {});
+  }
 }
 
 /**
