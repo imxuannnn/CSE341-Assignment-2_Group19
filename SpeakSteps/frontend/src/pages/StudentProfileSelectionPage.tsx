@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, CloudOff, Smile, User } from 'lucide-react';
+import { useTapFeedback } from '../accessibility/useTapFeedback.ts';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { BrandMark } from '../components/BrandMark.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -21,6 +22,7 @@ export function StudentProfileSelectionPage({
   onBackHome,
   onSelectStudent,
 }: StudentProfileSelectionPageProps) {
+  useTapFeedback();
   const [query, setQuery] = useState('');
   const [directory, setDirectory] = useState<StudentDirectoryEntry[]>([]);
   const [error, setError] = useState('');

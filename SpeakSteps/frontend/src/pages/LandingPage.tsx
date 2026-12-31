@@ -10,6 +10,7 @@ import {
   TrendingUp,
   Volume2,
 } from 'lucide-react';
+import { useTapFeedback } from '../accessibility/useTapFeedback.ts';
 import { BrandMark } from '../components/BrandMark.tsx';
 
 interface LandingPageProps {
@@ -17,6 +18,7 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onGetStarted }: LandingPageProps) {
+  useTapFeedback();
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       {/* Top Navigation (3-zone contract) */}

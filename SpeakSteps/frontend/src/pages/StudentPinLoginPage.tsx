@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Delete, Frown, X } from 'lucide-react';
+import { useTapFeedback } from '../accessibility/useTapFeedback.ts';
 import { AvatarImage } from '../components/AvatarImage.tsx';
 import { ApiHttpError, apiFetch } from '../lib/api.ts';
 import {
@@ -21,6 +22,7 @@ export function StudentPinLoginPage({
   onBack,
   onAuthenticated,
 }: StudentPinLoginPageProps) {
+  useTapFeedback();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

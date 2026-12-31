@@ -170,7 +170,8 @@ function StudentPanel({ token, studentId }: { token: string; studentId: string }
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    // update() already plays the tone for these controls.
+    <div className="flex flex-col gap-4" data-tap-sound="off">
       <SettingsControls value={settings} onChange={onChange} />
       <ApplyTimeBadge ms={lastApplyMs} />
       <StatusLine status={status} />
