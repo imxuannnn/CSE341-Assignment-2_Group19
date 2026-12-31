@@ -63,10 +63,10 @@ const fakePool = {
       };
     }
     if (sql.includes('"lesson_plans"')) {
-      return { rows: [{ activityIds: ['act-1', 'act-2', 'other-class'] }] };
+      return { rows: [{ activityIds: ['act-1', 'other-class'] }] };
     }
     if (sql.includes('"lesson_activities"')) {
-      return { rows: [lesson('act-1'), lesson('act-2', ['c1']), lesson('other-class', ['c2'])] };
+      return { rows: [lesson('act-1'), lesson('act-2', ['c1']), lesson('other-class', ['c2']), lesson('hidden', ['c2'])] };
     }
     return { rows: [] };
   },
@@ -103,7 +103,7 @@ describe('Activity completion records', () => {
     assert.equal((await loadCompletion()).completed, 2);
   });
 
-  test('every lesson in the plan counts, as on the student dashboard', async () => {
+  test('counts lessons from a plan or published to the class, as on the student dashboard', async () => {
     const ids = (await loadCompletion()).activities.map((a) => a.activityId);
     assert.deepEqual(ids, ['act-1', 'act-2', 'other-class']);
   });

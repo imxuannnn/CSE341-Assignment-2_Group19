@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { isActivityForClass } from '../shared/classTeachers.ts';
+import { reachesStudent } from '../shared/classTeachers.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
 import type { AudioSpeedPref, AvatarKey, TextSizePref, UserRole } from '../types.ts';
 import { formatDifficultyLabel } from './analytics.ts';
@@ -702,14 +702,12 @@ export function createPrismaProgressRepository(
                 .map((t) => t.id)
             : [];
           const matchingLessons = laRes.rows.filter((la) => {
-            if (hasLessonPlanTables) {
-              return explicitlyAssignedIds.has(la.id) && classTeacherIds.includes(la.createdBy);
-            }
             const classIds = Array.isArray(la.classIds) ? la.classIds : [];
-            return isActivityForClass(
-              { createdBy: la.createdBy, classIds },
+            return reachesStudent(
+              { id: la.id, createdBy: la.createdBy, classIds },
               student.classId,
               classTeacherIds,
+              explicitlyAssignedIds,
             );
           });
 

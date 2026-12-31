@@ -759,6 +759,7 @@ export function StudentDashboardPage({
                   token={token}
                   studentId={initialStudent.id}
                   attempts={attempts}
+                  lessons={lessons}
                 />
               ) : (
                 <div className="flex flex-col gap-6">
